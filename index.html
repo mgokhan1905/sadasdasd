@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pati Dostu Petshop</title>
+  <meta name="description" content="Kedi, köpek, kuş ve balık dostlarınız için mama, aksesuar ve bakım ürünleri.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a href="#" class="logo"><span class="logo-icon">🐾</span> Pati Dostu</a>
+      <button class="menu-toggle" aria-label="Menüyü aç" aria-expanded="false">☰</button>
+      <nav class="nav-links">
+        <a href="#kategoriler">Kategoriler</a>
+        <a href="#urunler">Ürünler</a>
+        <a href="#hizmetler">Hizmetler</a>
+        <a href="#yorumlar">Yorumlar</a>
+        <a href="#iletisim">İletişim</a>
+      </nav>
+      <button class="cart-button" aria-label="Sepeti aç">
+        🛒 <span class="cart-count">0</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-text">
+          <span class="badge">🎉 500 ₺ üzeri ücretsiz kargo</span>
+          <h1>Dostlarınız için <span class="highlight">en iyisi</span>, tek bir yerde.</h1>
+          <p>Kaliteli mamalar, eğlenceli oyuncaklar ve profesyonel bakım hizmetleriyle evcil dostlarınızın mutluluğu bizim önceliğimiz.</p>
+          <div class="hero-actions">
+            <a href="#urunler" class="btn btn-primary">Alışverişe Başla</a>
+            <a href="#hizmetler" class="btn btn-outline">Hizmetlerimiz</a>
+          </div>
+          <ul class="hero-stats">
+            <li><strong>12.000+</strong><span>Mutlu Pati</span></li>
+            <li><strong>800+</strong><span>Ürün Çeşidi</span></li>
+            <li><strong>4.9★</strong><span>Müşteri Puanı</span></li>
+          </ul>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="blob"></div>
+          <span class="pet pet-1">🐶</span>
+          <span class="pet pet-2">🐱</span>
+          <span class="pet pet-3">🐰</span>
+          <span class="pet pet-4">🐠</span>
+          <span class="pet pet-5">🦜</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="kategoriler" class="section">
+      <div class="container">
+        <h2 class="section-title">Kategoriler</h2>
+        <p class="section-sub">Dostunuzu seçin, ona özel ürünleri görün.</p>
+        <div class="categories">
+          <button class="category active" data-filter="hepsi"><span>🐾</span>Hepsi</button>
+          <button class="category" data-filter="kopek"><span>🐶</span>Köpek</button>
+          <button class="category" data-filter="kedi"><span>🐱</span>Kedi</button>
+          <button class="category" data-filter="kus"><span>🦜</span>Kuş</button>
+          <button class="category" data-filter="balik"><span>🐠</span>Balık</button>
+          <button class="category" data-filter="kemirgen"><span>🐹</span>Kemirgen</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="urunler" class="section section-alt">
+      <div class="container">
+        <div class="products-head">
+          <div>
+            <h2 class="section-title">Öne Çıkan Ürünler</h2>
+            <p class="section-sub">En çok tercih edilen ürünlerimiz.</p>
+          </div>
+          <div class="product-tools">
+            <input type="search" id="search" placeholder="Ürün ara..." aria-label="Ürün ara">
+            <select id="sort" aria-label="Sırala">
+              <option value="default">Önerilen</option>
+              <option value="price-asc">Fiyat: Artan</option>
+              <option value="price-desc">Fiyat: Azalan</option>
+              <option value="rating">Puan</option>
+            </select>
+          </div>
+        </div>
+        <div class="product-grid" id="product-grid"></div>
+        <p class="empty-state" id="empty-state" hidden>Aramanıza uygun ürün bulunamadı. 🐾</p>
+      </div>
+    </section>
+
+    <section id="hizmetler" class="section">
+      <div class="container">
+        <h2 class="section-title">Hizmetlerimiz</h2>
+        <p class="section-sub">Ürünlerin ötesinde, dostunuzun tüm ihtiyaçları için yanınızdayız.</p>
+        <div class="services">
+          <article class="service">
+            <div class="service-icon">✂️</div>
+            <h3>Pet Kuaför</h3>
+            <p>Yıkama, tıraş, tırnak kesimi ve tüy bakımı uzman ellerde.</p>
+            <span class="service-price">350 ₺'den başlayan</span>
+          </article>
+          <article class="service">
+            <div class="service-icon">🩺</div>
+            <h3>Veteriner Danışmanlığı</h3>
+            <p>Anlaşmalı veteriner hekimlerimizle aşı ve sağlık kontrolleri.</p>
+            <span class="service-price">Randevu ile</span>
+          </article>
+          <article class="service">
+            <div class="service-icon">🏡</div>
+            <h3>Pet Otel</h3>
+            <p>Tatildeyken dostunuz güvenli, temiz ve sevgi dolu bir ortamda.</p>
+            <span class="service-price">Gecelik 400 ₺</span>
+          </article>
+          <article class="service">
+            <div class="service-icon">🚚</div>
+            <h3>Aynı Gün Teslimat</h3>
+            <p>Saat 14:00'e kadar verilen siparişler aynı gün kapınızda.</p>
+            <span class="service-price">Şehir içi</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="promo">
+      <div class="container promo-inner">
+        <div>
+          <h2>Yeni üyelere %15 indirim! 🎁</h2>
+          <p>Bültenimize abone olun, ilk siparişinizde kullanabileceğiniz indirim kodunu e-postanıza gönderelim.</p>
+        </div>
+        <form class="newsletter" id="newsletter">
+          <input type="email" required placeholder="E-posta adresiniz" aria-label="E-posta adresiniz">
+          <button type="submit" class="btn btn-dark">Abone Ol</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="yorumlar" class="section">
+      <div class="container">
+        <h2 class="section-title">Müşterilerimiz Ne Diyor?</h2>
+        <p class="section-sub">Patili dostların sahiplerinden gelen yorumlar.</p>
+        <div class="testimonials">
+          <blockquote class="testimonial">
+            <p>“Kedim Pamuk için aldığım mamayı çok sevdi. Kargo da ertesi gün geldi, teşekkürler!”</p>
+            <footer><span class="avatar">🐱</span><div><strong>Ayşe K.</strong><small>Pamuk'un annesi</small></div></footer>
+          </blockquote>
+          <blockquote class="testimonial">
+            <p>“Kuaför hizmeti harikaydı. Karabaş ilk defa yıkanırken bu kadar sakin kaldı.”</p>
+            <footer><span class="avatar">🐶</span><div><strong>Mehmet D.</strong><small>Karabaş'ın babası</small></div></footer>
+          </blockquote>
+          <blockquote class="testimonial">
+            <p>“Akvaryum kurulumu için çok yardımcı oldular. Balıklarım çok mutlu!”</p>
+            <footer><span class="avatar">🐠</span><div><strong>Zeynep A.</strong><small>Akvaryum tutkunu</small></div></footer>
+          </blockquote>
+        </div>
+      </div>
+    </section>
+
+    <section id="iletisim" class="section section-alt">
+      <div class="container contact">
+        <div class="contact-info">
+          <h2 class="section-title">Bize Ulaşın</h2>
+          <p class="section-sub">Sorularınız ve randevu talepleriniz için buradayız.</p>
+          <ul>
+            <li><span>📍</span> Bağdat Cad. No: 123, Kadıköy / İstanbul</li>
+            <li><span>📞</span> 0 (216) 555 12 34</li>
+            <li><span>✉️</span> merhaba@patidostu.example</li>
+            <li><span>🕘</span> Her gün 09:00 – 21:00</li>
+          </ul>
+        </div>
+        <form class="contact-form" id="contact-form">
+          <label>Adınız Soyadınız<input type="text" name="ad" required></label>
+          <label>E-posta<input type="email" name="email" required></label>
+          <label>Konu
+            <select name="konu">
+              <option>Genel Soru</option>
+              <option>Kuaför Randevusu</option>
+              <option>Pet Otel Rezervasyonu</option>
+              <option>Sipariş Takibi</option>
+            </select>
+          </label>
+          <label>Mesajınız<textarea name="mesaj" rows="4" required></textarea></label>
+          <button type="submit" class="btn btn-primary">Gönder</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <a href="#" class="logo"><span class="logo-icon">🐾</span> Pati Dostu</a>
+        <p>Evcil dostlarınız için sevgiyle. 2014'ten beri.</p>
+      </div>
+      <div>
+        <h4>Alışveriş</h4>
+        <a href="#urunler">Köpek Ürünleri</a>
+        <a href="#urunler">Kedi Ürünleri</a>
+        <a href="#urunler">Kampanyalar</a>
+      </div>
+      <div>
+        <h4>Kurumsal</h4>
+        <a href="#">Hakkımızda</a>
+        <a href="#">KVKK</a>
+        <a href="#">İade Koşulları</a>
+      </div>
+    </div>
+    <p class="copyright">© 2026 Pati Dostu Petshop — Bu bir örnek web sitesidir.</p>
+  </footer>
+
+  <!-- Sepet paneli -->
+  <div class="overlay" id="overlay" hidden></div>
+  <aside class="cart-panel" id="cart-panel" aria-label="Alışveriş sepeti" aria-hidden="true" inert>
+    <div class="cart-head">
+      <h3>Sepetim</h3>
+      <button class="close-cart" aria-label="Sepeti kapat">✕</button>
+    </div>
+    <ul class="cart-items" id="cart-items"></ul>
+    <p class="cart-empty" id="cart-empty">Sepetiniz boş. 🐾</p>
+    <div class="cart-foot">
+      <div class="cart-row"><span>Ara toplam</span><span id="cart-subtotal">0,00 ₺</span></div>
+      <div class="cart-row"><span>Kargo</span><span id="cart-shipping">0,00 ₺</span></div>
+      <div class="cart-row total"><span>Toplam</span><span id="cart-total">0,00 ₺</span></div>
+      <button class="btn btn-primary btn-block" id="checkout">Siparişi Tamamla</button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
