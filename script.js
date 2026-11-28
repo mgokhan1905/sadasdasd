@@ -136,12 +136,21 @@ function updateCart(bump = false) {
 }
 
 function openCart() {
-  $("#cart-panel").classList.add("open");
+  const panel = $("#cart-panel");
+  panel.inert = false;
+  panel.setAttribute("aria-hidden", "false");
+  panel.classList.add("open");
   $("#overlay").hidden = false;
+  $(".close-cart").focus();
 }
 function closeCart() {
-  $("#cart-panel").classList.remove("open");
+  const panel = $("#cart-panel");
+  if (!panel.classList.contains("open")) return;
+  panel.classList.remove("open");
+  panel.inert = true;
+  panel.setAttribute("aria-hidden", "true");
   $("#overlay").hidden = true;
+  $(".cart-button").focus();
 }
 
 // ---------- Bildirim ----------
