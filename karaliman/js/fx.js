@@ -30,6 +30,7 @@ export const fx = {
   splash(x, z) { ad.add(x, .1, z, r(-1, 1), r(1, 2), r(-1, 1), .35, .1, .2, [.25, .28, .32], .4, 8); },
   dust(p, n, c = .4) { for (let i = 0; i < 4; i++) sm.add(p.x, p.y, p.z, n.x * 2 + r(-.7, .7), n.y * 2 + r(0, 1), n.z * 2 + r(-.7, .7), r(.4, .8), .1, .7, [c, c * .92, c * .82].map(v => v * lerp(1, .3, G.night)), .5, 0, 2); this.sparks(p.x, p.y, p.z, 3); if (n.y || n.x || n.z) { const m = new THREE.Object3D(); m.position.copy(p).addScaledVector(n, .012); m.lookAt(p.x + n.x * 2, p.y + n.y * 2, p.z + n.z * 2); m.updateMatrix(); dec.setMatrixAt(decI, m.matrix); decI = (decI + 1) % DN; dec.instanceMatrix.needsUpdate = true; } },
   hit(p) { for (let i = 0; i < 5; i++) sm.add(p.x, p.y, p.z, r(-1, 1), r(0, 1.5), r(-1, 1), r(.25, .5), .06, .3, [.16, .008, .008], .7, 5); },
+  sweat(x, y, z, d) { for (let i = 0; i < 7; i++) sm.add(x, y, z, d.x * r(.5, 3) + r(-.6, .6), r(.4, 2), d.z * r(.5, 3) + r(-.6, .6), r(.2, .45), .03, .05, [.5, .45, .42], .7, 8); },
   tracer(a, b) { const m = tr.find(t => !t.visible) || tr[0], d = a.distanceTo(b); m.position.copy(a); m.lookAt(b); m.a0 = a.clone(); m.dir = b.clone().sub(a).normalize(); m.D = d; m.s = 0; m.visible = true; m.scale.set(1, 1, .01); },
   muzzle(p, big = 1) { ad.add(p.x, p.y, p.z, 0, 0, 0, .06, .7 * big, .3 * big, [5, 3, 1], 1); sm.add(p.x, p.y, p.z, 0, .5, 0, .5, .15, .7, [.2, .2, .2], .25); this.light(p, 60 * big, .06); },
   light(p, i, t) { flash.position.copy(p); flashI = i; flashT = t; flash.t0 = t; flash.distance = i > 200 ? 45 : 18; },
@@ -40,6 +41,7 @@ export const fx = {
 export function explode(x, y, z, rad, dmg, by, self) {
   for (let i = 0; i < 34; i++) { const a = r(0, 6.28), s = r(1, 9); ad.add(x, y, z, Math.sin(a) * s, r(1, 9), Math.cos(a) * s, r(.4, .9), 2.6, .5, [4.5, 1.7, .4], .8, 2, 2.5); } for (let i = 0; i < 22; i++) sm.add(x + r(-1, 1), y + r(0, 1), z + r(-1, 1), r(-3, 3), r(2, 6), r(-3, 3), r(2, 4), 2, 7, [.05, .045, .04], .75, 0, 1.1); fx.sparks(x, y, z, 34); fx.light(V(x, y + 1.5, z), 900, .5); G.sfx?.boom(x, z);
   const pd = G.player ? dist2(G.player, { x, z }) : 99; G.shake = Math.max(G.shake || 0, clamp(1.6 - pd / 30, 0, 1.4));
+  for (const p of G.people) if (p.dead && p.h.rag) { const d = dist2(p, { x, z }); if (d < rad) { const k = 1 - d / rad * .7; p.h.kick((p.x - x) / (d || 1) * 6 * k, 5.5 * k, (p.z - z) / (d || 1) * 6 * k); } }
   for (const p of [...G.people, G.player]) { if (!p || p.dead || p.inCar) continue; const d = dist2(p, { x, z }); if (d < rad) G.damage(p, dmg * (1 - d / rad * .8) * (p === G.player ? .55 : 1), by, false, { x: (p.x - x) / (d || 1), z: (p.z - z) / (d || 1) }, 1); }
   for (const c of [...G.cars]) { if (c === self) continue; const d = Math.hypot(c.x - x, c.z - z); if (d < rad + 1) { const k = 1 - d / (rad + 1); c.killer = by; c.hurt(dmg * k * .8, x, z, 8); c.vx += (c.x - x) / (d || 1) * 9 * k / c.d.mass; c.vz += (c.z - z) / (d || 1) * 9 * k / c.d.mass; c.w += r(-2, 2) * k; if (c === G.player?.car) G.damage(G.player, dmg * k * .3, by); } }
   for (const t of [...(G.goods || [])]) if (dist2(t, { x, z }) < rad) t.hit(dmg); G.noise?.(x, z, 90, by);

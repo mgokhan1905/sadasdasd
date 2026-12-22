@@ -167,7 +167,7 @@ export class GeoB {
   }
   build(crease = 0) {
     const g = new THREE.BufferGeometry();
-    if (crease) this.creased(crease);
+    if (crease) this.creased(crease, this.grid);
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.u, 2));
@@ -175,9 +175,9 @@ export class GeoB {
     g.setAttribute('ext', new THREE.Float32BufferAttribute(this.e, 4));
     g.computeBoundingSphere(); return g;
   }
-  creased(deg) { // belirli açıdan küçük kenarları yumuşat
+  creased(deg, q0 = 500) { // belirli açıdan küçük kenarları yumuşat
     const m = new Map(), cs = Math.cos(deg * Math.PI / 180), n0 = this.n.slice(), N = this.p.length / 3;
-    const k = i => Math.round(this.p[i * 3] * 500) + '_' + Math.round(this.p[i * 3 + 1] * 500) + '_' + Math.round(this.p[i * 3 + 2] * 500);
+    const k = i => Math.round(this.p[i * 3] * q0) + "_" + Math.round(this.p[i * 3 + 1] * q0) + "_" + Math.round(this.p[i * 3 + 2] * q0);
     for (let i = 0; i < N; i++) { const q = k(i); m.has(q) ? m.get(q).push(i) : m.set(q, [i]); }
     for (const l of m.values()) for (const i of l) {
       let x = 0, y = 0, z = 0;

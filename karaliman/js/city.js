@@ -1,6 +1,6 @@
 // Karaliman şehri: yol ızgarası, ilçeler, binalar, zemin, deniz, sokak eşyaları
-import { THREE, G, GeoB, Solid, NOISE, rng, lin, clamp, V, dist2 } from './util.js';
-import { scene, U, noReflect, lampLights } from './render.js';
+import { THREE, G, GeoB, Solid, NOISE, rng, lin, clamp, V, dist2, lerp, smooth } from './util.js';
+import { scene, U, noReflect, lampLights, post } from './render.js';
 
 export const XS = [-478, -392, -300, -214, -130, -42, 42, 130, 214, 300, 392, 478];
 export const ZS = [-350, -264, -176, -90, -4, 82, 168, 250, 330];
@@ -20,12 +20,27 @@ cityMat.onBeforeCompile = s => {
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 ext;flat varying vec4 vE;varying vec2 vQ;varying vec3 vW;`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>\nvE=ext;vQ=uv;vec4 wq=vec4(position,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvW=(modelMatrix*wq).xyz;`);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nflat varying vec4 vE;varying vec2 vQ;varying vec3 vW;uniform float uNight,uTime,uWet;${NOISE}
+  // Camın ardındaki oda: ışını hayali bir kutuyla kesiştirir
+  vec3 oda(vec2 f,vec2 cs,float dep,vec3 T,vec3 N,vec3 rd,float h,float hh,vec3 lc,float shop,float lit){
+    vec3 d=vec3(dot(rd,T)/cs.x,rd.y/cs.y,max(-dot(rd,N),.05)/dep),p=vec3(f,0.);vec3 tt=(step(0.,d)-p)/d;tt=max(tt,vec3(0.));tt.z=1./d.z;float t=min(tt.x,min(tt.y,tt.z));vec3 q=p+d*t;
+    vec3 wall=mix(vec3(.62,.52,.36),mix(vec3(.36,.46,.40),vec3(.55,.32,.26),step(.5,fract(h*7.))),step(.4,fract(h*3.)));vec3 c;float fall=1.15/(1.+3.*dot(q-vec3(.5,.95,.5),q-vec3(.5,.95,.5)));
+    if(t==tt.y){c=d.y>0.?vec3(.75,.70,.6)*(1.+5.*lit*smoothstep(.16,.10,length((q.xz-.5)*vec2(1.,1.)))):vec3(.22,.13,.07)*(.8+.4*step(.5,fract(q.x*7.)));}
+    else if(t==tt.z){c=wall*(.88+.12*step(.5,fract(q.x*9.+h)));if(shop>.5){float r=floor(q.y*6.),s=h21(vec2(floor(q.x*22.),r)+h*9.);c=mix(vec3(.16,.09,.05),mix(vec3(.34),vec3(.42,.36,.27)+.26*cos(6.28*(s+vec3(0.,.22,.45))),.8)*(.75+.35*step(.3,fract(q.y*6.)*2.)),step(.16,fract(q.y*6.))*step(fract(q.y*6.),.35+.6*s)*step(.12,fract(q.x*22.)));}
+      else{float pic=step(abs(q.x-.3-.4*hh),.11)*step(abs(q.y-.6),.13);c=mix(c,vec3(.12+.5*hh,.22,.25+.4*h)*(.6+.8*vn(q.xy*20.+h*40.)),pic);c=mix(c,vec3(.20,.11,.06),step(q.y,.34)*step(abs(q.x-.72+.4*h),.2));}}
+    else c=wall*.85*(q.z<.55&&h>.5&&q.y<.7&&q.z>.25?.55:1.);
+    // ortadaki eşya düzlemi: masa, koltuk, bitki, insan gölgesi
+    float tm=(.52-p.z)/d.z;if(tm<t){vec2 m=p.xy+d.xy*tm;float o=0.;if(shop>.5){o=step(m.y,.30+.05*step(.5,fract(m.x*5.)))*step(.08,m.x)*step(m.x,.80);}else{o=step(m.y,.27)*step(abs(m.x-.35),.2);}
+      float px2=.62+.12*sin(uTime*.12+h*40.);float g=step(.62,fract(h*17.));float man=max(step(length((m-vec2(px2,.60))*vec2(cs.x,cs.y)),.13),step(abs(m.x-px2)*cs.x,.22-.08*step(.5,m.y))*step(m.y,.545))*g*lit;
+      c=mix(c,vec3(.10,.06,.04)*(1.+.5*hh),o);c=mix(c,vec3(.035,.03,.035),man);}
+    return c*(lc*lit*2.1*fall+(1.-uNight)*vec3(.12,.13,.14)+.004)*(1.-.45*q.z*(1.-lit));}
+  
   float bx(vec2 f,vec2 a,vec2 b,vec2 w){vec2 l=smoothstep(a-w,a+w,f)*(1.-smoothstep(b-w,b+w,f));return l.x*l.y;}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
     float ty=floor(vE.x+.5),sd=vE.y,rgh=1.-vE.w*.85;vec3 em=vec3(0.);
     vec2 fw=max(fwidth(vQ),vec2(1e-4)),c=floor(vQ),f=fract(vQ),w=fw*.7;float far=smoothstep(.22,.7,max(fw.x,fw.y));
+    vec3 dPx=dFdx(vW),dPy=dFdy(vW),Ng0=normalize(cross(dPx,dPy)),Ng=max(abs(Ng0.x),max(abs(Ng0.y),abs(Ng0.z)))>.97?floor(Ng0+.5):Ng0,Rv=normalize(vW-cameraPosition),Tg=normalize(vec3(Ng.z,0.,-Ng.x)+1e-5);float cd=distance(vW,cameraPosition),nr=1.-smoothstep(35.,75.,cd);float hB=0.;
     float gr=fbm(vW.xz*.35+vW.y*.6)*.5+vn(vec2(vW.x+vW.z,vW.y*.12)*2.2)*.3;
-    if(ty!=5.&&ty!=6.)diffuseColor.rgb*=.72+gr*.5;
+    if(ty!=5.&&ty!=6.){diffuseColor.rgb*=.72+gr*.5;if(cd<70.){vec2 su=abs(Ng.y)>.6?vW.xz:vec2(dot(vW,Tg),vW.y);float k=1.-smoothstep(25.,70.,cd);float fn=vn(su*9.)*.5+vn(su*31.)*.3+vn(su*90.)*.2*step(cd,18.);diffuseColor.rgb*=1.+(fn-.5)*.26*k;hB=fn;if(ty<2.5&&abs(Ng.y)<.5){float st=smoothstep(.5,.85,vn(vec2(su.x*3.1,su.y*.18+sd)))*smoothstep(.2,.9,fract(vQ.y));diffuseColor.rgb*=1.-.28*st*k;float pl=smoothstep(.66,.70,fbm(su*.33+sd));vec2 bk=su*vec2(4.,12.);bk.x+=.5*mod(floor(bk.y),2.);vec2 bf=fract(bk);float mo=step(.06,bf.x)*step(.12,bf.y);vec3 br=vec3(.30,.13,.08)*(.7+.6*h21(floor(bk)))*mix(.5,1.,mo);diffuseColor.rgb=mix(diffuseColor.rgb,br,pl*k*step(.35,fract(sd*2.7)));hB-=pl*.5*(1.+.4*mo);}}}
     if(ty==1.){ // apartman pencereleri
       float h=h21(c+sd*7.3),hh=h21(c*1.7+sd*3.1);float ww=.24+.09*fract(sd*5.7);
       float o=bx(f,vec2(.5-ww-.045,.2),vec2(.5+ww+.045,.84),w),g=bx(f,vec2(.5-ww,.24),vec2(.5+ww,.80),w);
@@ -38,8 +53,8 @@ cityMat.onBeforeCompile = s => {
       diffuseColor.rgb*=1.-.14*(1.-smoothstep(.0,.03+w.y,f.y));
       vec3 gl=mix(vec3(.035,.045,.055),vec3(.30,.27,.22)*(.5+hh),cur*.6);
       vec3 b=mix(diffuseColor.rgb,fr,o);b=mix(b,gl,g);float fg=ww*2.*.56;
-      diffuseColor.rgb=mix(b,mix(diffuseColor.rgb,vec3(.05),fg),far);rgh=mix(rgh,.1,g*(1.-far));
-      em=lc*lit*g*(.55+.8*f.y)*(1.-cur*.55)*1.5;em=mix(em,lc*fg*1.0*lit,far);
+      float rev=1.-.55*smoothstep(.80-.075,.80,f.y)-.35*smoothstep(.5+ww-.05,.5+ww,f.x);b=mix(b,b*rev,g);vec3 bc=b;diffuseColor.rgb=mix(b,mix(diffuseColor.rgb,vec3(.05),fg),far);rgh=mix(rgh,.1,g*(1.-far));
+      em=lc*lit*g*(.55+.8*f.y)*(1.-cur*.55)*1.5;if(nr>0.&&g>.1){vec3 rm=oda(clamp((f-vec2(.5-ww,.24))/vec2(ww*2.,.56),0.,1.),vec2(2.6,2.3),3.6,Tg,Ng,Rv,h,hh,lc,0.,lit);float cu=cur*.82;em=mix(em,rm*g*(1.-cu)*rev+lc*lit*g*cu*(.35+.25*f.y)*(.75+.25*sin(f.x*90.)),nr);diffuseColor.rgb=mix(diffuseColor.rgb,mix(bc,mix(vec3(.02),vec3(.34,.30,.24)*(.5+hh)*(.8+.2*sin(f.x*90.)),cu),g),nr);}em=mix(em,lc*fg*1.0*lit,far);
     }else if(ty==2.){ // dükkân vitrini
       float h=h21(c+sd*3.7),hh=h21(c+sd*9.1);float dr=step(.62,h)*step(.7,f.x);
       float g=bx(f,vec2(.06,.12-.1*dr),vec2(.94,.68),w);g*=1.-(1.-smoothstep(.012,.012+w.x,abs(f.x-.68)));
@@ -48,7 +63,7 @@ cityMat.onBeforeCompile = s => {
       vec3 b=mix(diffuseColor.rgb*.8,aw,band);b=mix(b,vec3(.03,.035,.04),g);diffuseColor.rgb=b;rgh=mix(rgh,.08,g);
       float sh=step(.30,h);float shelf=.55+.45*step(.35,fract(f.y*7.))*vn(vec2(f.x*26.+h*50.,floor(f.y*7.)*3.));
       vec3 lc=mix(vec3(1.,.72,.38),vec3(.75,.95,1.),step(.75,hh));
-      em=lc*g*sh*uNight*shelf*(1.1+1.0*f.y)*.95+band*aw*uNight*sh*.8;
+      em=lc*g*sh*uNight*shelf*(1.1+1.0*f.y)*.95;if(nr>0.&&g>.1){em=mix(em,oda(vec2((f.x-.06)/.88,clamp((f.y-.1)/.6,0.,1.)),vec2(3.8,2.6),4.5,Tg,Ng,Rv,h,hh,lc,1.,sh*uNight)*g*1.15,nr);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.015),g*nr*.8);}em+=band*aw*uNight*sh*.8;
       if(sh<.5&&g>.2){diffuseColor.rgb=vec3(.23,.24,.25)*(.7+.3*smoothstep(.3,.5,abs(fract(f.y*22.)-.5)));rgh=.6;em*=0.;}
     }else if(ty==3.){float r=abs(fract(vQ.x*2.2)-.5);diffuseColor.rgb*=.72+.5*smoothstep(.1,.4,r);float ru=smoothstep(.52,.75,fbm(vQ*vec2(.7,.25)+sd));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.085,.04),ru*.75);rgh=.62;
     }else if(ty==4.){vec2 b=vQ*vec2(3.2,9.);b.x+=.5*mod(floor(b.y),2.);vec2 q=fract(b),bw=fwidth(b);float m=bx(q,vec2(.04,.08),vec2(.96,.92),bw);m=mix(m,.85,smoothstep(.3,.8,max(bw.x,bw.y)));diffuseColor.rgb*=mix(.55,.85+.35*h21(floor(b)+sd),m);
@@ -57,8 +72,10 @@ cityMat.onBeforeCompile = s => {
     }else if(ty==7.){vec2 g2=vQ*vec2(5.,4.);vec2 q=fract(g2),qw=fwidth(g2);float a=bx(f,vec2(.10,.28),vec2(.90,.86),w);float p=a*bx(q,vec2(.06),vec2(.94),qw);
       float h=h21(floor(g2)+sd*5.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06,.08,.08)*(.6+h),p);rgh=mix(rgh,.2,p);em=vec3(1.,.66,.3)*p*uNight*step(h21(c+sd),vE.z)*(.4+.5*h);
     }
+    if(ty==1.||ty==2.)hB*=1.-step(rgh,.3);
     if(vW.y<1.2&&ty!=5.)diffuseColor.rgb*=.78+.18*vW.y;`)
     .replace('#include <roughnessmap_fragment>', `float roughnessFactor=mix(rgh,rgh*.6,uWet*.6);`)
+    .replace('#include <normal_fragment_maps>', `if(cd<45.&&hB!=0.){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*(dFdx(hB)*r1+dFdy(hB)*r2)*.010*(1.-smoothstep(15.,45.,cd)));}`)
     .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=em;`);
 };
 
@@ -70,11 +87,12 @@ groundMat.onBeforeCompile = s => {
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vT;varying vec3 vW;varying vec4 vR;uniform sampler2D tRef;uniform float uNight,uTime,uWet,uRain,uRefOn,xs[12],zs[9];${NOISE}
   float ln(float d,float h){float w=fwidth(d);return 1.-smoothstep(h-w,h+w,abs(d));}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-    vec2 P=vW.xz;float n1=fbm(P*.12),n2=fbm(P*2.3),n3=vn(P*14.);float rgh=.95,pud=0.;float fd=1.-smoothstep(40.,130.,distance(vW,cameraPosition));
+    vec2 P=vW.xz;float n1=fbm(P*.12),n2=fbm(P*2.3),n3=vn(P*14.);float rgh=.95,pud=0.,hG=0.,cdG=distance(vW,cameraPosition);float fd=1.-smoothstep(40.,130.,distance(vW,cameraPosition));
     if(vT<.5){
       float dx=1e3,dz=1e3,hx=8.,hz=8.;for(int i=0;i<12;i++){float d=P.x-xs[i];if(abs(d)<abs(dx)){dx=d;hx=i==5?11.:8.;}}for(int j=0;j<9;j++){float d=P.y-zs[j];if(abs(d)<abs(dz)){dz=d;hz=(j==4||j==8)?11.:8.;}}
       vec3 as=vec3(.052,.052,.056)*(.75+.5*n1)*(.8+.4*mix(.5,n3,fd));
       as*=1.-.35*smoothstep(.62,.7,vn(P*.35+9.))*n2; // yamalar
+      if(cdG<45.){mat2 R1=mat2(.8,.6,-.6,.8),R2=mat2(.29,.957,-.957,.29);float ag=(vn(R1*P*31.)+vn(R2*P*47.))*.5,a2=(vn(R2*P*83.)+vn(R1*P*127.))*.5;float k=1.-smoothstep(12.,45.,cdG);as*=1.+((ag-.5)*.55+(a2-.5)*.6*step(cdG,16.))*k;as+=vec3(.05,.048,.045)*smoothstep(.80,.93,a2)*step(cdG,14.)*(1.-cdG/14.);hG=ag*.6+a2*.4;}
       float ck=ln(fbm(P*.4)-.5,.004)*step(.45,n1);as*=1.-ck*.5*fd;
       bool iv=abs(dx)<hx,ih=abs(dz)<hz;float m=0.;vec3 mc=vec3(.55,.53,.47);
       if(iv!=ih){float a=iv?dx:dz,b=iv?dz:dx,ha=iv?hx:hz,hb=iv?hz:hx,l=iv?P.y:P.x;float q=abs(b)-hb;
@@ -85,12 +103,13 @@ groundMat.onBeforeCompile = s => {
       m*=.35+.6*smoothstep(.25,.6,n2);diffuseColor.rgb=mix(as,mc,m*.85);rgh=.88;
       pud=smoothstep(.50,.66,n1*.75+n2*.12+.18*smoothstep(4.,8.,min(abs(dx),abs(dz))));
       float mh=length(vec2(dx-1.8,mod(P.y,47.)-20.));if(iv&&!ih&&mh<.45){diffuseColor.rgb=vec3(.035)*(1.+.6*step(.5,fract(mh*9.)));rgh=.5;}
-    }else if(vT<1.5){vec2 q=P/vec2(.9);vec2 w=fwidth(q),f=fract(q);float j=min(min(f.x,f.y),min(1.-f.x,1.-f.y));float g=1.-smoothstep(0.,.03+max(w.x,w.y),j);diffuseColor.rgb*=(.7+.3*n1+.25*h21(floor(q))*fd)*(1.-g*.45*fd);pud=smoothstep(.62,.8,n1+n2*.15)*.7;
+    }else if(vT<1.5){vec2 q=P/vec2(.9);vec2 w=fwidth(q),f=fract(q);float j=min(min(f.x,f.y),min(1.-f.x,1.-f.y));if(cdG<30.){mat2 R1=mat2(.8,.6,-.6,.8),R2=mat2(.29,.957,-.957,.29);float a2=vn(R1*P*42.)*.6+vn(R2*P*110.)*.4;hG=a2*.7-.8*(1.-smoothstep(0.,.035,j));diffuseColor.rgb*=1.+(a2-.5)*.4*(1.-cdG/30.);float sak=smoothstep(.86,.9,vn(P*1.9+3.));diffuseColor.rgb*=1.-sak*.25;}float g=1.-smoothstep(0.,.03+max(w.x,w.y),j);diffuseColor.rgb*=(.7+.3*n1+.25*h21(floor(q))*fd)*(1.-g*.45*fd);pud=smoothstep(.62,.8,n1+n2*.15)*.7;
     }else if(vT<2.5){diffuseColor.rgb*=.55+.6*n2+.5*mix(.5,vn(P*vec2(22.,31.)),fd);rgh=1.;
     }else if(vT<3.5){vec2 q=P/6.;vec2 f=fract(q);float j=min(min(f.x,f.y),min(1.-f.x,1.-f.y));diffuseColor.rgb*=(.6+.6*n1)*(.8+.3*n2)*(1.-.4*(1.-smoothstep(0.,.012,j))*fd);diffuseColor.rgb*=1.-.22*smoothstep(.55,.8,vn(P*.22+4.));pud=smoothstep(.5,.65,n1+n2*.1);
-    }else{vec2 q=P*1.9;q.x+=.5*mod(floor(q.y),2.);vec2 f=fract(q)-.5;float d=max(abs(f.x),abs(f.y));float k=smoothstep(.5,.40,d);diffuseColor.rgb*=mix(.8,mix(.35,.75+.5*h21(floor(q)),k),fd);pud=smoothstep(.55,.7,n1);}
+    }else{vec2 q=P*1.9;q.x+=.5*mod(floor(q.y),2.);vec2 f=fract(q)-.5;float d=max(abs(f.x),abs(f.y));float k=smoothstep(.5,.40,d);if(cdG<40.)hG=smoothstep(.5,.2,d)*2.4+vn(P*40.)*.4;diffuseColor.rgb*=mix(.8,mix(.35,.75+.5*h21(floor(q)),k),fd);pud=smoothstep(.55,.7,n1);}
     float wt=uWet*(.26+.74*pud);if(vT>1.5&&vT<2.5)wt*=.25;diffuseColor.rgb*=1.-wt*.45;`)
     .replace('#include <roughnessmap_fragment>', `float roughnessFactor=mix(rgh,.22,wt);`)
+    .replace('#include <normal_fragment_maps>', `if(hG!=0.){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*(dFdx(hG)*r1+dFdy(hG)*r2)*.009*(1.-smoothstep(8.,28.,cdG))*(1.-pud*uWet));}`)
     .replace('#include <opaque_fragment>', `
     if(uRefOn>.5&&wt>.03){vec3 vd=normalize(cameraPosition-vW);float fr=.05+.95*pow(1.-max(vd.y,0.),4.);
       vec2 rp=(vec2(vn(P*3.+uTime*1.3),vn(P*3.+7.-uTime*1.1))-.5)*(.002+.005*uRain)+(vec2(n3,vn(P*13.+3.))-.5)*.016*(1.-pud*.92);
@@ -188,10 +207,10 @@ function propGeos() {
   const g = {}, mk = (k, f, cr) => { const b = new GeoB(); f(b); g[k] = b.build(cr); };
   mk('lamp', b => { b.cyl(0, 0, 0, .16, .12, .9, 8, iron); b.cyl(0, .9, 0, .075, .055, 5.6, 6, iron); b.beam([0, 6.4, 0], [0, 6.9, 1.7], .07, iron, [0, 0, 0, 0]); b.box(0, 6.78, 1.95, .34, .14, .75, iron); b.box(0, 6.72, 1.95, .26, .07, .6, lin(0xffb055), [5, 0, 7, 0], { bot: 1 }); }, 40);
   const blob = (b, x, y, z, R, c, sy = .8) => { const i = new THREE.IcosahedronGeometry(R, 1).attributes.position, P = []; for (let k = 0; k < i.count; k++) { const a = i.getX(k), e = i.getY(k), d = i.getZ(k), n = 1 + .22 * Math.sin(a * 5 / R + x * 3) * Math.cos(d * 4 / R + y) + .1 * Math.sin(e * 9 / R); P.push([x + a * n, y + e * n * sy, z + d * n]); } for (let k = 0; k < P.length; k += 3) { const m = (P[k][1] - y) / R * .28 + .8; b.tri(P[k], P[k + 1], P[k + 2], c.map(v => v * m)); } };
-  mk('cinar', b => { const t = lin(0x6b5b48), l = lin(0x4e6a2e); b.cyl(0, 0, 0, .24, .15, 3, 7, t); b.beam([0, 2.7, 0], [1, 4.2, .4], .14, t, [0, 0, 0, 0]); b.beam([0, 2.6, 0], [-.9, 4, -.5], .13, t, [0, 0, 0, 0]); blob(b, 0, 5.3, 0, 1.9, l); blob(b, 1.2, 4.5, .5, 1.4, l.map(v => v * .85)); blob(b, -1.2, 4.4, -.5, 1.45, l.map(v => v * .9)); blob(b, .1, 4.3, -1.2, 1.2, l.map(v => v * .8)); }, 50);
-  mk('cam', b => { const t = lin(0x6a4a35), l = lin(0x2f4c2a); b.cyl(0, 0, 0, .26, .14, 6.4, 7, t); blob(b, 0, 7.2, 0, 2.7, l, .42); blob(b, 1.3, 6.6, .6, 1.6, l, .45); blob(b, -1.4, 6.7, -.5, 1.7, l.map(v => v * .9), .45); }, 50);
-  mk('servi', b => { const l = lin(0x26402a); b.cyl(0, 0, 0, .13, .1, 1, 6, wood); b.cyl(0, .7, 0, .35, .85, 1.4, 8, l, [0, 0, 0, 0], false); b.cyl(0, 2.1, 0, .85, .05, 5.2, 8, l.map(v => v * 1.15)); }, 60);
-  mk('palm', b => { const t = lin(0x7a6248), l = lin(0x4f6b34); let p = [0, 0, 0]; for (let i = 0; i < 6; i++) { const q = [Math.sin(i * .25) * .5, (i + 1) * 1.1, 0]; b.beam(p, q, .34 - i * .025, t, [0, 0, 0, 0]); p = q; } for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283; let o = p; for (let k = 1; k <= 4; k++) { const rr = k * .72, y = p[1] + .55 * Math.sin(k * .9) - k * k * .1, e = [p[0] + Math.cos(a) * rr, y, p[2] + Math.sin(a) * rr], sx = -Math.sin(a) * (.34 - k * .06), sz = Math.cos(a) * (.34 - k * .06), so = .34 - (k - 1) * .06, ox = -Math.sin(a) * so, oz = Math.cos(a) * so; const c = l.map(v => v * (.8 + k * .1)); b.quad([o[0] - ox, o[1] - .1, o[2] - oz], [o[0], o[1], o[2]], e, [e[0] - sx, e[1] - .1, e[2] - sz], c); b.quad([o[0], o[1], o[2]], [o[0] + ox, o[1] - .1, o[2] + oz], [e[0] + sx, e[1] - .1, e[2] + sz], e, c); b.quad([e[0] - sx, e[1] - .1, e[2] - sz], e, [o[0], o[1], o[2]], [o[0] - ox, o[1] - .1, o[2] - oz], c); b.quad(e, [e[0] + sx, e[1] - .1, e[2] + sz], [o[0] + ox, o[1] - .1, o[2] + oz], [o[0], o[1], o[2]], c); o = e; } } });
+  mk('cinar', b => { const t = lin(0x6b5b48), l = lin(0x4e6a2e); b.cyl(0, 0, 0, .24, .15, 3, 7, t); b.beam([0, 2.7, 0], [1, 4.2, .4], .14, t, [0, 0, 0, 0]); b.beam([0, 2.6, 0], [-.9, 4, -.5], .13, t, [0, 0, 0, 0]); b.beam([0, 2.8, 0], [.1, 4.6, -.6], .12, t, [0, 0, 0, 0]); }, 50);
+  mk('cam', b => { const t = lin(0x6a4a35), l = lin(0x2f4c2a); b.cyl(0, 0, 0, .26, .14, 6.4, 7, t); for (const [x, z] of [[1.3, .6], [-1.4, -.5], [.3, -1.2]]) b.beam([0, 5.4, 0], [x, 6.8, z], .11, t, [0, 0, 0, 0]); }, 50);
+  mk('servi', b => { const l = lin(0x26402a); b.cyl(0, 0, 0, .13, .04, 6, 6, wood); b.cyl(0, .9, 0, .28, .5, 1.2, 8, l.map(v => v * .4), [0, 0, 0, 0], false); b.cyl(0, 2.1, 0, .5, .05, 4.6, 8, l.map(v => v * .4)); }, 60);
+  mk('palm', b => { const t = lin(0x7a6248), l = lin(0x4f6b34); let p = [0, 0, 0]; for (let i = 0; i < 6; i++) { const q = [Math.sin(i * .25) * .5, (i + 1) * 1.1, 0]; b.beam(p, q, .34 - i * .025, t, [0, 0, 0, 0]); p = q; } b.cyl(p[0], 6.35, 0, .2, .1, .4, 8, lin(0x6a5030)); });
   mk('bank', b => { for (const q of [-.7, .7]) { b.box(q, 0, 0, .08, .45, .45, iron); b.box(q, .45, -.2, .08, .45, .06, iron); } for (let i = 0; i < 4; i++) b.box(0, .45, -.16 + i * .12, 1.8, .05, .09, wood); for (let i = 0; i < 3; i++) b.box(0, .58 + i * .13, -.22, 1.8, .09, .04, wood); });
   mk('cop', b => { b.cyl(0, 0, 0, .24, .29, .85, 10, lin(0x2f4a3c)); b.cyl(0, .85, 0, .31, .31, .07, 10, iron); }, 40);
   mk('musluk', b => { b.cyl(0, 0, 0, .15, .13, .62, 8, lin(0xa12a20)); b.cyl(0, .62, 0, .15, .03, .16, 8, lin(0xa12a20)); b.cylAx(0, .42, 0, .07, .46, 6, lin(0xb8a050), [0, 0, 0, .5]); }, 40);
@@ -203,15 +222,42 @@ function propGeos() {
   mk('masa', b => { b.cyl(0, 0, 0, .05, .05, .72, 6, iron); b.cyl(0, .72, 0, .42, .42, .04, 12, lin(0xb9b3a4)); for (const a of [0, 2.1, 4.2]) { const x = Math.sin(a) * .75, z = Math.cos(a) * .75; b.box(x, .43, z, .38, .04, .38, wood); for (const [p, q] of [[-.16, -.16], [.16, -.16], [-.16, .16], [.16, .16]]) b.box(x + p, 0, z + q, .035, .44, .035, iron); } }, 0);
   return g;
 }
+// Yaprak kartları: tuvale çizilen dal dokusu, küresel normal, rüzgâr
+export const leafMat = {}; const leaf = {};
+function leafTex(k) {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), r = rng(k.length * 91 + 7); x.clearRect(0, 0, 256, 256);
+  const L = (px, py, a, l, w, col) => { x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = col; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(w, -l * .45, 0, -l); x.quadraticCurveTo(-w, -l * .45, 0, 0); x.fill(); x.strokeStyle = 'rgba(255,255,230,.16)'; x.lineWidth = 1; x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -l * .9); x.stroke(); x.restore(); }, tone = v => `rgb(${150 * v | 0},${170 * v | 0},${110 * v | 0})`;
+  if (k === 'palm') { x.strokeStyle = tone(.9); x.lineWidth = 5; x.beginPath(); x.moveTo(128, 256); x.lineTo(128, 6); x.stroke(); for (let i = 0; i < 58; i++) { const y = 250 - i * 4.2, l = 118 * Math.sin(Math.min(1, (i + 6) / 26) * 1.57) * (1 - i / 74); for (const s of [-1, 1]) L(128, y, s * (1.15 - i * .008), l, 5.5, tone(r.range(.65, 1.05))); } }
+  else if (k === 'cam') { for (let i = 0; i < 26; i++) { const a = r.range(-1.5, 1.5), d = r.range(0, 90), px = 128 + Math.sin(a) * d, py = 200 - Math.cos(a) * d; x.strokeStyle = '#5a4a34'; x.lineWidth = 2; x.beginPath(); x.moveTo(128, 210); x.lineTo(px, py); x.stroke(); for (let q = 0; q < 34; q++) L(px + r.range(-4, 4), py + r.range(-4, 4), r.range(-3.1, 3.1), r.range(18, 36), 1.7, tone(r.range(.5, 1.05))); } }
+  else for (let i = 0; i < 95; i++) { const a = r.range(-3.14, 3.14), d = 104 * Math.sqrt(r()); L(128 + Math.sin(a) * d, 128 + Math.cos(a) * d, r.range(-3.1, 3.1), r.range(26, 44), r.range(9, 15), tone(lerp(.45, 1.05, i / 95) * r.range(.85, 1.1))); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+class LeafB { constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; } card(c, r, up, w, h, ctr, col) { const k = this.p.length / 3; for (const [a, b] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const q = c.clone().addScaledVector(r, a * w / 2).addScaledVector(up, (b - .5) * h), n = q.clone().sub(ctr); n.y += .35 * n.length(); n.normalize(); this.p.push(q.x, q.y, q.z); this.n.push(n.x, n.y, n.z); this.u.push((a + 1) / 2, b); this.c.push(...col); } this.i.push(k, k + 1, k + 2, k, k + 2, k + 3); } done() { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(this.i); return g; } }
+function leafGeo(k) {
+  const b = new LeafB(), r = rng(k.length * 17 + 3), dir = () => { const y = r.range(-1, 1), a = r() * 6.283, s = Math.sqrt(1 - y * y); return V(Math.cos(a) * s, y, Math.sin(a) * s); };
+  const crown = (cx, cy, cz, R, sy, n, sz, col) => { const C = V(cx, cy, cz); for (let i = 0; i < n; i++) { const d = dir(), q = d.clone().multiplyScalar(R * Math.pow(r(), .28)); q.y *= sy; const f = dir().add(d).normalize(), rt = f.clone().cross(V(0, 1, .01)).normalize(), up = rt.clone().cross(f), s = sz * r.range(.75, 1.25), sh = lerp(.45, 1.1, clamp((q.y / (R * sy) + 1) / 2, 0, 1)) * lerp(.6, 1, q.length() / R); b.card(q.add(C), rt, up, s, s, C, col.map(v => v * sh * r.range(.85, 1.15))); } };
+  if (k === 'cinar') { const l = lin(0x7f9a45).map(v => v * 1.6); crown(0, 5.2, 0, 1.9, .85, 54, 1.45, l); crown(1.3, 4.5, .5, 1.35, .8, 30, 1.3, l); crown(-1.3, 4.4, -.5, 1.4, .8, 30, 1.3, l); crown(.1, 4.3, -1.3, 1.2, .8, 24, 1.25, l); }
+  if (k === 'cam') { const l = lin(0x4f7a40).map(v => v * 1.7); crown(0, 7.2, 0, 2.7, .36, 60, 1.7, l); crown(1.5, 6.7, .7, 1.6, .4, 26, 1.5, l); crown(-1.6, 6.8, -.6, 1.7, .4, 28, 1.5, l); }
+  if (k === 'servi') { const l = lin(0x3f6a3c).map(v => v * 1.5); for (let i = 0; i < 74; i++) { const t = i / 74, y = .7 + t * 6.4, R = .82 * Math.sin(Math.min(1, t * 4 + .35) * 1.57) * (1 - Math.pow(t, 2.2)), a = i * 2.4, C = V(0, y - .3, 0), q = V(Math.cos(a) * R * .75, y, Math.sin(a) * R * .75), rt = V(-Math.sin(a), 0, Math.cos(a)), up = V(-Math.cos(a) * .25, 1, -Math.sin(a) * .25); b.card(q, rt, up, 1.05 * (1.1 - t * .6), 1.4, C, l.map(v => v * r.range(.6, 1.1))); } }
+  if (k === 'palm') { const l = lin(0x7c9a4a).map(v => v * 1.6), T = V(Math.sin(1.25) * .5, 6.6, 0); for (let i = 0; i < 17; i++) { const a = i / 17 * 6.283 + (i % 2) * .15, el = i % 3 === 0 ? .9 : i % 3 === 1 ? .45 : .05, rt = V(-Math.sin(a), 0, Math.cos(a)); let o = T.clone(), an = el; const N = 5; for (let s = 0; s < N; s++) { const e = o.clone().add(V(Math.cos(a) * Math.cos(an), Math.sin(an), Math.sin(a) * Math.cos(an)).multiplyScalar(.62)), k0 = b.p.length / 3; for (const q of [-1, 1]) for (const [pt, v] of [[o, s / N], [e, (s + 1) / N]]) { b.p.push(pt.x + rt.x * q * .62, pt.y - .22, pt.z + rt.z * q * .62); b.n.push(rt.x * q * .4, 1, rt.z * q * .4); b.u.push((q + 1) / 2, v); b.c.push(...l.map(m => m * (.6 + v * .5))); } for (const [pt, v] of [[o, s / N], [e, (s + 1) / N]]) { b.p.push(pt.x, pt.y, pt.z); b.n.push(0, 1, 0); b.u.push(.5, v); b.c.push(...l.map(m => m * (.6 + v * .5))); } b.i.push(k0, k0 + 4, k0 + 5, k0, k0 + 5, k0 + 1, k0 + 4, k0 + 2, k0 + 3, k0 + 4, k0 + 3, k0 + 5); o = e; an -= .36; } } }
+  return b.done();
+}
+function leafMatFor(k) {
+  const m = leafMat[k] = new THREE.MeshStandardMaterial({ map: leafTex(k), alphaTest: .42, vertexColors: true, side: THREE.DoubleSide, roughness: .62 }); m.alphaToCoverage = false;
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, { uTime: U.uTime, uRain: U.uRain, uSun: U.uSun, uSunC: U.uSunC, uNight: U.uNight }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime,uRain;varying vec3 vLw;').replace('#include <begin_vertex>', `#include <begin_vertex>\nvec3 iw=vec3(0.);\n#ifdef USE_INSTANCING\niw=instanceMatrix[3].xyz;\n#endif\nfloat wh=clamp((position.y-1.)*.2,0.,1.5),wa=.05+.10*uRain;transformed.x+=wh*wa*(sin(uTime*1.3+iw.x*.3+position.y*.4)+.5*sin(uTime*3.7+position.x*3.+iw.z));transformed.z+=wh*wa*.7*sin(uTime*1.7+iw.z*.4+position.x*1.3);vLw=iw+position;`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uSun,uSunC;uniform float uNight;varying vec3 vLw;').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal*=faceDirection;').replace('#include <emissivemap_fragment>', 'vec3 vv=normalize(vLw-cameraPosition);totalEmissiveRadiance+=diffuseColor.rgb*uSunC*pow(max(dot(vv,uSun),0.),3.)*.55*(1.-uNight);'); };
+  return m;
+}
 const KN = { lamp: .18, cop: .3, musluk: .18, bank: 0, isik: .15, masa: .5 };
 function buildProps() {
-  const gs = propGeos(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = V(), p = V(), Y = V(0, 1, 0), c = new THREE.Color();
+  const gs = propGeos(); for (const k of ['cinar', 'cam', 'servi', 'palm']) if (inst[k]) leaf[k] = [leafGeo(k), leafMatFor(k)]; const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = V(), p = V(), Y = V(0, 1, 0), c = new THREE.Color();
   for (const k in inst) {
     const cells = new Map(); for (const o of inst[k]) { const c2 = Math.floor(o.x / 190) + '_' + Math.floor(o.z / 190); cells.has(c2) ? cells.get(c2).push(o) : cells.set(c2, [o]); } // bölge bölge: görünmeyen parçalar çizilmez
     for (const L of cells.values()) {
       const im = new THREE.InstancedMesh(gs[k], cityMat, L.length); im.castShadow = true; im.receiveShadow = true;
       L.forEach((o, i) => { im.setMatrixAt(i, m.compose(p.set(o.x, o.y, o.z), q.setFromAxisAngle(Y, o.rot), s.setScalar(o.s))); im.setColorAt(i, c.setHex(o.col ?? 0xffffff)); if (KN[k]) { const w = KN[k], kn = { im, i, o, k }; Solid.add(o.x - w, o.z - w, o.x + w, o.z + w, 2, { thin: true, knock: kn }); } });
       im.computeBoundingSphere(); im.boundingSphere.radius += 6; scene.add(im);
+      if (leaf[k]) { const f = new THREE.InstancedMesh(leaf[k][0], leaf[k][1], L.length); f.castShadow = f.receiveShadow = true; f.instanceMatrix = im.instanceMatrix; f.boundingSphere = im.boundingSphere; scene.add(f); }
     }
   }
 }
@@ -351,6 +397,7 @@ function trafficLights() {
 let tA = 0, near = [];
 export function updateCity(dt, p) {
   updateKnocks(dt); if ((tA -= dt) < 0) { tA = .25; const a = trafMesh.geometry.attributes; tl.forEach((l, k) => { const f = (phase(l.i, l.j) + (l.ax ? 2 : 0)) % 4, c = f === 0 ? [.1, 1, .4] : f === 1 ? [1, .6, .05] : [1, .08, .04], y = f === 0 ? 3.17 : f === 1 ? 3.5 : 3.82; a.position.setXYZ(k, l.x, y, l.z); a.color.setXYZ(k, ...c); }); a.position.needsUpdate = a.color.needsUpdate = true; near = lamps.filter(l => !l.off && Math.abs(l.x - p.x) < 45 && Math.abs(l.z - p.z) < 45).sort((a, b) => dist2(a, p) - dist2(b, p)); }
+  post.glow = near.slice(0, 14).map(l => { const k = G.night * 2.6 * smooth(46, 26, dist2(l, p)); return { x: l.x, y: l.y, z: l.z, r: 9, c: [k, k * .52, k * .2] }; }); if (G.player?.car && G.night > .3) { const c = G.player.car; for (const s of [-1, 1]) { const q = c.point(s * c.d.w * .7, c.d.L / 2 + .5, .7); post.glow.push({ x: q.x, y: q.y, z: q.z, r: 3, c: [1.2, .95, .6] }); } }
   lampLights.forEach((l, i) => { const n = near[i]; if (!n) { l.intensity = 0; return; } l.position.set(n.x, n.y - .3, n.z); l.intensity = 95 * G.night * clamp((42 - dist2(n, p)) / 14, 0, 1); });
 }
 // ---------- Yol bulma ----------
