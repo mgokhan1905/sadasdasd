@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Karaliman 1974</title>
+<meta name="claude:search" content="Karaliman 1974 is an original 3D open-world crime action game in Turkish that runs in the browser. The player drives a taxi through a rainy 1970s port city, follows a nine-mission story about a black ledger, takes over rackets, escapes police, races and collects lost pages. Third-person driving and shooting, neon night look, desktop and touch controls.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@400;500;600;700&family=Shrikhand&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud" class="hid">
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="mark"></div><div id="dmg"></div>
+  <div id="obj"><small></small><p></p></div>
+  <div id="stars"></div><div id="money"></div>
+  <div id="mini"><canvas id="mm" width="220" height="220"></canvas><div id="bars"><i id="hp"><b></b></i><i id="ar"><b></b></i></div><span id="where"></span></div>
+  <div id="gun"><b></b><span></span></div>
+  <div id="spd"><b>0</b><small>km/s</small><i><u></u></i><span></span></div>
+  <div id="prompt"></div><div id="bosshp"><span></span><i><b></b></i></div><div id="sus"><i></i></div>
+  <div id="wp"></div><div id="barks"></div><div id="timer"></div>
+</div>
+<div id="lb1" class="lb"></div><div id="lb2" class="lb"></div>
+<div id="sub"></div><div id="toast"></div><div id="card"><small></small><h2></h2><p></p></div>
+<div id="touch" class="hid"><div id="joy"><i></i></div><div id="look"></div><div id="btns"></div></div>
+<div id="menu" class="scr"><div class="in">
+  <p class="k">Bir liman, bir taksi, bir defter</p>
+  <h1>Karaliman<em>1974</em></h1>
+  <nav id="mnav"></nav>
+  <p class="load" id="load"><i></i><span>Şehir kuruluyor</span></p>
+  <p class="note">Tüm kişi, kurum ve yerler kurgudur. Çatışma ve suç temaları içerir. Kulaklık önerilir.</p>
+</div></div>
+<div id="pause" class="scr hid"><header><nav id="tabs"></nav></header><main id="pbody"></main></div>
+<div id="modal" class="scr hid"><div class="in"></div></div>
+<noscript>Bu oyun için JavaScript gerekir.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
