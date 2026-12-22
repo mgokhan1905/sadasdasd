@@ -136,7 +136,10 @@ G.tex = async (name, { srgb = false, rep = true, flip = false, aniso = 8 } = {})
   t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = Math.min(aniso, G.maxAniso || 1); t.needsUpdate = true; return t;
 };
 G.b64buf = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
-G.glb = async name => { await THREE.MeshoptDecoder.ready; const l = new THREE.GLTFLoader(); l.setMeshoptDecoder(THREE.MeshoptDecoder); return new Promise((ok, no) => l.parse(G.b64buf(ASSETS[name]), '', ok, no)); };
+G.meshopt = async () => { // WebAssembly engelliyse saf JS çözücüye geç
+  try { if (THREE.MeshoptDecoder.supported === false) throw 0; await THREE.MeshoptDecoder.ready; return THREE.MeshoptDecoder; } catch { if (!window.MeshoptRef) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'vendor/meshopt.ref.js'; s.onload = ok; s.onerror = no; document.body.append(s); }); return MeshoptRef.MeshoptDecoder; }
+};
+G.glb = async name => { const D = await (G._mo = G._mo || G.meshopt()), l = new THREE.GLTFLoader(); l.setMeshoptDecoder(D); return new Promise((ok, no) => l.parse(G.b64buf(ASSETS[name]), '', ok, no)); };
 G.canvas = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
 G.ctex = (c, { srgb = true, rep = true } = {}) => { const t = new THREE.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = G.maxAniso || 1; return t; };
 

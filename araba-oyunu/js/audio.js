@@ -1,7 +1,7 @@
 // Ses: tamamı sentez. Silindir ateşlemesinden motor döngüleri, lastik, rüzgâr, çarpışma, yağmur, müzik.
 'use strict';
 G.Audio = class {
-  constructor() { this.on = false; this.vol = .8; this.music = true; }
+  constructor() { this.on = false; this.vol = .95; this.music = true; }
   init() {
     if (this.on) { this.ctx.resume(); return; } const C = this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.on = true; const out = this.out = C.createGain(); out.gain.value = this.vol; const cp = C.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; out.connect(cp).connect(C.destination);
     this.sfx = C.createGain(); this.sfx.connect(out); const nb = this.nb = C.createBuffer(1, C.sampleRate * 2, C.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;

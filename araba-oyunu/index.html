@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sahil Halkası GP</title>
-<meta name="claude:search" content="Sahil Halkası GP: tarayıcıda çalışan, gerçekçi grafikli 3D araba yarışı oyunu. Akdeniz sahilinde 5,3 km'lik bir pistte yedi rakibe karşı yarışılır, zamana karşı veya serbest sürülür. Gün batımı, gece, şafak, öğle ve yağmur seçenekleri var. 3D racing game, car game, simcade racer.">
+<meta name="claude:search" content="Sahil Halkası GP: tarayıcıda çalışan, gerçekçi grafikli 3D araba yarışı oyunu. Akdeniz sahilinde 5,3 km'lik bir pistte yedi rakibe karşı yarışılır, dört yarışlık şampiyona, zamana karşı veya serbest sürülür; yarış tekrarı izlenir. Gün batımı, gece, şafak, öğle ve yağmur seçenekleri var. 3D racing game, car game, simcade racer.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600;700;800;900&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -16,10 +16,12 @@
   <header><h1>Sahil Halkası GP</h1><p>5,3 km. Bir köprü, bir galeri, 110 metre tırmanış.</p></header>
   <section class="opts">
     <div class="row"><h2>Mod</h2><div class="seg" id="o-mode"></div></div>
-    <div class="row"><h2>Saat</h2><div class="seg" id="o-time"></div></div>
-    <div class="row"><h2>Hava</h2><div class="seg" id="o-rain"></div></div>
+    <div class="row cond"><h2>Saat</h2><div class="seg" id="o-time"></div></div>
+    <div class="row cond"><h2>Hava</h2><div class="seg" id="o-rain"></div></div>
+    <div class="row" id="cupRow" hidden><h2>Takvim</h2><ol id="cupList"></ol></div>
     <div class="row race"><h2>Tur</h2><div class="seg" id="o-laps"></div></div>
     <div class="row race"><h2>Rakipler</h2><div class="seg" id="o-diff"></div></div>
+    <div class="row"><h2>Sürüş</h2><div class="seg" id="o-help"></div></div>
     <div class="row"><h2>Grafik</h2><div class="seg" id="o-q"></div></div>
   </section>
   <section class="garage">
@@ -27,7 +29,7 @@
     <div><h2>Desen</h2><div class="seg" id="o-liv"></div></div>
   </section>
   <footer><button id="go" class="go">Yarışa başla</button><button id="fs" class="fs">Tam ekran</button><p id="best"></p></footer>
-  <p class="keys"><b>W A S D</b> / oklar sürüş <b>Boşluk</b> el freni <b>Shift</b> nitro <b>C</b> kamera <b>R</b> piste dön <b>P</b> fotoğraf <b>Esc</b> duraklat. Oyun kolu desteklenir.</p>
+  <p class="keys"><b>W A S D</b> / oklar sürüş <b>Boşluk</b> el freni <b>Shift</b> nitro <b>Q E</b> manuel vites <b>C</b> kamera <b>R</b> piste dön <b>P</b> fotoğraf <b>Esc</b> duraklat. Oyun kolu desteklenir.</p>
 </main>
 
 <div id="hud" hidden>
@@ -43,13 +45,15 @@
 <div id="msg" role="status"></div>
 <div id="touch" hidden><button data-k="left" aria-label="Sola">◀</button><button data-k="right" aria-label="Sağa">▶</button><button data-k="nitro">Nitro</button><button data-k="hb">El freni</button><button data-k="brk">Fren</button><button data-k="thr">Gaz</button><button data-k="pause" aria-label="Duraklat">II</button></div>
 
-<div id="pause" class="pop" hidden><div><h2>Duraklatıldı</h2><button data-a="resume" class="go">Devam et</button><button data-a="restart">Yeniden başlat</button><button data-a="photo">Fotoğraf modu</button><button data-a="music" id="b-music">Müzik: açık</button><button data-a="menu">Ana menü</button></div></div>
-<div id="result" class="pop" hidden><div><h2 id="r-title"></h2><p id="r-sub"></p><table id="r-tab"></table><button data-a="restart" class="go">Tekrar yarış</button><button data-a="menu">Ana menü</button></div></div>
+<div id="pause" class="pop" hidden><div><h2>Duraklatıldı</h2><button data-a="resume" class="go">Devam et</button><button data-a="restart">Yeniden başlat</button><button data-a="photo">Fotoğraf modu</button><button data-a="replay">Tekrarı izle</button><button data-a="music" id="b-music">Müzik: açık</button><button data-a="menu">Ana menü</button></div></div>
+<div id="result" class="pop" hidden><div><h2 id="r-title"></h2><p id="r-sub"></p><table id="r-tab"></table><ol id="r-cup" hidden></ol><button data-a="next" id="b-next" class="go" hidden>Sonraki yarış</button><button data-a="restart" id="b-again" class="go">Yeniden yarış</button><button data-a="replay">Tekrarı izle</button><button data-a="menu">Ana menü</button></div></div>
 <div id="photo" hidden><p>Sürükle: döndür. Tekerlek: yakınlaş. <b>Q / E</b> yükseklik. <b>P</b> çıkış.</p></div>
+<div id="film" hidden><h2></h2><p></p><small>Geçmek için bir tuşa bas ya da dokun</small></div>
+<div id="rep" hidden><button id="r-play">Durdur</button><button id="r-sp">Hız 1</button><button id="r-cam">Kamera: TV</button><button id="r-who">Sen</button><input id="r-seek" type="range" min="0" max="1000" value="0" aria-label="Tekrarda konum"><span id="r-time"></span><button id="r-x">Kapat</button></div>
 <details id="cred"><summary>Emeği geçenler</summary><p>Araba: “Car Concept”, Darmstadt Graphics Group GmbH ve Unity Fan, CC BY 4.0, logolar kaldırıldı ve ağ sadeleştirildi. Ağaç ve zemin dokuları: ez-tree, Daniel Greenheck, MIT. Motor: three.js, MIT.</p></details>
 <script>
 {
-  const V = '1', list = [['vendor/three.bundle.js', 12], ['assets/models.js', 45], ['assets/textures.js', 30], ...'core sky post track terrain road flora water props car physics fx audio hud main'.split(' ').map(f => ['js/' + f + '.js', 1])];
+  const V = '1', list = [['vendor/three.bundle.js', 12], ['assets/models.js', 45], ['assets/textures.js', 30], ...'core sky post track terrain road flora water props car physics fx audio hud extra main'.split(' ').map(f => ['js/' + f + '.js', 1])];
   const tot = list.reduce((a, b) => a + b[1], 0); let done = 0;
   window.bootBar = (f, t) => { document.getElementById('lbar').style.transform = `scaleX(${f})`; if (t) document.getElementById('ltxt').textContent = t; };
   window.bootFail = m => { document.getElementById('ltxt').textContent = m; };
