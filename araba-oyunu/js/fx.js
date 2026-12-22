@@ -26,7 +26,6 @@ G.FX = class {
       const on = hot > .10 && w.surf < 2 && sp > 3 || c.wh[i].slip > .4; const wd = i < 2 ? .125 : .155, L = [w.px + q * wd, w.pz - s * wd, w.px - q * wd, w.pz + s * wd]; const pr = c._sk[i]; if (on) { if (pr && Math.hypot(w.px - pr.x, w.pz - pr.z) > .28) { if (Math.hypot(w.px - pr.x, w.pz - pr.z) < 4) { const k = this.sk = (this.sk + 1) % this.S, yy = y + .012, al = clamp(hot * .75, .05, .62); this.sp.set([pr.L[0], pr.y, pr.L[1], pr.L[2], pr.y, pr.L[3], L[2], yy, L[3], L[0], yy, L[1]], k * 12); this.sa.set([pr.a, pr.a, al, al], k * 4); this.spA.addUpdateRange(k * 12, 12); this.saA.addUpdateRange(k * 4, 4); this.spA.needsUpdate = this.saA.needsUpdate = true; c._sk[i] = { x: w.px, z: w.pz, y: yy, L, a: al }; } else c._sk[i] = null; } else if (!pr) c._sk[i] = { x: w.px, z: w.pz, y: y + .012, L, a: 0 }; } else c._sk[i] = null;
     });
     for (const e of c.events) if (e[0] === 'hit' && e[1] > 1.5) this.sparks(e, Math.min(60, 8 + e[1] * 5 | 0)); if (c.scrape > 0 && c.wp && sp > 6 && Math.random() < dt * 60) this.sparks(['', 0, ...c.wp], 3);
-    if (c.nitroOn) for (const o of [.22, -.22]) if (Math.random() < dt * 60) { const s = Math.sin(c.yaw), q = Math.cos(c.yaw); this.add(2, c.pos.x - s * 2.2 + q * o, c.pos.y + .33, c.pos.z - q * 2.2 - s * o, c.vx * .75 - s * 5 + (Math.random() - .5) * 2, Math.random(), c.vz * .75 - q * 5 + (Math.random() - .5) * 2, .025, 0, .12 + Math.random() * .15, 3, 5, 12, 1); }
   }
   flushSkids() { }
   update(dt, vel) {

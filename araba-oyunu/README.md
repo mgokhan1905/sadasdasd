@@ -1,0 +1,25 @@
+# Sahil Halkası GP
+
+Tarayıcıda çalışan 3D araba yarışı. `index.html` dosyasına çift tıkla, kurulum gerekmez (yalnızca yazı tipi internetten gelir). Güncel Chrome, Edge, Firefox veya Safari ve WebGL 2 gerekir.
+
+**Tuşlar:** W A S D / oklar sürüş, Boşluk el freni, Shift nitro, C kamera, V arkaya bak, R piste dön, P fotoğraf modu, H göstergeleri gizle, M müzik, F kare hızı, Esc duraklat. Oyun kolu ve dokunmatik desteklenir. Nitro, drift ve rüzgâr gölgesiyle daha hızlı dolar.
+
+Oyun yavaşsa menüden Grafik ayarını düşür. Çözünürlük zaten kare hızına göre kendini ayarlar.
+
+## Dosyalar
+
+| Dosya | İçerik |
+|---|---|
+| `js/core.js` | Yardımcılar, kalite ayarları, ortak gölgelendirici parçaları (sis, gölge, lamba) |
+| `js/sky.js`, `js/post.js` | Gökyüzü ve bulutlar; bloom, SSAO, hareket bulanıklığı, pozlama |
+| `js/track.js`, `js/terrain.js`, `js/road.js`, `js/props.js` | Pist, arazi, asfalt, köprü, tribün, çevre |
+| `js/flora.js`, `js/water.js`, `js/fx.js` | Ağaç ve çim, deniz, duman, yağmur, lastik izi |
+| `js/car.js`, `js/physics.js` | Araba görseli; sürüş fiziği ve rakip sürücüler |
+| `js/audio.js`, `js/hud.js`, `js/main.js` | Sentez ses, göstergeler, oyun akışı |
+| `tools/` | Modelleri ve dokuları `assets/` içine paketleyen betikler |
+
+## Lisanslar
+
+- Araba: "Car Concept", Darmstadt Graphics Group GmbH, Unity Fan'ın CC0 modelinden; Khronos glTF Sample Assets, **CC BY 4.0**. Logolar kaldırıldı, ağ sadeleştirildi, malzemeler yeniden yazıldı.
+- Ağaçlar ve zemin dokuları: [ez-tree](https://github.com/dgreenheck/ez-tree), Daniel Greenheck, MIT.
+- [three.js](https://threejs.org), MIT.
