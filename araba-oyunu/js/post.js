@@ -25,7 +25,7 @@ G.Post = class {
       vec4 c=prevVP*p; vec2 v=u-(c.xy/c.w*.5+.5); float l=length(v); return v*min(1.,.045/max(l*mb,1e-5))*mb; }
     vec3 smp(vec2 u){ vec3 c=min(textureLod(tC,u,0.).rgb,vec3(60.)); return c; }
     void main(){ float d=textureLod(tD,uv,0.).r; vec3 c; float n=ign(gl_FragCoord.xy+mod(frame,8.)*5.588);
-      if(dof.x>.5){ float z=lin(d), f=dof.y; float coc=clamp(abs(z-f)/z*dof.z,0.,dof.w); c=smp(uv); float w=1.; float asp=px.y/px.x; for(int i=0;i<40;i++){ float r=sqrt((float(i)+n)/40.)*dof.w; float a=float(i)*2.399963; vec2 q=uv+vec2(cos(a)/asp,sin(a))*r; float zq=lin(textureLod(tD,q,0.).r); float cq=clamp(abs(zq-f)/zq*dof.z,0.,dof.w); if(zq>z) cq=min(cq,coc*1.5); float k=smoothstep(r-.0012,r+.0012,cq)/(1.+cq*250.); vec3 s=smp(q); c+=s*k*(1.+dot(s,vec3(.1))); w+=k*(1.+dot(s,vec3(.1))); } c/=w; }
+      if(dof.x>.5){ float z=lin(d), f=dof.y; float coc=clamp(max(abs(z-f)-1.9,0.)/z*dof.z,0.,dof.w); c=smp(uv); float w=1.; float asp=px.y/px.x; for(int i=0;i<40;i++){ float r=sqrt((float(i)+n)/40.)*dof.w; float a=float(i)*2.399963; vec2 q=uv+vec2(cos(a)/asp,sin(a))*r; float zq=lin(textureLod(tD,q,0.).r); float cq=clamp(max(abs(zq-f)-1.9,0.)/zq*dof.z,0.,dof.w); if(zq>z) cq=min(cq,coc*1.5); float k=smoothstep(r-.0012,r+.0012,cq)/(1.+cq*250.); vec3 s=smp(q); c+=s*k*(1.+dot(s,vec3(.1))); w+=k*(1.+dot(s,vec3(.1))); } c/=w; }
       else if(mb>0.){ vec2 v=vel(uv,d); float z=lin(d); if(dot(v,v)<px.x*px.x*.3) c=smp(uv); else { c=vec3(0); float w=0.; for(int i=0;i<NS;i++){ float t=(float(i)+n)/float(NS)-.5; vec2 q=clamp(uv+v*t,vec2(0),vec2(1)); float dq=textureLod(tD,q,0.).r; vec2 vq=vel(q,dq); float k=smoothstep(0.,.6,dot(vq,v)/max(dot(v,v),1e-9))+.02; if(lin(dq)>z*1.02) k=max(k,.35); c+=smp(q)*k; w+=k; } c/=w; } }
       else c=smp(uv);
       if(useAO>.5) c*=mix(1.,textureLod(tA,uv,0.).r,.82);
@@ -47,7 +47,7 @@ G.Post = class {
       if(lens>0.){ // mercekteki yağmur damlaları
         vec2 g=u*vec2(px.y/px.x,1.)*9.; vec2 i=floor(g),f=fract(g)-.5; float h=n1(i), t=fract(gTime*.35*(.5+h)+h*7.); vec2 q=f-(vec2(n1(i+3.),n1(i+7.))-.5)*.6; float r=.16*h*(1.-t); float m=smoothstep(r,r*.3,length(q))*step(.62,h); u-=q*m*.32*lens; }
       float k=ca*dot(c,c); vec3 col=vec3(textureLod(tC,u-c*k,0.).r,textureLod(tC,u,0.).g,textureLod(tC,u+c*k,0.).b);
-      vec3 b=textureLod(tB,u,0.).rgb; col=mix(col,b,.075+.05*gNight);
+      vec3 b=textureLod(tB,u,0.).rgb; col=mix(col,b*.15,.10+.06*gNight);
       // mercek parlaması
       if(sunV>0.){ float a=px.y/px.x; vec2 s=sun-.5; for(int i=0;i<5;i++){ float t=float[5](-.35,-.75,.4,-1.25,.75)[i], R=float[5](.05,.09,.03,.16,.045)[i]; vec2 q=(c-s*t)*vec2(a,1.); float d=length(q); col+=sunC*sunV*smoothstep(R,R*.8,d)*(.25+.75*smoothstep(R*.4,R,d))*vec3(float[5](.5,.2,1.,.6,.3)[i],float[5](.7,.6,.6,.3,.9)[i],float[5](1.,.9,.3,.8,.6)[i])*.0030; }
         vec2 q=(c-s)*vec2(a,1.); col+=sunC*sunV*vec3(.5,.7,1.)*.010*exp(-abs(q.y)*90.)*exp(-abs(q.x)*2.4); }

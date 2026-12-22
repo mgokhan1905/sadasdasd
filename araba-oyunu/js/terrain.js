@@ -108,7 +108,7 @@ G.groundMats = async r => {
     void main(){ vec2 e=vec2(1./1024.,0); float c=H(uv); vec2 n=vec2(H(uv-e)-H(uv+e),H(uv-e.yx)-H(uv+e.yx))*7.; n/=sqrt(1.+dot(n,n)); o=vec4(n*.5+.5,clamp(c*.85,0.,1.),fb(uv*9.+3.,vec2(9),6)); }`);
   // asfalt: normal.xy, agrega tonu, yıpranma
   const asph = bakeRT(/* glsl */`float H(vec2 u){ vec3 a=wo(u*150.,vec2(150)), b=wo(u*260.,vec2(260)); return smoothstep(.75,.1,a.x)*(.35+.65*a.z)+smoothstep(.7,.1,b.x)*.45*b.z; }
-    void main(){ vec2 e=vec2(1./1024.,0); vec2 n=vec2(H(uv-e)-H(uv+e),H(uv-e.yx)-H(uv+e.yx))*.75; n/=sqrt(1.+dot(n,n)); vec3 a=wo(uv*150.,vec2(150)); vec2 w=vec2(fb(uv*8.,vec2(8),5),fb(uv*8.+4.,vec2(8),5)); vec3 c=wo(uv*4.+w*.9,vec2(4)); float cr=1.-smoothstep(.0,.018,c.y-c.x); cr*=step(.45,fb(uv*3.+1.,vec2(3),3)); o=vec4(n*.5+.5,mix(.35,1.,a.z)*(.5+.5*H(uv)),cr); }`);
+    void main(){ vec2 e=vec2(1./1024.,0); vec2 n=vec2(H(uv-e)-H(uv+e),H(uv-e.yx)-H(uv+e.yx))*.75; n/=sqrt(1.+dot(n,n)); vec3 a=wo(uv*150.,vec2(150)); vec2 w=vec2(fb(uv*8.,vec2(8),5),fb(uv*8.+4.,vec2(8),5)); vec3 c=wo(uv*4.+w*.9,vec2(4)); float cr=1.-smoothstep(.0,.008,c.y-c.x); cr*=smoothstep(.50,.62,fb(uv*3.+1.,vec2(3),3)); o=vec4(n*.5+.5,mix(.35,1.,a.z)*(.5+.5*H(uv)),cr); }`);
   const GP = /* glsl */`
     uniform sampler2D tG,tD,tDn,tR; varying vec3 vNw; vec3 gN; float gRough;
     #ifdef VERGE
