@@ -186,7 +186,8 @@ export function updateSky(dt, focus) {
   if (G.rain > .6 && (nextBolt -= dt) < 0) { nextBolt = 7 + Math.random() * 16; bolt = 1; onThunder.f?.(); }
   bolt = Math.max(0, bolt - dt * 2.2); const bf = bolt * (.5 + .5 * Math.sin(bolt * 40)); u.bolt.value = bf; hemi.intensity += bf * 2.5;
   scene.environmentIntensity = .75 * (1 - .6 * inn); scene.fog.color.copy(u.hor.value).multiplyScalar(.92); scene.fog.density = lerp(.0019, .0052, G.rain) + G.night * .0006; U.uSky.value.copy(u.hor.value);
-  rain.visible = G.rain > .03; rain.material.uniforms.col.value.copy(u.hor.value).multiplyScalar(1.4).addScalar(.12);
+  if (G.dalis) { const d = clamp((27 - focus.y) / 27, 0, 1), k = lerp(1, .32, G.night); scene.fog.color.setRGB(lerp(.045, .008, d) * k, lerp(.17, .06, d) * k, lerp(.2, .085, d) * k); scene.background = scene.fog.color; scene.fog.density = lerp(.03, .042, d); sky.visible = false; hemi.color.setRGB(.25, .7, .75); hemi.groundColor.setRGB(.05, .16, .17); hemi.intensity = lerp(2.6, 1.1, d) * k; sun.intensity *= .35; if (sun2.visible) sun2.intensity *= .35; scene.environmentIntensity = .12; } else sky.visible = true;
+  rain.visible = G.rain > .03 && !G.dalis; rain.material.uniforms.col.value.copy(u.hor.value).multiplyScalar(1.4).addScalar(.12);
   if ((envT -= dt) < 0) { envT = 6; const o = envRT; envRT = pmrem.fromScene(envScene, 0, .1, 100); scene.environment = envRT.texture; o?.dispose(); }
 }
 
@@ -194,7 +195,7 @@ const hide = []; export const ufak = []; export const noReflect = o => hide.push
 const plane = new THREE.Plane(), cp = new THREE.Vector4(), qv = new THREE.Vector4(), up = V();
 const suFr = new THREE.Frustum(), suM = new THREE.Matrix4(), suBx = new THREE.Box3(V(-3000, -3, 335), V(3000, .1, 4000)); let yarK = 0;
 function reflect() {
-  let on = q.ref && G.wet > .04; camera.updateMatrixWorld(); if (q.ref && !on && camera.position.z > 150) { suFr.setFromProjectionMatrix(suM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse.copy(camera.matrixWorld).invert())); on = suFr.intersectsBox(suBx); } // kuruda yalnız su görünüyorsa
+  if (G.dalis) { U.uRefOn.value = 0; return; } let on = q.ref && G.wet > .04; camera.updateMatrixWorld(); if (q.ref && !on && camera.position.z > 150) { suFr.setFromProjectionMatrix(suM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse.copy(camera.matrixWorld).invert())); on = suFr.intersectsBox(suBx); } // kuruda yalnız su görünüyorsa
   U.uRefOn.value = on ? 1 : 0; if (!on) { yarK = 0; return; } if (q.yar && (yarK = (yarK + 1) & 1) === 0) return; const c = camera.position;
   if (c.y < .05) return;
   refCam.position.set(c.x, -c.y, c.z); const f = V(0, 0, -1).applyQuaternion(camera.quaternion); up.set(0, 1, 0).applyQuaternion(camera.quaternion); up.y *= -1; f.y *= -1;

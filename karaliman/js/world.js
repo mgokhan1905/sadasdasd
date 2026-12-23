@@ -16,7 +16,7 @@ export const WEAPONS = {
   tufek: { ad: 'Nişancı Tüfeği', dmg: 62, rate: .55, tep: [.05, .008, .75], dol: 1.85, mag: 10, res: 50, spread: .003, range: 180, rec: 1.3, snd: 'rifle', zoom: 26, fiyat: 2400 },
   dinamit: { ad: 'Dinamit', throw: 1, rate: 1, mag: 1, res: 6, fiyat: 150 },
 };
-G.groundY = (x, z) => { if (z < -1000) return G.trenY?.(x, z) ?? 0; if (z > 700) return onDeck(x, z) ? VP.y : z > 1000 && !G.deniz ? G.adaY(x, z) : -1.4; if (z > 341) return x < -50 && x > -470 ? 0 : .15; let i = 0, j = 0; while (i < 11 && x > (XS[i] + XS[i + 1]) / 2) i++; while (j < 8 && z > (ZS[j] + ZS[j + 1]) / 2) j++; return Math.abs(x - XS[i]) < hwX(i) || Math.abs(z - ZS[j]) < hwZ(j) ? 0 : .15; };
+G.groundY = (x, z) => { if (z < -1000) return G.trenY?.(x, z) ?? 0; if (z > 2400) return G.dipY(x, z); if (z > 700) return onDeck(x, z) ? VP.y : z > 1000 && !G.deniz ? G.adaY(x, z) : -1.4; if (z > 341) return x < -50 && x > -470 ? 0 : .15; let i = 0, j = 0; while (i < 11 && x > (XS[i] + XS[i + 1]) / 2) i++; while (j < 8 && z > (ZS[j] + ZS[j + 1]) / 2) j++; return Math.abs(x - XS[i]) < hwX(i) || Math.abs(z - ZS[j]) < hwZ(j) ? 0 : .15; };
 
 // ---------- Işın testleri ----------
 const vA = V();

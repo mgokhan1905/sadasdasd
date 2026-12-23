@@ -44,6 +44,7 @@ export const fx = {
   damla(x, y, z, vx, vz, k) { for (let i = 0; i < 3; i++) sm.add(x + r(-.3, .3), y, z + r(-.3, .3), vx + r(-1, 1), r(1, 2.6) * (.5 + k), vz + r(-1, 1), r(.3, .7), r(.1, .22), .9, [.6, .68, .7].map(v => v * lerp(1, .3, G.night)), .5, 9); },
   cam(x, y, z, n = 14, vx = 0, vz = 0) { for (let i = 0; i < n; i++) sm.add(x + r(-.3, .3), y + r(-.2, .2), z + r(-.3, .3), vx + r(-1.8, 1.8), r(.2, 2.4), vz + r(-1.8, 1.8), r(.5, 1.1), r(.02, .05), .02, [.62, .74, .76].map(v => v * lerp(1.3, .6, G.night)), 1, 11); ad.add(x, y, z, 0, 0, 0, .1, .5, .2, [.5, .6, .65], .3); },
   jet(x, z) { ad.add(x + r(-.1, .1), .3, z + r(-.1, .1), r(-.7, .7), r(7, 9), r(-.7, .7), 1.1, .3, .9, [.3, .36, .4].map(v => v * lerp(1, .4, G.night)), .5, 11); },
+  kabarcik(x, y, z, s = 1) { sm.add(x + r(-.15, .15), y, z + r(-.15, .15), r(-.25, .25) * s, r(1, 1.9), r(-.25, .25) * s, r(1.4, 2.8), r(.03, .08), r(.08, .16), [.35, .6, .62], .5, -.4, .3); },
   petals(x, y, z) { for (let i = 0; i < 26; i++) sm.add(x, y, z, r(-2, 2), r(2, 5), r(-2, 2), r(1.5, 3), .12, .1, [.8, .74, .58].map(v => v * lerp(1, .5, G.night)), 1, 3, 1.5); },
 };
 export function explode(x, y, z, rad, dmg, by, self) { if (by && by === G.player) G.iz?.('patlama', x, z);
