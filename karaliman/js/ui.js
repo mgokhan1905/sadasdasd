@@ -41,7 +41,7 @@ export const ui = {
   hurt(dir) { const d = $('#dmg'); if (dir) { const a = Math.atan2(-(dir.x || 0), -(dir.z || 0)) - (G.camYaw || 0); d.style.transform = `rotate(${-a}rad)`; d.style.transition = 'none'; d.style.opacity = 1; void d.offsetWidth; d.style.transition = 'opacity .9s'; d.style.opacity = 0; } },
   bark(p, t) { if (barks.length > 2 || G.cut || dist2(p, G.player) > 30) return; const s = document.createElement('span'); s.textContent = t; $('#barks').append(s); barks.push({ p, s, t: 2.4 }); },
   say(lines) { subQ.push(...lines); }, clearSay() { subQ = []; subT = 0; $('#sub').innerHTML = ''; }, get saying() { return subQ.length || subT > 0; },
-  line(w, t, skip) { $('#sub').innerHTML = w ? `<b>${esc(w)}:</b> ${esc(t)}${skip ? `<small>${input.tch ? 'Geçmek için dokun' : 'Geçmek için Boşluk'}</small>` : ''}` : ''; },
+  line(w, t, skip) { if (w) G.konus = { t, s: G.t, h: t.length / (.5 + t.length * .052) }; $('#sub').innerHTML = w ? `<b>${esc(w)}:</b> ${esc(t)}${skip ? `<small>${input.tch ? 'Geçmek için dokun' : 'Geçmek için Boşluk'}</small>` : ''}` : ''; },
   prompt(k, t) { set('pr', t ? k + t : '', v => { $('#prompt').innerHTML = v ? (input.tch ? '' : `<kbd>${esc(k)}</kbd>`) + esc(t) : ''; }); },
   boss(n, f) { set('bs', n ? n + Math.round(f * 100) : '', v => { $('#bosshp').style.display = v ? 'block' : 'none'; if (v) { $('#bosshp span').textContent = n; $('#bosshp b').style.width = clamp(f, 0, 1) * 100 + '%'; } }); },
   timer(t) { set('tm', t == null ? '' : Math.ceil(t * 10), v => { const e = $('#timer'); e.textContent = t == null ? '' : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; e.classList.toggle('hot', t != null && t < 10); }); },

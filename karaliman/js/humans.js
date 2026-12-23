@@ -6,7 +6,8 @@ export const B = [ // ad, ebeveyn, konum (dik duruş, kollar aşağıda)
   ['armL', 2, .2, 1.44, 0], ['foreL', 5, .21, 1.16, 0], ['handL', 6, .215, .91, 0], ['armR', 2, -.2, 1.44, 0], ['foreR', 8, -.21, 1.16, 0], ['handR', 9, -.215, .91, 0],
   ['thighL', 0, .095, .92, 0], ['shinL', 11, .1, .5, 0], ['footL', 12, .1, .09, 0], ['thighR', 0, -.095, .92, 0], ['shinR', 14, -.1, .5, 0], ['footR', 15, -.1, .09, 0],
   ['jaw', 4, 0, 1.645, .0], ['lid', 4, 0, 1.686, .069], ['eyeL', 4, .0325, 1.686, .069], ['eyeR', 4, -.0325, 1.686, .069], ['brow', 4, 0, 1.706, .09],
-  ['fingL', 7, .216, .85, .004], ['fin2L', 22, .216, .813, .004], ['fingR', 10, -.216, .85, .004], ['fin2R', 24, -.216, .813, .004]];
+  ['fingL', 7, .216, .85, .004], ['fin2L', 22, .216, .813, .004], ['fingR', 10, -.216, .85, .004], ['fin2R', 24, -.216, .813, .004],
+  ['agizL', 4, .024, 1.6117, .08], ['agizR', 4, -.024, 1.6117, .08], ['dudak', 4, 0, 1.6165, .095]]; // ağız köşeleri ve üst dudak
 export const BI = Object.fromEntries(B.map((b, i) => [b[0], i]));
 const KUMAS = 0, TEN = 1, SAC = 2, GOZ = 3, PARLAK = 4;
 
@@ -26,7 +27,7 @@ class Skin extends GeoB {
     if (caps & 2) { const r = rings[rings.length - 1]; for (let i = 0; i < n; i++) this.f(pt(r, i + 1), pt(r, i), [r[1], r[0], r[2]], col(r, i), r, r, r); }
   }
   f(a, b, c, col, ra, rb, rc) { this.tri(a, b, c, col); [[a, ra], [b, rb], [c, rc]].forEach(([p, r]) => this.w(typeof r[6] === 'function' ? r[6](p) : r[6])); }
-  w(l) { this.si.push(l[0][0], l[1]?.[0] ?? 0, 0, 0); this.sw.push(l[0][1], l[1]?.[1] ?? 0, 0, 0); }
+  w(l) { this.si.push(l[0][0], l[1]?.[0] ?? 0, l[2]?.[0] ?? 0, l[3]?.[0] ?? 0); this.sw.push(l[0][1], l[1]?.[1] ?? 0, l[2]?.[1] ?? 0, l[3]?.[1] ?? 0); }
   // köşe başına renk ve ağırlık: {p, c, k, w}
   v3(a, b, c) { this.tri(a.p, b.p, c.p, a.c); const n = this.c.length; [a, b, c].forEach((q, i) => { for (let j = 0; j < 3; j++) this.c[n - 9 + i * 3 + j] = q.c[j]; this.w(q.w); }); const k = [a, b, c].filter(q => q.k === SAC).length > 1 ? SAC : a.k === SAC ? b.k : a.k, e = this.e.length; this.e[e - 12] = this.e[e - 8] = this.e[e - 4] = k; }
   grid2(P, W, H, wrapX) { for (let j = 0; j < H - 1; j++) for (let i = 0; i < W - (wrapX ? 0 : 1); i++) { const q = (a, b) => P[b * W + a % W], A = q(i, j), Bq = q(i + 1, j), C = q(i + 1, j + 1), D = q(i, j + 1); this.v3(A, Bq, C); this.v3(A, C, D); } }
@@ -46,15 +47,20 @@ const ROWL = [1.555, 1.575, 1.6, 1.6225, 1.645, 1.67, 1.69, 1.714, 1.745, 1.775,
 const g2 = (x, y, cx, cy, sx, sy) => Math.exp(-(((Math.abs(x) - cx) / sx) ** 2) - ((y - cy) / sy) ** 2);
 function head(s, o, sk, hr, HD) {
   const q = rng((o.yuz ?? Math.round(((o.top || 0) * 7 + (o.bottom || 0) * 3 + sk[0] * 1e4 + hr[0] * 1e5 + (o.fem ? 9 : 0)))) >>> 0), f = o.fem, v = (a, b) => lerp(a, b, q());
-  const F = { nose: f ? v(.7, 1) : v(.95, 1.45), nw: f ? v(.8, .95) : v(.95, 1.3), jaw: f ? v(-.3, .15) : v(.3, 1.3), brow: f ? .25 : v(.7, 1.5), chin: f ? v(.5, .9) : v(.7, 1.5), wide: v(.955, 1.035), cheek: v(.6, 1.4), part: q() < .5 ? 1 : -1, vol: v(.7, 1.2) };
-  const rows = s.lo ? ROWL : ROWS, N = s.lo ? 14 : 38, P = [], lip = f ? mix(sk, lin(0xa8332c), .75) : mix(sh(sk, .8), lin(0x9a4a3e), .35), dark = lin(0x1c0806);
-  const hairAt = (a, y) => { const d = a * 57.3, side = o.seventies ? 1.636 : 1.662; let h = d < 34 ? 1.754 : d < 58 ? lerp(1.754, 1.728, (d - 34) / 24) : d < 66 ? lerp(1.728, side, (d - 58) / 8) : d < 80 ? side : d < 104 ? 1.702 : lerp(1.62, 1.588, clamp((d - 104) / 30, 0, 1)); if (f) h = d < 40 ? 1.75 : d < 66 ? lerp(1.75, 1.7, (d - 40) / 26) : d < 78 ? 1.66 : 1.6; return y - h; };
+  const F = { nose: f ? v(.7, 1) : v(.95, 1.45), nw: f ? v(.8, .95) : v(.95, 1.3), jaw: f ? v(-.3, .15) : v(.3, 1.3), brow: f ? .25 : v(.7, 1.5), chin: f ? v(.5, .9) : v(.7, 1.5), wide: v(.955, 1.035), cheek: v(.6, 1.4), part: q() < .5 ? 1 : -1, vol: v(.7, 1.2), yas: (hr[0] > .1 ? 1 : v(.05, .55)) * (f ? .45 : 1), cil: q() < .3 ? 1 : 0, iz: !f && q() < .22 ? (q() < .5 ? 1 : -1) : 0 };
+  const rows = s.lo ? ROWL : ROWS, N = s.lo ? 14 : 48, P = [], lip = f ? mix(sk, lin(0xa8332c), .75) : mix(sh(sk, .8), lin(0x9a4a3e), .35), dark = lin(0x1c0806);
+  const hairAt = (a, y) => { const d = a * 57.3, side = o.seventies ? 1.636 : 1.662; let h = d < 34 ? 1.754 : d < 58 ? lerp(1.754, 1.728, (d - 34) / 24) : d < 66 ? lerp(1.728, side, (d - 58) / 8) : d < 80 ? side : d < 104 ? 1.702 : lerp(1.62, 1.588, clamp((d - 104) / 30, 0, 1)); if (f) h = d < 30 ? 1.75 : lerp(1.75, 1.598, Math.pow(clamp((d - 30) / 66, 0, 1), 1.5)); return y - h; };
   for (const y of rows) { const [w0, zf, zb] = prof(y); for (let i = 0; i < N; i++) {
     const t = (i / N) * 2 - 1, a0 = Math.PI * t * (.36 + .64 * t * t), a = Math.abs(a0), c0 = -.01, sn = Math.sin(a0), cs = Math.cos(a0); let x = sn * w0 * F.wide, z = c0 + cs * ((cs > 0 ? zf : -zb) - (cs > 0 ? c0 : -c0)); let d = 0, col = sk, k = TEN;
     if (cs > 0 && !s.lo || cs > .5) {
       const nr = y > 1.646 ? clamp((1.704 - y) / .054, 0, 1) : clamp((y - 1.637) / .009, 0, 1); d += .024 * F.nose * nr * Math.exp(-((x / (.0088 * F.nw * (1 + (1.7 - y) * 5))) ** 2)) + .0075 * F.nw * g2(x, y, .0125 * F.nw, 1.6495, .0065, .0065);
       d += -.0125 * g2(x, y, .0325, 1.686, .0165, .0115) + .0065 * F.brow * g2(x, y, .029, 1.7075, .023, .0068) + .005 * F.cheek * g2(x, y, .047, 1.661, .019, .013) - .0045 * F.cheek * g2(x, y, .047, 1.628, .016, .015) - .002 * g2(x, y, .026, 1.64, .008, .012);
       d += .0062 * g2(x, y, 0, 1.6172, .0175, .0042) + .0066 * g2(x, y, 0, 1.6055, .016, .0044) - .0035 * g2(x, y, 0, 1.6117, .024, .0016) + .007 * F.chin * g2(x, y, 0, 1.577, .017, .011) - .0045 * g2(x, y, 0, 1.5945, .02, .005);
+      { const A = F.yas, ay = Math.abs(x); // yaş çizgileri: burun-ağız kıvrımı, göz altı torbası, alın, kaş arası, burun kanadı ve filtrum
+        const nl = ay - (.0165 + (1.65 - y) * .36), fold = y < 1.652 && y > 1.606 ? Math.exp(-((nl / .0042) ** 2)) * smooth(1.606, 1.616, y) * smooth(1.654, 1.644, y) : 0; d += -.0022 * (.35 + A) * fold + .0016 * (.4 + A) * Math.exp(-(((nl - .007) / .006) ** 2)) * (y < 1.65 && y > 1.612 ? 1 : 0);
+        d += .0026 * A * g2(x, y, .033, 1.6715, .014, .0045) - .0014 * A * g2(x, y, .034, 1.665, .015, .003); if (y > 1.712 && y < 1.75) d += .0011 * A * Math.sin((y - 1.712) * 560) * smooth(.05, .02, ay); d -= .0016 * A * g2(x, y, .0065, 1.706, .003, .009);
+        d += -.0016 * g2(x, y, 0, 1.6275, .0045, .006) + .0012 * g2(x, y, .0065, 1.6275, .003, .006) + .002 * g2(x, y, .026, 1.6985, .015, .004); const kan = g2(x, y, .0085, 1.6425, .004, .003); col = mix(col, sh(sk, .3), Math.min(1, kan * .85)); col = mix(col, sh(sk, .74), Math.min(1, fold * (.18 + A * .4) + .38 * A * g2(x, y, .033, 1.668, .015, .004)));
+        if (F.cil && col !== lip) col = mix(col, mix(sk, lin(0x8a4a2a), .55), .34 * smooth(.55, .8, Math.sin(x * 900 + y * 410) * Math.sin(y * 760 - x * 320)) * g2(x, y, .02, 1.66, .035, .02)); if (F.iz && Math.sign(x) === F.iz) { const e = Math.abs(ay - .045 - (y - 1.64) * .5); if (e < .0035 && y > 1.62 && y < 1.668) { d -= .0012; col = mix(sk, lin(0xe0b0a0), .5); } } }
       const ax = Math.abs(x); if (y > 1.601 && y < 1.6215 && ax < .0245 - Math.abs(y - 1.6117) * .9) col = lip; col = mix(col, mix(sk, lin(0xb04434), .5), .3 * g2(x, y, .043, 1.655, .02, .016) + .35 * g2(x, y, 0, 1.647, .012, .01)); col = mix(col, sh(sk, .62), .5 * g2(x, y, .0325, 1.689, .019, .013));
       if (!f && y < 1.638) { const st = smooth(1.638, 1.622, y) * smooth(1.35, .9, a) * (col === lip ? 0 : 1); col = mix(col, mix(sk, hr, .55), st * (o.beard ? 0 : .3)); }
     }
@@ -66,11 +72,12 @@ function head(s, o, sk, hr, HD) {
     // çene kemiği: ağız çizgisinin altı çene ile açılır
     let jw = 0; if (y <= 1.6112) { const wm = clamp(1 - (x / .03) ** 2, 0, 1), wj = smooth(1.75, .8, a); jw = cs > 0 ? lerp(wm, wj, smooth(0, .022, 1.6112 - y)) : 0; }
     if (!s.lo && y === 1.6112 && Math.abs(x) < .022) col = dark; if (!s.lo && y === 1.6122 && Math.abs(x) < .022) col = dark;
-    P.push({ p: [x, y + top, z], c: col, k, w: jw > .01 ? [[BI.jaw, jw], [HD, 1 - jw]] : [[HD, 1]] });
+    let W = jw > .01 ? [[BI.jaw, jw], [HD, 1 - jw]] : [[HD, 1]]; if (!s.lo && cs > 0 && y > 1.585 && y < 1.64) { const ck = .85 * Math.exp(-(((Math.abs(x) - .0235) / .012) ** 2) - ((y - 1.6117) / .013) ** 2), ud = y > 1.6117 ? .9 * Math.exp(-((x / .018) ** 2) - ((y - 1.615) / .007) ** 2) : 0, r = (1 - ck) * (1 - ud); if (ck + ud > .02) W = [[x > 0 ? BI.agizL : BI.agizR, ck], [BI.dudak, ud * (1 - ck)], [BI.jaw, jw * r], [HD, (1 - jw) * r]]; }
+    P.push({ p: [x, y + top, z], c: col, k, w: W });
   } }
   s.grid2(P, N, rows.length, true);
   // kulak
-  for (const e of [-1, 1]) s.blob([e * .0835 * F.wide, 1.667, -.012], [.0085, .029, .017], s.lo ? 5 : 9, s.lo ? 3 : 6, sh(sk, .93), TEN, HD);
+  for (const e of [-1, 1]) s.blob([e * .0835 * F.wide, 1.667, -.012], [.0085, .029, .017], s.lo ? 5 : 9, s.lo ? 3 : 6, sh(sk, .93), TEN, HD); if (!s.lo) for (const e of [-1, 1]) { s.blob([e * .0895 * F.wide, 1.669, -.006], [.0042, .0175, .009], 7, 4, sh(sk, .55), TEN, HD); s.blob([e * .0832 * F.wide, 1.6435, -.008], [.0058, .0085, .0095], 7, 4, sh(sk, .93), TEN, HD); }
   if (s.lo) { s.kd = GOZ; s.part(b => { for (const e of [-1, 1]) b.box(e * .0325, 1.681, .079, .02, .01, .006, lin(0x2a1c14)); s.kd = SAC; for (const e of [-1, 1]) b.box(e * .033, 1.703, .092, .034, .007, .008, hr); }, HD); s.kd = KUMAS; return; }
   // göz küresi, iris, kapak, kaş
   const iris = lin(q.pick([0x3a2212, 0x3a2212, 0x4a3018, 0x4d5a3a, 0x3f5564]));
@@ -147,9 +154,9 @@ float kivrim(vec3 p){ float arm=smoothstep(.165,.19,abs(p.x))*step(.9,p.y), az=a
     .replace('#include <color_fragment>', `#include <color_fragment>
  float yk=smoothstep(18.,5.,vViewPosition.z), hh=0.; vec2 dh=vec2(0.); vec3 ox=dFdx(vO), oy=dFdy(vO);
  if(vK<.5){ if(yk>0.){ hh=kivrim(vO); dh=vec2(kivrim(vO+ox)-hh,kivrim(vO+oy)-hh)*.0043; diffuseColor.rgb*=mix(1.,.82+.3*hh,yk); } diffuseColor.rgb*=1.+(vn(vO.xy*vec2(700.,380.)+vO.z*500.)-.5)*.14*smoothstep(5.,1.5,vViewPosition.z); diffuseColor.rgb*=1.-.35*gs(vO.y,1.31,.1)*smoothstep(.12,.16,abs(vO.x))*step(abs(vO.x),.185); }
- else if(vK<1.5){ float m=vn(vO.xy*55.+vO.z*40.),q=vn(vO.xy*420.+vO.z*260.); diffuseColor.rgb*=.93+.1*m+.06*q*smoothstep(3.,1.,vViewPosition.z); diffuseColor.rgb*=1.-.45*gs(vO.y,1.535,.022)*step(abs(vO.x),.1); }
+ else if(vK<1.5){ float m=vn(vO.xy*55.+vO.z*40.),q=vn(vO.xy*420.+vO.z*260.); diffuseColor.rgb*=.93+.1*m+.06*q*smoothstep(3.,1.,vViewPosition.z); diffuseColor.rgb*=1.-.45*gs(vO.y,1.535,.022)*step(abs(vO.x),.1); if(vO.y>1.55&&vViewPosition.z<3.5){ vec2 g=vec2(atan(vO.x,vO.z+.02)*52.,vO.y*620.); vec2 g1=g*vec2(3.2,1.); float n=vn(g1)*.6+vn(g1*2.7)*.4; dh=vec2(vn(g1+dFdx(g1))*.6+vn((g1+dFdx(g1))*2.7)*.4-n,vn(g1+dFdy(g1))*.6+vn((g1+dFdy(g1))*2.7)*.4-n)*.00042*smoothstep(3.5,1.2,vViewPosition.z)*step(fwidth(g1.y),1.4); } }
  else if(vK<2.5){ float a=atan(vO.x,vO.z+.01); vec2 q=vec2(a*46.+vO.y*24.,vO.y*16.); float n=vn(q); dh=vec2(vn(vec2(q.x+dFdx(q.x),q.y))-n,vn(vec2(q.x+dFdy(q.x),q.y))-n)*.0022*step(length(ox),.004)*step(fwidth(q.x),2.); diffuseColor.rgb*=.7+.6*n; }`)
-    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=vK<.5?.86:vK<1.5?.5:vK<2.5?.46:vK<3.5?.06:.28;')
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n float dudk=step(1.6005,vO.y)*step(vO.y,1.6215)*step(abs(vO.x),.0235)*step(.08,vO.z); float tz=gs(vO.y,1.655,.035)*smoothstep(.022,.0,abs(vO.x))+gs(vO.y,1.735,.02)*smoothstep(.05,.0,abs(vO.x));\n roughnessFactor=vK<.5?.86:vK<1.5?mix(.52-.1*tz*step(.06,vO.z),.3,dudk):vK<2.5?.46:vK<3.5?.06:.28;')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
  if(yk>0.&&dot(dh,dh)>0.){ vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx); float dt=dot(sx,r1); vec3 gr=sign(dt)*(dh.x*r1+dh.y*r2)*yk; normal=normalize(abs(dt)*normal-gr); }`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
