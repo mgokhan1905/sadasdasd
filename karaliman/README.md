@@ -26,23 +26,29 @@ Sonra `http://localhost:8000` adresini aç. Derleme adımı yok. Yazı tipleri G
 | Q / T / H / X / V | | Radyo / taksimetre / korna / arkaya bak / kamera |
 | G | Kemal’in adamlarını çağır | |
 | B / N | Foto modu / son 12 saniyenin tekrarı | Foto modu / tekrar |
+| J | Karaliman Postası'nı oku | |
 | M, Esc | Harita, duraklat | Harita, duraklat |
 
 Siperdeyken A ve D kenara kaydırır. Sağ tuş siperden çıkıp nişan alır, yalnız sol tuş kör ateş eder. Düşman yumruğu gelirken tam zamanında blok yaparsan açığı kalır ve sonraki vuruşun ağır olur.
+
+Teknede aynı tuşlar geçer: W gaz, S tornistan, A ve D dümen, Boşluk sert dönüş. İnmek için iskeleye ya da kumsala yanaş. Trenin çatısındayken alçak kirişlerde C ile eğil.
 
 Oyun kolu ve dokunmatik ekran da desteklenir.
 
 ## Modlar
 
-- **Hikâye**: iki bölüm, 12 görev. İkinci bölüm, ortakların sadakatine göre değişir.
+- **Hikâye**: üç bölüm, 17 görev. İkinci bölüm ortakların sadakatine, üçüncü bölüm soygun planına ve kararlarına göre değişir.
 - **Uzun Gece**: ana menüden girilen, rastgele işlerden kurulu dayanma modu. Hikâye kaydına dokunmaz.
-- **Serbest şehir**: haraç noktaları, ortaklar, karşı baskınlar, sokak olayları, tanıklar, hikâyeli taksi müşterileri, gazino, tramvay, yarışlar.
+- **Serbest şehir**: haraç noktaları, ortaklar, karşı baskınlar, sokak olayları, tanıklar, hikâyeli taksi müşterileri, gazino, tramvay, yarışlar, kendi taksi durağın, semtlerin hafızası ve gazete.
+- **Ada ve deniz**: üçüncü bölümde açılır. Tekne, dört çeşit kaçak sefer, hikâye bitince yeni planla tekrarlanabilen tren soygunu.
 
 ## Dosyalar
 
 - `js/main.js`: döngü, oyuncu, kamera, girdi
 - `js/missions.js`: birinci bölüm, mekân ele geçirme, yarış, taksi, dükkân
 - `js/bolum2.js`, `js/gece.js`: ikinci bölüm, Uzun Gece
+- `js/bolum3.js`, `js/ada.js`, `js/tren.js`: üçüncü bölüm; Sarnıç Adası, tekneler ve kaçak seferler; gece treni
+- `js/hafiza.js`, `js/durak.js`: semtlerin hafızası ve gazete; taksi durağı işletmesi
 - `js/hayat.js`: ortaklar, tanıklar, sokak olayları, mekân kadroları, kumar, hikâyeli yolcular
 - `js/mekan.js`, `js/sokak.js`: gazino, banka, atölye ve vapur; tramvay, kulübeler, kuşlar
 - `js/foto.js`: foto modu ve tekrar kamerası
