@@ -79,12 +79,12 @@ Object.assign(LOOKS, {
   leyla: { fem: 1, top: 0x4a5a3a, bottom: 0x4a3a2e, shirt: 0xd9c9a0, hair: LOOKS.nermin.hair, skin: LOOKS.deniz.skin, glasses: 0, coat: 1, flare: 1.2, yuz: 640 },
   rifat: { top: 0x5a5448, bottom: 0x4a463e, shirt: 0xe0d8c4, hair: LOOKS.saffet.hair, beard: 1, glasses: 1, hat: 'fedora', hatC: 0x3a342c, skin: LOOKS.nermin.skin, coat: 1, yuz: 77 },
   cemil: { top: 0x1c2744, bottom: 0x1c2744, shirt: 0xe6e0d2, tie: 0x9a8a5a, hair: LOOKS.cevat.hair, skin: LOOKS.nermin.skin, stache: 1, yuz: 431 },
-  deniz6: { top: 0x6a6a66, bottom: 0x44464c, shirt: 0x2c3a52, hair: LOOKS.deniz.hair, skin: LOOKS.deniz.skin, seventies: 1, flare: 1.15, shoes: 0x17110d },
-  deniz7: { top: 0x6a1f2c, bottom: 0x1e1c22, shirt: 0xe6d8b8, hair: LOOKS.deniz.hair, skin: LOOKS.deniz.skin, seventies: 1, flare: 1.25, shoes: 0x101012 },
-  deniz9: { top: 0xe6dfcd, bottom: 0xe0d8c4, shirt: 0x1c1a20, hair: LOOKS.deniz.hair, skin: LOOKS.deniz.skin, seventies: 1, flare: 1.2, shoes: 0xd8d0bc },
+  deniz6: { yuz: 0, sacM: 'h4', top: 0x6a6a66, bottom: 0x44464c, shirt: 0x2c3a52, hair: LOOKS.deniz.hair, skin: LOOKS.deniz.skin, seventies: 1, flare: 1.15, shoes: 0x17110d },
+  deniz7: { yuz: 0, sacM: 'h4', top: 0x6a1f2c, bottom: 0x1e1c22, shirt: 0xe6d8b8, hair: LOOKS.deniz.hair, skin: LOOKS.deniz.skin, seventies: 1, flare: 1.25, shoes: 0x101012 },
+  deniz9: { yuz: 0, sacM: 'h4', top: 0xe6dfcd, bottom: 0xe0d8c4, shirt: 0x1c1a20, hair: LOOKS.deniz.hair, skin: LOOKS.deniz.skin, seventies: 1, flare: 1.2, shoes: 0xd8d0bc },
   hilmi: { top: 0x6a5a2a, bottom: 0x3a2e28, shirt: 0xc9b070, hair: LOOKS.cevat.hair, skin: LOOKS.kemal.skin, stache: 1, hat: 'fedora', hatC: 0x4a3a20, seventies: 1, yuz: 266 },
   fikret: { top: 0x55585e, bottom: 0x3c3e44, shirt: 0xe4e0d4, tie: 0x2a2a30, glasses: 1, hair: LOOKS.saffet.hair, skin: LOOKS.nermin.skin, yuz: 508 },
-  deniz8: { top: 0x9a8660, bottom: 0x2a2c34, shirt: 0xe0dacb, tie: 0x24303f, coat: 1, hair: LOOKS.deniz.hair, skin: LOOKS.deniz.skin, flare: 1.05, shoes: 0x2a1c12 },
+  deniz8: { yuz: 0, sacM: 'h4', top: 0x9a8660, bottom: 0x2a2c34, shirt: 0xe0dacb, tie: 0x24303f, coat: 1, hair: LOOKS.deniz.hair, skin: LOOKS.deniz.skin, flare: 1.05, shoes: 0x2a1c12 },
 });
 const TERZI = [['Gri takım', 'deniz6', 700], ['Bordo kadife ceket', 'deniz7', 1200], ['Trençkot', 'deniz8', 1800], ['Beyaz takım', 'deniz9', 0]];
 const SACLAR = [['Temiz tıraş', {}], ['Bıyık', { stache: 1 }], ['Sakal', { beard: 1 }]];

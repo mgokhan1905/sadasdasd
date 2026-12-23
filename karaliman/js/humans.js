@@ -1,12 +1,13 @@
 // Prosedürel, iskeletli insan modelleri: yontulmuş yüz, parmaklar, kumaş ve ten gölgelendirmesi
 import { THREE, G, GeoB, lin, clamp, lerp, smooth, rng, NOISE } from './util.js';
+import { insanVar, insanGeo } from './insan.js';
 
 export const B = [ // ad, ebeveyn, konum (dik duruş, kollar aşağıda)
   ['hips', -1, 0, .95, 0], ['spine', 0, 0, 1.08, 0], ['chest', 1, 0, 1.25, 0], ['neck', 2, 0, 1.5, 0], ['head', 3, 0, 1.58, .01],
   ['armL', 2, .2, 1.44, 0], ['foreL', 5, .21, 1.16, 0], ['handL', 6, .215, .91, 0], ['armR', 2, -.2, 1.44, 0], ['foreR', 8, -.21, 1.16, 0], ['handR', 9, -.215, .91, 0],
   ['thighL', 0, .095, .92, 0], ['shinL', 11, .1, .5, 0], ['footL', 12, .1, .09, 0], ['thighR', 0, -.095, .92, 0], ['shinR', 14, -.1, .5, 0], ['footR', 15, -.1, .09, 0],
   ['jaw', 4, 0, 1.645, .0], ['lid', 4, 0, 1.686, .069], ['eyeL', 4, .0325, 1.686, .069], ['eyeR', 4, -.0325, 1.686, .069], ['brow', 4, 0, 1.706, .09],
-  ['fingL', 7, .216, .85, .004], ['fin2L', 22, .216, .813, .004], ['fingR', 10, -.216, .85, .004], ['fin2R', 24, -.216, .813, .004],
+  ['fingL', 7, .214, .824, .004], ['fin2L', 22, .214, .788, .004], ['fingR', 10, -.214, .824, .004], ['fin2R', 24, -.214, .788, .004],
   ['agizL', 4, .024, 1.6117, .08], ['agizR', 4, -.024, 1.6117, .08], ['dudak', 4, 0, 1.6165, .095]]; // ağız köşeleri ve üst dudak
 export const BI = Object.fromEntries(B.map((b, i) => [b[0], i]));
 const KUMAS = 0, TEN = 1, SAC = 2, GOZ = 3, PARLAK = 4;
@@ -90,6 +91,7 @@ function head(s, o, sk, hr, HD) {
 
 const cacheG = new Map();
 export function humanGeo(o, lo) {
+  if (insanVar()) return insanGeo(o, lo, SKINS, HAIR); // aşağısı: dosyalar inmezse kullanılan yedek model
   const s = new Skin(); s.lo = lo; const sk = o.skin || SKINS[0], hr = o.hair || HAIR[0], top = lin(o.top), bot = lin(o.bottom ?? o.top), shirt = lin(o.shirt ?? 0xe8e0d0), tie = o.tie != null ? lin(o.tie) : null, shoe = lin(o.shoes ?? 0x1c1512), f = o.fem, w = f ? .9 : 1, bk = o.bulk || 1;
   const open = o.open !== false; // ceket yakası: önde gömlek V'si
   const vee = () => top, inner = sh(top, .3), skirt = k => p => { const t = smooth(.0, .07, Math.abs(p[0])) * k; return [[p[0] > 0 ? 11 : 14, t], [0, 1 - t]]; };
@@ -178,31 +180,31 @@ float kivrim(vec3 p){ float arm=smoothstep(.165,.19,abs(p.x))*step(.9,p.y), az=a
 
 // ---------- Kıyafetler ----------
 export const LOOKS = {
-  deniz: { top: 0x5a3a24, bottom: 0x2c3646, shirt: 0xc9b58c, hair: HAIR[0], skin: SKINS[0], stache: 0, seventies: 1, flare: 1.15, shoes: 0x3a2417 },
-  hagop: { top: 0x37506b, bottom: 0x37506b, open: false, jacket: false, belt: 1, hair: HAIR[3], stache: 1, skin: SKINS[2], hat: 'kasket', hatC: 0x37506b, bulk: 1.15 },
-  nermin: { fem: 1, top: 0x8c3b2f, bottom: 0x3b2e2a, shirt: 0xe9dfc8, hair: HAIR[1], skin: SKINS[2], glasses: 1, flare: 1.3, coat: 1 },
+  deniz: { yuz: 0, sacM: 'h4', kiyafet: 'cs5', top: 0x5a3a24, bottom: 0x2c3646, shirt: 0xc9b58c, hair: HAIR[0], skin: SKINS[0], stache: 0, seventies: 1, flare: 1.15, shoes: 0x3a2417 },
+  hagop: { yuz: 3, top: 0x37506b, bottom: 0x37506b, open: false, jacket: false, belt: 1, hair: HAIR[3], stache: 1, skin: SKINS[2], hat: 'kasket', hatC: 0x37506b, bulk: 1.15 },
+  nermin: { yuz: 1, sacM: 'hp', fem: 1, top: 0x8c3b2f, bottom: 0x3b2e2a, shirt: 0xe9dfc8, hair: HAIR[1], skin: SKINS[2], glasses: 1, flare: 1.3, coat: 1 },
   muhasebeci: { top: 0x6d6a5c, bottom: 0x6d6a5c, tie: 0x3a4a3a, hair: HAIR[3], glasses: 1, skin: SKINS[2] },
-  riza: { top: 0x1f2c40, bottom: 0x1f2c40, tie: 0x9a7a2a, hat: 'kasket', hatC: 0x141c2a, beard: 1, hair: HAIR[3], skin: SKINS[1], bulk: 1.25, scale: 1.06 },
-  gulizar: { fem: 1, top: 0xa11235, dress: 1, hair: HAIR[0], skin: SKINS[2], shoes: 0x8a0f2c },
-  cevat: { top: 0x8a8576, bottom: 0x57534a, tie: 0x6a2a20, glasses: 1, coat: 1, hat: 'fedora', hatC: 0x57534a, hair: HAIR[2], skin: SKINS[0], scale: 1.04 },
-  saffet: { top: 0xe9e2d0, bottom: 0xe9e2d0, shirt: 0x24201c, tie: 0xa3211f, hair: HAIR[3], stache: 1, skin: SKINS[0], bulk: 1.18, shoes: 0xe0d8c4 },
-  riza2: { top: 0xe6e2d6, bottom: 0x1c2436, hair: HAIR[3], beard: 1, skin: SKINS[1], hat: 'kasket', hatC: 0xf0ece0 },
+  riza: { yuz: 5, kiyafet: 'el', top: 0x1f2c40, bottom: 0x1f2c40, tie: 0x9a7a2a, hat: 'kasket', hatC: 0x141c2a, beard: 1, hair: HAIR[3], skin: SKINS[1], bulk: 1.25, scale: 1.06 },
+  gulizar: { fem: 1, yuz: 0, sacM: 'hk', kiyafet: 'fm', top: 0xa11235, dress: 1, hair: HAIR[0], skin: SKINS[2], shoes: 0x8a0f2c },
+  cevat: { kiyafet: 'el', top: 0x8a8576, bottom: 0x57534a, tie: 0x6a2a20, glasses: 1, coat: 1, hat: 'fedora', hatC: 0x57534a, hair: HAIR[2], skin: SKINS[0], scale: 1.04 },
+  saffet: { yuz: 4, sacM: 'h4', kiyafet: 'el', top: 0xe9e2d0, bottom: 0xe9e2d0, shirt: 0x24201c, tie: 0xa3211f, hair: HAIR[3], stache: 1, skin: SKINS[0], bulk: 1.18, shoes: 0xe0d8c4 },
+  riza2: { yuz: 5, kiyafet: 'cs5', top: 0xe6e2d6, bottom: 0x1c2436, hair: HAIR[3], beard: 1, skin: SKINS[1], hat: 'kasket', hatC: 0xf0ece0 },
   kemal: { top: 0x3a3f36, bottom: 0x2a2622, shirt: 0xd9d2c0, open: false, hair: HAIR[0], beard: 1, skin: SKINS[1], bulk: 1.32, scale: 1.07 },
   osman: { top: 0x7a2a24, bottom: 0x2a2c34, open: false, hair: HAIR[1], skin: SKINS[0], bulk: 1.28, scale: 1.04 },
-  sirin: { fem: 1, top: 0x1f6a6a, dress: 1, hair: HAIR[1], skin: SKINS[0], shoes: 0x123c3c },
+  sirin: { yuz: 1, sacM: 'hl', fem: 1, top: 0x1f6a6a, dress: 1, hair: HAIR[1], skin: SKINS[0], shoes: 0x123c3c },
   nine: { fem: 1, top: 0x4a4038, dress: 1, coat: 1, hair: HAIR[3], skin: SKINS[2] },
-  elif: { fem: 1, top: 0x2f4a6a, bottom: 0x3a3a40, shirt: 0xe9dfc8, hair: HAIR[0], skin: SKINS[2], flare: 1.25, coat: 1 },
-  gelin: { fem: 1, top: 0xf2ece0, dress: 1, hair: HAIR[1], skin: SKINS[0], shoes: 0xe8e0d0 },
+  elif: { yuz: 2, sacM: 'hl', fem: 1, top: 0x2f4a6a, bottom: 0x3a3a40, shirt: 0xe9dfc8, hair: HAIR[0], skin: SKINS[2], flare: 1.25, coat: 1 },
+  gelin: { yuz: 0, sacM: 'hb', kiyafet: 'ft', fem: 1, top: 0xf2ece0, dress: 1, hair: HAIR[1], skin: SKINS[0], shoes: 0xe8e0d0 },
   cem: { top: 0x6a6f3a, bottom: 0x3a4660, shirt: 0xd8cfae, hair: HAIR[2], skin: SKINS[0], glasses: 1, flare: 1.3 },
   barmen: { top: 0x1a1a1e, bottom: 0x1a1a1e, shirt: 0xf0eade, tie: 0x7a1626, hair: HAIR[0], stache: 1, skin: SKINS[0] },
-  kurpiyer: { fem: 1, top: 0x5a1424, bottom: 0x17171b, shirt: 0xf0eade, tie: 0x17171b, hair: HAIR[0], skin: SKINS[2] },
+  kurpiyer: { yuz: 0, sacM: 'hp', kiyafet: 'fdb', fem: 1, top: 0x5a1424, bottom: 0x17171b, shirt: 0xf0eade, tie: 0x17171b, hair: HAIR[0], skin: SKINS[2] },
   memur: { top: 0x4a4e56, bottom: 0x3a3e46, tie: 0x2a4a3a, glasses: 1, hair: HAIR[2], skin: SKINS[0] },
   vezneci: { top: 0x23262c, bottom: 0x23262c, shirt: 0xe8e2d2, tie: 0x9a7a2a, coat: 1, glasses: 1, hair: HAIR[3], skin: SKINS[0], bulk: 1.06, scale: 1.05 },
-  deniz2: { top: 0x7a6a3a, bottom: 0x3a3630, shirt: 0xb9c4cc, hair: HAIR[0], skin: SKINS[0], hat: 'kasket', hatC: 0x3a3630, seventies: 1, flare: 1.1, shoes: 0x2a1c12 },
-  deniz3: { top: 0x15151a, bottom: 0x22242c, shirt: 0x8a2a24, hair: HAIR[0], skin: SKINS[0], seventies: 1, flare: 1.15, shoes: 0x101012 },
-  deniz4: { top: 0x1c2744, bottom: 0x1c2744, shirt: 0xe6e0d2, tie: 0x8a1c2a, hair: HAIR[0], skin: SKINS[0], shoes: 0x17110d },
-  deniz5: { top: 0xe9e2d0, bottom: 0xe9e2d0, shirt: 0x1f1c1a, hair: HAIR[0], skin: SKINS[0], seventies: 1, flare: 1.15, shoes: 0xd8d0bc },
-  zuhre: { fem: 1, top: 0x2a4a5e, bottom: 0x2c2f38, shirt: 0xe6dcc4, hair: HAIR[0], skin: SKINS[1], coat: 1, flare: 1.1, shoes: 0x1c1714 },
+  deniz2: { yuz: 0, sacM: 'h4', top: 0x7a6a3a, bottom: 0x3a3630, shirt: 0xb9c4cc, hair: HAIR[0], skin: SKINS[0], hat: 'kasket', hatC: 0x3a3630, seventies: 1, flare: 1.1, shoes: 0x2a1c12 },
+  deniz3: { yuz: 0, sacM: 'h4', top: 0x15151a, bottom: 0x22242c, shirt: 0x8a2a24, hair: HAIR[0], skin: SKINS[0], seventies: 1, flare: 1.15, shoes: 0x101012 },
+  deniz4: { kiyafet: 'db', yuz: 0, sacM: 'h4', top: 0x1c2744, bottom: 0x1c2744, shirt: 0xe6e0d2, tie: 0x8a1c2a, hair: HAIR[0], skin: SKINS[0], shoes: 0x17110d },
+  deniz5: { yuz: 0, sacM: 'h4', top: 0xe9e2d0, bottom: 0xe9e2d0, shirt: 0x1f1c1a, hair: HAIR[0], skin: SKINS[0], seventies: 1, flare: 1.15, shoes: 0xd8d0bc },
+  zuhre: { yuz: 4, sacM: 'hb', fem: 1, top: 0x2a4a5e, bottom: 0x2c2f38, shirt: 0xe6dcc4, hair: HAIR[0], skin: SKINS[1], coat: 1, flare: 1.1, shoes: 0x1c1714 },
   tahir: { top: 0x2c2018, bottom: 0x1d1c20, shirt: 0x8a1c22, hair: HAIR[3], beard: 1, skin: SKINS[1], hat: 'kasket', hatC: 0x17130f, bulk: 1.24, scale: 1.06, coat: 1 },
   kaptan: { top: 0x23304a, bottom: 0x2a2c34, shirt: 0xe6e0d2, hair: HAIR[3], beard: 1, stache: 1, skin: SKINS[1], hat: 'kasket', hatC: 0x1a2236, bulk: 1.12 },
   zirhli: { top: 0x4a4436, bottom: 0x33322c, shirt: 0x3a3a3e, open: false, hat: 'polis', hatC: 0x26282c, stache: 1, skin: SKINS[1], hair: HAIR[0], bulk: 1.3, belt: 1 },
@@ -210,8 +212,8 @@ export const LOOKS = {
   muhtar: { top: 0x5a5a50, bottom: 0x3c3c36, shirt: 0xf0eade, tie: 0x3a4a3a, hair: HAIR[3], glasses: 1, skin: SKINS[2], bulk: 1.2 },
   makinist: { top: 0x2c3a52, bottom: 0x2c3a52, open: false, jacket: false, belt: 1, hair: HAIR[1], stache: 1, skin: SKINS[2], hat: 'kasket', hatC: 0x1c2434 },
   ismet: { top: 0x5a5648, bottom: 0x3a3832, shirt: 0xd0c6ae, hair: HAIR[3], beard: 1, skin: SKINS[1], coat: 1, hat: 'kasket', hatC: 0x33312c },
-  polis: { top: 0x24324c, bottom: 0x1b253a, shirt: 0xb9c4d0, tie: 0x141a26, hat: 'polis', skin: SKINS[0], belt: 1 },
+  polis: { yuz: 2, kiyafet: 'el', top: 0x24324c, bottom: 0x1b253a, shirt: 0xb9c4d0, tie: 0x141a26, hat: 'polis', skin: SKINS[0], belt: 1 },
 };
 const THUG = { rihtim: [[0x2e3b46, 0x23282e], [0x4b4a3f, 0x2c2b26], [0x5b3a2a, 0x23282e]], dumanli: [[0x5c5548, 0x3a352c], [0x46503c, 0x2c2f26], [0x6a4a30, 0x2e2a26]], neonluk: [[0x5a1f33, 0x201a22], [0x2a2434, 0x1c1a24], [0x6b5426, 0x241d14]], camlitepe: [[0x1c1d22, 0x1c1d22], [0x26282c, 0x26282c], [0x2c2a28, 0x1e1d1c]] };
 export function thugLook(d, r) { const c = r.pick(THUG[d] || THUG.neonluk), i = r.int(0, 9), q = rng(i * 7 + c[0]); return [{ top: c[0], bottom: c[1], shirt: q.pick([0xd8cfb8, 0x9a2a2a, 0x202024, 0xc9a55a]), tie: d === 'camlitepe' ? 0x101012 : null, hat: q.pick([null, null, 'fedora', 'kasket']), hatC: c[1], stache: q() < .5, beard: q() < .25, glasses: q() < .3, skin: q.pick(SKINS), hair: q.pick(HAIR), seventies: 1, flare: 1.15, bulk: q.range(1, 1.2) }, 't' + d + c[0] + i]; }
-export function pedLook(r) { const i = r.int(0, 15), q = rng(i * 131 + 5), fem = q() < .45, C = [0xa8683a, 0x5a6e52, 0x8c8262, 0x3f5b70, 0x9a4a3a, 0xc9a45a, 0x7a6a8a, 0xd8ccb0, 0x4a3a30, 0x2f5d57]; return [{ fem, top: q.pick(C), bottom: q.pick(C), shirt: q.pick([0xe8e0d0, 0xc97b4a, 0xd9b75a, 0x8aa0a0]), dress: fem && q() < .5, coat: q() < .25, hat: !fem && q() < .3 ? q.pick(['kasket', 'fedora']) : null, stache: !fem && q() < .5, glasses: q() < .2, skin: q.pick(SKINS), hair: q.pick(HAIR), seventies: 1, flare: q.range(1, 1.4), bulk: q.range(.95, 1.2) }, 'p' + i]; }
+export function pedLook(r) { const i = r.int(0, 15), q = rng(i * 131 + 5), fem = q() < .45, C = [0xa8683a, 0x5a6e52, 0x8c8262, 0x3f5b70, 0x9a4a3a, 0xc9a45a, 0x7a6a8a, 0xd8ccb0, 0x4a3a30, 0x2f5d57]; return [{ fem, top: q.pick(C), bottom: q.pick([0x3a3a40, 0x4a3a30, 0x2c3646, 0x5a5648, 0x33302c, 0x6a5a44, 0x2a2c34, 0x4a4e56, 0x3b2e2a, 0x24303c]), shirt: q.pick([0xe8e0d0, 0xc97b4a, 0xd9b75a, 0x8aa0a0]), dress: fem && q() < .5, coat: q() < .25, hat: !fem && q() < .3 ? q.pick(['kasket', 'fedora']) : null, stache: !fem && q() < .5, glasses: q() < .2, skin: q.pick(SKINS), hair: q.pick(HAIR), seventies: 1, flare: q.range(1, 1.4), bulk: q.range(.95, 1.2) }, 'p' + i]; }

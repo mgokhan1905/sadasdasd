@@ -137,10 +137,10 @@ function makePost() {
       vec3 nb=(texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb)*.25;a=max(a+clamp(a-nb,-.25,.25)*.38,0.); // keskinlik
       a+=texture2D(b,v).rgb*.17;a*=exp;a=aces(a);
       float l=dot(a,vec3(.3,.59,.11));
-      a=mix(a,a*vec3(1.05,1.0,.90)+vec3(.012,.008,.0),.8*(1.-uNight*.5));           // eski film sıcaklığı
+      a=mix(a,a*vec3(1.045,1.0,.93)+vec3(.004,.002,.0),.8*(1.-uNight*.5));           // eski film sıcaklığı
       a+=vec3(-.012,.004,.018)*(1.-smoothstep(.0,.4,l));                            // gölgeler petrol mavisi
-      a=mix(a,a*a*(3.-2.*a),.16);a=mix(vec3(l),a,1.10-hurt*.75-bw);
-      a*=1.-smoothstep(.12,.62,d)*.62;a=mix(a,a*vec3(1.2,.25,.2),hurt*smoothstep(.03,.4,d));
+      a=mix(a,a*a*(3.-2.*a),.3);a=mix(vec3(l),a,1.13-hurt*.75-bw);
+      a*=1.-smoothstep(.14,.62,d)*.5;a=mix(a,a*vec3(1.2,.25,.2),hurt*smoothstep(.03,.4,d));
       if(flt>.5){float g=dot(a,vec3(.3,.59,.11));if(flt<1.5)a=mix(vec3(g),a,.25)*vec3(1.16,1.,.76)+vec3(.025,.012,0.);else if(flt<2.5)a=vec3(pow(g,1.15)*1.12);else if(flt<3.5)a=vec3(pow(a.r,.82)*1.05,a.g*.96,pow(a.b,1.12)*.95+.02);else a=mix(vec3(g),a,1.35)*vec3(.9,1.02,1.12);}a=pow(max(a,0.),vec3(1./2.2));a+=(r(v*vec2(1.7,1.3)+fract(uTime*7.13))-.5)*.02;
       gl_FragColor=vec4(a*(1.-fade),1.);}`);
 }
@@ -238,5 +238,5 @@ export function draw(ms) {
   let full = rtMain.texture; if (q.ao) full = extra(); let src = full, w = rtMain.width, h = rtMain.height;
   for (let i = 0; i < 5; i++) { mDown.uniforms.t.value = src; { const k = q.uhd && !i ? 2 : 1; mDown.uniforms.px.value.set(k / w, k / h); } mDown.uniforms.first.value = i ? 0 : 1; pass(mDown, bl[i]); src = bl[i].texture; w = bl[i].width; h = bl[i].height; }
   renderer.autoClear = false; for (let i = 4; i > 0; i--) { mUp.uniforms.t.value = bl[i].texture; mUp.uniforms.px.value.set(1 / bl[i].width, 1 / bl[i].height); pass(mUp, bl[i - 1]); } renderer.autoClear = true;
-  const w0 = rtMain.width, h0 = rtMain.height, c = mComp.uniforms; c.px.value.set(1 / w0, 1 / h0); c.t.value = full; c.b.value = bl[0].texture; c.exp.value = lerp(1.0, 1.55, G.night); c.hurt.value = post.hurt; c.fade.value = post.fade; c.bw.value = post.bw; c.flt.value = post.flt; pass(mComp, null);
+  const w0 = rtMain.width, h0 = rtMain.height, c = mComp.uniforms; c.px.value.set(1 / w0, 1 / h0); c.t.value = full; c.b.value = bl[0].texture; c.exp.value = lerp(1.28, 1.6, G.night); c.hurt.value = post.hurt; c.fade.value = post.fade; c.bw.value = post.bw; c.flt.value = post.flt; pass(mComp, null);
 }

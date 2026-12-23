@@ -71,9 +71,13 @@ Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: g
 - `js/world.js`: trafik, yayalar, polis, çatışma yapay zekâsı
 - `js/combat.js`: siper, atlama, yumruk dizisi, sessiz alt etme, araca biniş
 - `js/anim.js`: yürüyüş ve el IK'sı, yüz ifadesi, isabet tepkisi, fizikli düşme, silah modelleri
-- `js/city.js`, `js/humans.js`, `js/cars.js`: prosedürel şehir, insan ve araçlar
+- `js/city.js`, `js/cars.js`: prosedürel şehir ve araçlar
+- `js/insan.js`, `insan/`: gerçekçi insan modelleri (yüz, saç, kıyafet parçaları ve dokular); `js/humans.js`: kişilerin görünüşü ve dosyalar inmezse kullanılan yedek modeller
+- `arac/`: insan dosyalarını MakeHuman verisinden üreten betikler (oyun için gerekmez)
 - `js/render.js`, `js/fx.js`: çizim, gökyüzü, yansıma, efektler
 - `js/audio.js`: WebAudio ile üretilen radyo ve sesler
 - `js/ui.js`, `js/util.js`: arayüz, matematik ve çarpışma
 
 `vendor/` içinde Three.js bulunur (MIT, `three-LICENSE.txt`).
+
+İnsan modelleri MakeHuman topluluğunun CC0 (kamu malı) verisinden üretildi (`insan/LISANS.txt`): Data Collection AB, Joel Palmius, Jonas Hauquier; kıyafet ve saçlarda Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski ve diğerleri.
