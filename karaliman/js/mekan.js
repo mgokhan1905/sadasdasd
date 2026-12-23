@@ -65,7 +65,7 @@ export function atolye(b, o) { // Hagop'un garajı: oyuncunun sığınağı
   c.box(X(22.5), .17, Z(1.7), 3.4, .35, 1.6, dwood); c.box(X(22.5), .52, Z(1.7), 3.3, .2, 1.5, lin(0x5a6a8a)); c.box(X(23.8), .72, Z(1.7), .6, .14, 1.1, cream); solid(X(22.5), Z(1.7), 1.7, .8, .72); r.yatak = { x: X(21), z: Z(3.3) }; c.box(X(19.6), .17, Z(1.1), .9, .8, .7, wood); c.box(X(19.6), .97, Z(1.1), .7, .4, .3, lin(0x7a4a2a)); c.box(X(19.6), 1.05, Z(1.27), .5, .22, .02, lin(0xffc070), GL(.8)); c.box(X(15), 1.2, Z(.5), 5.4, 2.4, .08, lin(0xa8834e)); r.pano = { x: X(15), z: Z(2.2) };
   for (let i = 0; i < 12; i++) c.box(X(12.9) + (i % 6) * .85, 1.45 + Math.floor(i / 6) * 1.1, Z(.56), .5, .66, .01, lin([0xefe4c4, 0xd9cda8, 0xcfd4d0][i % 3])); for (let i = 0; i < 9; i++) c.beam([X(13) + (i * 1.7 % 4.4), 1.7 + (i % 3) * .5, Z(.6)], [X(13.6) + (i * 2.9 % 4), 1.9 + (i * 7 % 4) * .4, Z(.6)], .012, lin(0xb0261c), O);
   c.box(X(15), .17, Z(5.4), 1.5, .8, 1.1, wood); solid(X(15), Z(5.4), .75, .55, .97); chair(c, X(15), Z(6.4), Math.PI); chair(c, X(13.7), Z(5.4), 1.57); c.cyl(X(15.2), .97, Z(5.3), .04, .04, .1, 8, cream); // çay
-  for (const [x, z] of [[8, 8], [18, 8], [15, 3]]) { c.box(X(x), 5.1, Z(z), 1.8, .1, .3, lin(0xfff0d0), GL(4)); lamp(r, X(x), 4.7, Z(z), [1, .88, .66], 1.05); }
+  for (const [x, z] of [[8, 8], [18, 8], [15, 3]]) { c.box(X(x), 5.1, Z(z), 1.8, .1, .3, lin(0xfff0d0), GL(4)); lamp(r, X(x), 4.7, Z(z), [1, .88, .66], .6); }
   // yenilen patronların hatıraları raflarda belirir
   c.box(X(9.6), 1.3, Z(.6), 3.6, .06, .4, dwood); r.hatira = []; const tr = [[b2 => { b2.cyl(0, 0, 0, .15, .17, .1, 12, lin(0x141c2a)); b2.box(0, .04, .14, .24, .02, .14, lin(0x141c2a)); }], [b2 => { b2.cyl(0, 0, 0, .1, .02, .03, 10, iron); b2.cyl(0, .03, 0, .012, .012, .3, 6, brass, BR); b2.cyl(0, .32, 0, .05, .05, .1, 10, iron, BR); }], [b2 => { b2.box(0, 0, 0, .5, .03, .05, brass, BR); b2.box(-.1, .03, 0, .05, .3, .05, brass, BR); }], [b2 => { b2.box(0, 0, 0, .34, .06, .24, lin(0x120d0c)); b2.box(0, .06, 0, .3, .02, .2, lin(0xd9c99a)); }]]; tr.forEach(([f], i) => { const g = new GeoB(); f(g); const m = new THREE.Mesh(g.build(), cityMat); m.position.set(X(8.2) + i * .95, 1.37, Z(.62)); m.visible = false; scene.add(m); r.hatira.push(m); }); done(r); return r;
 }
@@ -93,7 +93,7 @@ export function buildVapur() {
 }
 const wh2 = lin(0xe0d8c4);
 export const onDeck = (x, z) => G.deniz && Math.abs(x - VP.x) < VP.L + 5 && Math.abs(z - VP.z) < VP.W + 1;
-export function sefer(on) { G.deniz = on ? 1 : 0; G0.c.visible = !!on; if (on) { vapurG.position.set(VP.x, 0, VP.z); vapurG.rotation.set(0, 0, 0); } }
+export function sefer(on) { G.deniz = on ? 1 : 0; G0.c.visible = !!on; if (on) { vapurG.position.set(VP.x, 0, VP.z); vapurG.rotation.set(0, 0, 0); vapurG.visible = true; } }
 let vt = 0, horn = 40; export function updateVapur(dt, U) {
   foamM.uniforms.t.value += dt; foamM.uniforms.n.value = G.night; if (G.deniz) { U.uSea.value.x += dt * 5.5; vapurG.position.y = Math.sin(G.t * .7) * .05; return; }
   vt += dt * 7; const s = vt % 2400, d = s < 1200 ? 1 : -1, x = d > 0 ? -600 + s : 600 - (s - 1200), z = 560 + 26 * Math.sin(x * .006); vapurG.position.set(x, Math.sin(G.t * .7) * .12, z); vapurG.rotation.y = d > 0 ? 0 : Math.PI; vapurG.rotation.z = Math.sin(G.t * .5) * .012; vapurG.visible = G.q.far > 500; if ((horn -= dt) < 0) { horn = 70; G.sfx.at('vapur', x, z); }

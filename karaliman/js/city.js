@@ -1,7 +1,7 @@
 // Karaliman şehri: yol ızgarası, ilçeler, binalar, zemin, deniz, sokak eşyaları
 import { THREE, G, GeoB, Solid, NOISE, rng, lin, clamp, V, dist2, lerp, smooth } from './util.js';
-import { scene, U, noReflect, lampLights, post } from './render.js';
-import { salon, banka, atolye } from './mekan.js';
+import { scene, U, noReflect, lampLights, post, camera, ufak } from './render.js';
+import { rooms, salon, banka, atolye } from './mekan.js';
 import { geos, dress, buildLife } from './sokak.js';
 
 export const XS = [-478, -392, -300, -214, -130, -42, 42, 130, 214, 300, 392, 478];
@@ -267,12 +267,13 @@ const KN = { lamp: .18, cop: .3, musluk: .18, bank: 0, isik: .15, masa: .5 };
 function buildProps() {
   const gs = propGeos(); for (const k of ['cinar', 'cam', 'servi', 'palm']) if (inst[k]) leaf[k] = [leafGeo(k), leafMatFor(k)]; const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = V(), p = V(), Y = V(0, 1, 0), c = new THREE.Color();
   for (const k in inst) {
-    const cells = new Map(); for (const o of inst[k]) { const c2 = Math.floor(o.x / 190) + '_' + Math.floor(o.z / 190); cells.has(c2) ? cells.get(c2).push(o) : cells.set(c2, [o]); } // bölge bölge: görünmeyen parçalar çizilmez
+    gs[k].boundingSphere || gs[k].computeBoundingSphere(); const hr = gs[k].boundingSphere.radius, CS = hr < 1.7 ? 95 : 190, cells = new Map(); for (const o of inst[k]) { const c2 = Math.floor(o.x / CS) + '_' + Math.floor(o.z / CS); cells.has(c2) ? cells.get(c2).push(o) : cells.set(c2, [o]); } // bölge bölge: görünmeyen parçalar çizilmez
     for (const L of cells.values()) {
       const im = new THREE.InstancedMesh(gs[k], cityMat, L.length); im.castShadow = true; im.receiveShadow = true;
       L.forEach((o, i) => { im.setMatrixAt(i, m.compose(p.set(o.x, o.y, o.z), q.setFromAxisAngle(Y, o.rot), s.setScalar(o.s))); im.setColorAt(i, c.setHex(o.col ?? 0xffffff)); if (KN[k]) { const w = KN[k], kn = { im, i, o, k }; Solid.add(o.x - w, o.z - w, o.x + w, o.z + w, 2, { thin: true, knock: kn }); } });
       im.computeBoundingSphere(); im.boundingSphere.radius += 6; scene.add(im);
-      if (leaf[k]) { const f = new THREE.InstancedMesh(leaf[k][0], leaf[k][1], L.length); f.castShadow = f.receiveShadow = true; f.instanceMatrix = im.instanceMatrix; f.boundingSphere = im.boundingSphere; scene.add(f); }
+      ufak.push({ o: im, l: leaf[k] ? 1 : 0, h: hr < .9 ? 32 : hr < 1.7 ? 55 : 1e9 });
+      if (leaf[k]) { const f = new THREE.InstancedMesh(leaf[k][0], leaf[k][1], L.length); f.castShadow = f.receiveShadow = true; f.instanceMatrix = im.instanceMatrix; f.boundingSphere = im.boundingSphere; scene.add(f); ufak.push({ o: f, l: 1, h: 1e9 }); }
     }
   }
 }
@@ -411,8 +412,9 @@ function trafficLights() {
   trafMesh = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `attribute vec3 color;varying vec3 c;varying float d;void main(){c=color;vec4 p=modelViewMatrix*vec4(position,1.);d=-p.z;gl_PointSize=clamp(420./d,2.,90.);gl_Position=projectionMatrix*p;}`, fragmentShader: `varying vec3 c;varying float d;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*(smoothstep(.35,.25,r)*3.+pow(max(1.-r,0.),2.)*.7)*exp(-d*.006),1.);}` })); trafMesh.frustumCulled = false; scene.add(trafMesh);
 }
 let tA = 0, near = [];
+const kapiYakin = (k, p) => { const r = rooms[k]; return r && Math.abs(p.x - r.dc) < 9 && p.z > r.z1 - 1 && p.z < r.z1 + 13; };
 export function updateCity(dt, p) {
-  updateKnocks(dt); if ((tA -= dt) < 0) { tA = .25; const a = trafMesh.geometry.attributes; tl.forEach((l, k) => { const f = (phase(l.i, l.j) + (l.ax ? 2 : 0)) % 4, c = f === 0 ? [.1, 1, .4] : f === 1 ? [1, .6, .05] : [1, .08, .04], y = f === 0 ? 3.17 : f === 1 ? 3.5 : 3.82; a.position.setXYZ(k, l.x, y, l.z); a.color.setXYZ(k, ...c); }); a.position.needsUpdate = a.color.needsUpdate = true; near = G.inside || G.deniz ? inLamps.filter(l => l.in === (G.deniz ? 'vapur' : G.inside)).sort((a, b) => dist2(a, p) - dist2(b, p)) : lamps.filter(l => !l.off && Math.abs(l.x - p.x) < 45 && Math.abs(l.z - p.z) < 45).sort((a, b) => dist2(a, p) - dist2(b, p)); }
+  updateKnocks(dt); if ((tA -= dt) < 0) { tA = .25; for (const u of ufak) { const b = u.o.boundingSphere, c = camera.position; if (b) { u.d = Math.hypot(b.center.x - c.x, b.center.z - c.z) - b.radius; u.o.visible = u.d < u.h; } } const a = trafMesh.geometry.attributes; tl.forEach((l, k) => { const f = (phase(l.i, l.j) + (l.ax ? 2 : 0)) % 4, c = f === 0 ? [.1, 1, .4] : f === 1 ? [1, .6, .05] : [1, .08, .04], y = f === 0 ? 3.17 : f === 1 ? 3.5 : 3.82; a.position.setXYZ(k, l.x, y, l.z); a.color.setXYZ(k, ...c); }); a.position.needsUpdate = a.color.needsUpdate = true; near = G.inside || G.deniz ? inLamps.filter(l => l.in === (G.deniz ? 'vapur' : G.inside)).sort((a, b) => dist2(a, p) - dist2(b, p)) : lamps.filter(l => !l.off && Math.abs(l.x - p.x) < 45 && Math.abs(l.z - p.z) < 45).concat(['salon', 'banka', 'atolye'].filter(k => sites[k === 'atolye' ? 'garaj' : k] && kapiYakin(k, p)).flatMap(k => inLamps.filter(l => l.in === k).sort((a, b) => dist2(a, p) - dist2(b, p)).slice(0, 3))).sort((a, b) => dist2(a, p) - dist2(b, p)); }
   post.glow = G.inside ? [] : near.slice(0, 14).map(l => { const k = G.night * 2.6 * smooth(46, 26, dist2(l, p)); return { x: l.x, y: l.y, z: l.z, r: 9, c: [k, k * .52, k * .2] }; }); if (G.player?.car && G.night > .3) { const c = G.player.car; for (const s of [-1, 1]) { const q = c.point(s * c.d.w * .7, c.d.L / 2 + .5, .7); post.glow.push({ x: q.x, y: q.y, z: q.z, r: 3, c: [1.2, .95, .6] }); } }
   lampLights.forEach((l, i) => { const n = near[i]; if (!n) { l.intensity = 0; return; } l.position.set(n.x, n.y - .3, n.z); if (n.c) { l.color.setRGB(...n.c); l.intensity = 62 * n.k; return; } l.color.setHex(0xffb469); l.intensity = 95 * G.night * clamp((42 - dist2(n, p)) / 14, 0, 1); });
 }

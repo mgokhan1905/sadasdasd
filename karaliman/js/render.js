@@ -179,7 +179,7 @@ export function updateSky(dt, focus) {
   const near = Math.min(Math.abs(h - 5.6), Math.abs(h - 20)); sun.color.copy(sc); sun.intensity = si * clamp(near * 3, 0, 1);
   const tex = 140 / (q.shadow || 1024); sun.target.position.set(Math.round(focus.x / tex) * tex, 0, Math.round(focus.z / tex) * tex);
   sun.position.copy(sun.target.position).addScaledVector(U.uSun.value, 200);
-  if (sun2.visible) { sun2.color.copy(sun.color); sun2.intensity = sun.intensity; if ((s2T -= dt) < 0 || Math.hypot(focus.x - s2x, focus.z - s2z) > 60) { s2T = 2.5; s2x = Math.round(focus.x / 8) * 8; s2z = Math.round(focus.z / 8) * 8; sun2.target.position.set(s2x, 0, s2z); sun2.position.copy(sun2.target.position).addScaledVector(U.uSun.value, 520); sun2.target.updateMatrixWorld(); sun2.shadow.needsUpdate = true; } }
+  if (sun2.visible) { sun2.color.copy(sun.color); sun2.intensity = sun.intensity; if ((s2T -= dt) < 0 || Math.hypot(focus.x - s2x, focus.z - s2z) > 60) { s2T = 6; s2x = Math.round(focus.x / 8) * 8; s2z = Math.round(focus.z / 8) * 8; sun2.target.position.set(s2x, 0, s2z); sun2.position.copy(sun2.target.position).addScaledVector(U.uSun.value, 520); sun2.target.updateMatrixWorld(); sun2.shadow.needsUpdate = true; } }
   inn = damp(inn, G.inside ? 1 : 0, 5, dt); U.uSkyT.value.copy(u.top.value);
   hemi.color.copy(u.top.value).lerp(u.hor.value, .5).multiplyScalar(1.6); hemi.groundColor.copy(u.hor.value).multiplyScalar(.5); hemi.intensity = lerp(a[5], b[5], t) * lerp(2.05, 1.75, G.night) * (1 - .55 * inn);
   // şimşek
@@ -190,7 +190,7 @@ export function updateSky(dt, focus) {
   if ((envT -= dt) < 0) { envT = 6; const o = envRT; envRT = pmrem.fromScene(envScene, 0, .1, 100); scene.environment = envRT.texture; o?.dispose(); }
 }
 
-const hide = []; export const noReflect = o => hide.push(o);
+const hide = []; export const ufak = []; export const noReflect = o => hide.push(o);
 const plane = new THREE.Plane(), cp = new THREE.Vector4(), qv = new THREE.Vector4(), up = V();
 function reflect() {
   const on = q.ref && (G.wet > .04 || camera.position.z > 150); U.uRefOn.value = on ? 1 : 0; if (!on) return;
@@ -203,10 +203,10 @@ function reflect() {
   plane.set(V(0, 1, 0), -.02).applyMatrix4(refCam.matrixWorldInverse); cp.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
   const pm = refCam.projectionMatrix, e = pm.elements; qv.set((Math.sign(cp.x) + e[8]) / e[0], (Math.sign(cp.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); cp.multiplyScalar(2 / cp.dot(qv));
   e[2] = cp.x; e[6] = cp.y; e[10] = cp.z + 1; e[14] = cp.w; refCam.projectionMatrixInverse.copy(pm).invert();
-  const vis = hide.map(o => o.visible); hide.forEach(o => o.visible = false); const rv = rain.visible; rain.visible = false;
+  const vis = hide.map(o => o.visible); hide.forEach(o => o.visible = false); const uz = ufak.filter(u => u.o.visible && !(u.d < (u.l ? 90 : 12))); uz.forEach(u => u.o.visible = false); const rv = rain.visible; rain.visible = false;
   const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
   renderer.setRenderTarget(rtRef); renderer.clear(); renderer.render(scene, refCam);
-  renderer.shadowMap.autoUpdate = au; hide.forEach((o, i) => o.visible = vis[i]); rain.visible = rv;
+  renderer.shadowMap.autoUpdate = au; hide.forEach((o, i) => o.visible = vis[i]); uz.forEach(u => u.o.visible = true); rain.visible = rv;
 }
 function extra() { // ortam gölgesi + havadaki ışık + mercek
   const W = rtMain.width, H = rtMain.height, D = rtMain.depthTexture, u = mHalf.uniforms; for (const m of [mHalf, mBlur, mMix, mLens]) { m.uniforms.tD.value = D; m.uniforms.nf.value.set(camera.near, camera.far); }
