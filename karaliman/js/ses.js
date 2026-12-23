@@ -1,7 +1,7 @@
 // Türkçe seslendirme: cihazın kendi Türkçe sesi, istenirse Claude sesi. Yazı her zaman ekranda kalır
 import { G } from './util.js';
 import { ekAyar } from './ayar.js';
-const S0 = window.speechSynthesis, KAD = /^(Nermin|Zühre|Gülizar|Şirin|Hatice|Hemşire|Elif|Gelin|Merkez|Kadın|Nine)/;
+const S0 = window.speechSynthesis, KAD = /^(Nermin|Zühre|Gülizar|Şirin|Hatice|Zehra|Ayla|Hemşire|Elif|Gelin|Merkez|Kadın|Nine)/;
 // [perde, hız, Claude sesi]
 const KAR = { Deniz: [1, 1.04, 'rounded'], Hagop: [.72, .92, 'buttery'], Nermin: [1.18, 1.05, 'glassy'], Zühre: [1.04, 1, 'airy'], Selim: [.88, .95, 'buttery'], Kemal: [.82, 1.1, 'rounded'], Saffet: [.58, .86, 'buttery'], Tahir: [.52, .94, 'rounded'], 'Tahir Reis': [.52, .94, 'rounded'], Gülizar: [1.3, .96, 'airy'], Vezneci: [.7, 1.02, 'buttery'], Cevat: [.62, 1, 'rounded'], Rıza: [.66, 1.08, 'rounded'], 'Kör Mehmet': [.6, .84, 'buttery'], Merkez: [1.1, 1.12, 'glassy'], Çocuk: [1.55, 1.1, 'airy'] };
 let sesler = [], son = null, tts = null, ttsY = 0, sN = 0, bT = 0, kT = 0, bos = 0; const tara = () => { try { sesler = (S0?.getVoices() || []).filter(v => /^tr([-_]|$)/i.test(v.lang)); } catch { sesler = []; } };

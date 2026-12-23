@@ -22,7 +22,16 @@ let dynScale = 1, ftAvg = 16, q = Q.orta;
 { const C = THREE.ShaderChunk, a = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]'; if (!C.lights_fragment_begin.includes(a)) console.warn('gölge kademesi uygulanamadı'); C.lights_fragment_begin = C.lights_fragment_begin.replace(a, `#if NUM_DIR_LIGHT_SHADOWS > 1
 		{ vec3 cq = vDirectionalShadowCoord[ 0 ].xyz; float ce = smoothstep( .86, .97, max( abs( cq.x - .5 ), abs( cq.y - .5 ) ) * 2. ); directLight.color *= UNROLLED_LOOP_INDEX == 0 ? 1. - ce : ce; }
 		#endif
-		` + a); }
+		#ifndef YAPRAK
+		if ( dot( geometryNormal, directLight.direction ) <= 0. ) directLight.color = vec3( 0. );
+		#endif
+		directLight.visible = directLight.color != vec3( 0. );
+		` + a);
+  // Işığı sıfır olan lamba ve gölgede kalan güneş hesaplanmaz
+  const d = 'RE_Direct( directLight, geometryPosition'; if (C.lights_fragment_begin.split(d).length !== 4) console.warn('ışık atlama uygulanamadı'); C.lights_fragment_begin = C.lights_fragment_begin.replaceAll(d, 'if ( directLight.color != vec3( 0. ) ) ' + d);
+  // Yumuşak gölge: önce 8 nokta; hepsi aynıysa kalan 8 okunmaz
+  const g0 = 'shadow = (\n				texture2DCompare( shadowMap, uv, shadowCoord.z )', g1 = ') * ( 1.0 / 9.0 );', p = C.shadowmap_pars_fragment, i = p.indexOf(g0), j = p.indexOf(g1); if (i < 0 || j < i) console.warn('gölge kısaltma uygulanamadı'); else C.shadowmap_pars_fragment = p.slice(0, i) + `float on8 = ${[[-1, -1], [2, -1], [-1, 2], [2, 2], [0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => `texture2DCompare( shadowMap, uv + vec2( ${x}., ${y}. ) * texelSize, shadowCoord.z )`).join(' + ')};
+			if ( on8 < .5 ) shadow = 0.; else if ( on8 < 7.5 ) ` + p.slice(i, j + g1.length) + p.slice(j + g1.length); }
 let s2T = 0, s2x = 1e9, s2z = 0, inn = 0;
 export function initRender(canvas) {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
@@ -51,7 +60,7 @@ export function setQuality(n) {
   if (q.shadow) { sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   while (lampLights.length) scene.remove(lampLights.pop());
   for (let i = 0; i < q.lamps; i++) { const l = new THREE.PointLight(0xffb469, 0, 26, 1.5); scene.add(l); lampLights.push(l); }
-  scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
+  scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
   camera.far = q.far; rain.material.uniforms.kal.value = q.uhd ? 1.8 : 1; dynScale = 1; bekle = 150; iyi = 0; resize();
 }
 export function resize() {
@@ -83,7 +92,7 @@ function makeSky(share) {
       c+=bolt*vec3(.5,.6,.9)*(.3+fbm(v.xz*4.));
       gl_FragColor=vec4(c,1.);}`,
   });
-  const s = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), m); s.frustumCulled = false; s.renderOrder = -10; return s;
+  const s = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 20), m); s.frustumCulled = false; s.renderOrder = 9; return s; // en son: yalnız boş kalan pikseller
 }
 
 const FV = `varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`;

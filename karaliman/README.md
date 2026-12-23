@@ -77,7 +77,8 @@ Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: g
 - `js/zemin.js`, `doku/`: yollar, kaldırımlar, çimen, deniz (`arac/doku.py`); `js/cim.js`: çimen yaprakları
 - `js/agac.js`, `agac/`: ağaç üreticisi ve yaprak, kabuk dokuları (`arac/agac.py`)
 - `js/kiyi.js`: adanın kıyısı, dağları, gölü ve kır yolları (yalnız hesap); `js/kir.js`: arazi, köprü, köy, bitkiler ve kır trafiği
-- `js/city.js`, `js/cars.js`: prosedürel şehir ve araçlar
+- `js/kiris.js`: kırın işleri (köy ve kumsal kalabalığı, benzinlik, zirve yarışı, rüzgâr çanları, dört hikâye)
+- `js/city.js`: prosedürel şehir; `js/cars.js`: araç sürüşü, boya ve hasar; `js/govde.js`: kaporta, kabin içi ve teker geometrisi
 - `js/insan.js`, `insan/`: gerçekçi insan modelleri (yüz, saç, kıyafet parçaları ve dokular); `js/humans.js`: kişilerin görünüşü ve dosyalar inmezse kullanılan yedek modeller
 - `js/bina.js`: binalar (cumba, balkon, silme, çatı, köşk, depo) ve yalnız yakında çizilen kabartma parçalar
 - `arac/`: insan dosyalarını MakeHuman verisinden üreten betikler (oyun için gerekmez)

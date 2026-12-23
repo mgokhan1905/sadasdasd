@@ -1,6 +1,6 @@
 // Kameranın çevresinde büyüyen çimen: parklarda biçilmiş, adada uzun ve kuru
 import { THREE, G, Solid, rng, clamp } from './util.js';
-import { uSade } from './zemin.js';
+import { uSade, suzme } from './zemin.js'; let szN = 0;
 import { scene, U, noReflect, camera } from './render.js';
 export const cimler = [], cimsiz = []; // [x0, x1, z0, z1, y] çim alanları ve üstlerindeki patikalar
 const TAV = 5200, ARA = .5; let im = null, ex = 1e9, ez = 1e9, eq = null; const uKam = { value: new THREE.Vector4() };
@@ -16,7 +16,7 @@ function kur() {
 const h2 = (a, b) => { let h = Math.imul(a, 374761393) + Math.imul(b, 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const icinde = (L, x, z, p) => L.find(q => x > q[0] - p && x < q[1] + p && z > q[2] - p && z < q[3] + p);
 export function cimGuncelle() {
-  uSade.value = G.q?.shadow ? 0 : 1;
+  uSade.value = G.q?.shadow ? 0 : 1; { const n = G.tel ? 2 : G.q?.far > 1000 ? 8 : 4; if (n !== szN) suzme(szN = n); }
   const q = G.q, R = !q?.shadow ? 0 : q.msaa > 2 || q.uhd ? 22 : G.tel ? 11 : 15, c = camera.position; if (!im) { if (!R) return; kur(); }
   im.visible = R > 0 && !G.inside && !G.dalis && im.count > 0; uKam.value.set(c.x, 0, c.z, R); if (!R || q === eq && Math.hypot(c.x - ex, c.z - ez) < 2) return; ex = c.x; ez = c.z; eq = q;
   const kr = G.kirda(c.x, c.z), ada = kr || c.z > 1000 && c.z < 1500, yer = kr ? G.cimKir : G.cimAda, yak = ada ? null : cimler.filter(t => c.x > t[0] - R && c.x < t[1] + R && c.z > t[2] - R && c.z < t[3] + R); let n = 0; const M = im.instanceMatrix.array, C = im.instanceColor.array;

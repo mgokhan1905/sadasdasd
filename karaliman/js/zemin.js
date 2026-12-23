@@ -8,6 +8,7 @@ const duz = L => { const d = new Uint8Array(28); L.forEach((c, i) => d.set([...c
 export const uSade = { value: 0 }; // 1: sade çizim (düşük kalite)
 export const tZ = { value: duz([[27, 26, 27], [74, 70, 63], [32, 40, 9], [82, 76, 27], [69, 67, 61], [20, 20, 20], [150, 140, 124]]) }, tN = { value: duz(Array(7).fill([128, 128, 128])) };
 
+const diz = []; export function suzme(n) { const gl = renderer.getContext(); for (const [H, t, an] of diz) if (an) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(H, t); gl.texParameterf(H, an.TEXTURE_MAX_ANISOTROPY_EXT, n); renderer.state.reset(); } } // eğik bakışta doku keskinliği
 export async function zeminYukle(say) {
   const gl = renderer.getContext(), N = G.tel ? 512 : 1024, L = 7, H = gl.TEXTURE_2D_ARRAY; let bit = 0;
   const dizi = async (ad, ic, u) => {
@@ -18,8 +19,8 @@ export async function zeminYukle(say) {
       gl.texSubImage3D(H, 0, 0, 0, i, N, N, 1, gl.RGBA, gl.UNSIGNED_BYTE, im); im.close(); renderer.state.reset(); say?.(++bit / (L * 2));
     }));
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(H, tex); gl.generateMipmap(H); const q = (a, b) => gl.texParameteri(H, a, b); q(gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); q(gl.TEXTURE_MAG_FILTER, gl.LINEAR); q(gl.TEXTURE_WRAP_S, gl.REPEAT); q(gl.TEXTURE_WRAP_T, gl.REPEAT);
-    const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(H, an.TEXTURE_MAX_ANISOTROPY_EXT, G.tel ? 2 : 8); renderer.state.reset();
-    const t = new THREE.DataArrayTexture(null, N, N, L), p = renderer.properties.get(t); p.__webglTexture = tex; p.__webglInit = true; p.__version = t.version; u.value = t;
+    const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(H, an.TEXTURE_MAX_ANISOTROPY_EXT, G.tel ? 2 : G.q?.far > 1000 ? 8 : 4); renderer.state.reset();
+    diz.push([H, tex, an]); const t = new THREE.DataArrayTexture(null, N, N, L), p = renderer.properties.get(t); p.__webglTexture = tex; p.__webglInit = true; p.__version = t.version; u.value = t;
   };
   await Promise.all([dizi('z', gl.SRGB8_ALPHA8, tZ), dizi('n', gl.RGBA8, tN)]);
 }
@@ -34,8 +35,8 @@ groundMat.onBeforeCompile = s => {
   float ln(float d,float h){float w=fwidth(d);return 1.-ss(h-w,h+w,abs(d));}
   uniform float uSade;float gU;vec2 gX,gY;const mat2 R1=mat2(.8,.6,-.6,.8);
   // iki dönük örnek gürültüyle karışır: karo tekrarı görünmez
-  void doku(float l,vec2 p,float m,float k,out vec3 c,out vec3 n){vec2 q=p/m,a=gX/m,b=gY/m;c=textureGrad(tZ,vec3(q,l),a,b).rgb;n=textureGrad(tN,vec3(q,l),a,b).rgb;n.xy=n.xy*2.-1.;
-    if(k>0.&&uSade<gU){vec2 q2=R1*q*.83+.37,a2=R1*a*.83,b2=R1*b*.83;vec3 c2=textureGrad(tZ,vec3(q2,l),a2,b2).rgb,n2=textureGrad(tN,vec3(q2,l),a2,b2).rgb;n2.xy=(n2.xy*2.-1.)*R1;float w=ss(.38,.62,vn(p*k))*gU;c=mix(c,c2,w);n=mix(n,n2,w);}}`)
+  void doku(float l,vec2 p,float m,float k,out vec3 c,out vec3 n){vec2 q=p/m,a=gX/m,b=gY/m;float w=k>0.&&uSade<gU?ss(.40,.60,vn(p*k))*gU:0.;if(w<.996){c=textureGrad(tZ,vec3(q,l),a,b).rgb;n=textureGrad(tN,vec3(q,l),a,b).rgb;n.xy=n.xy*2.-1.;}
+    if(w>.004){vec2 q2=R1*q*.83+.37,a2=R1*a*.83,b2=R1*b*.83;vec3 c2=textureGrad(tZ,vec3(q2,l),a2,b2).rgb,n2=textureGrad(tN,vec3(q2,l),a2,b2).rgb;n2.xy=(n2.xy*2.-1.)*R1;if(w<.996){c=mix(c,c2,w);n=mix(n,n2,w);}else{c=c2;n=n2;}}}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
     vec2 P=vW.xz;if(P.y>900.)P-=vec2(40.,1260.);float dik=step(abs(vGn.y),.5);if(dik>.5)P=vec2(vW.x+vW.z,vW.y);gX=dFdx(P);gY=dFdy(P);gU=1.-ss(45.,75.,distance(vW,cameraPosition));
     float n1=fbm(P*.12),n2=fbm(P*2.3),rgh=.95,pud=0.,cdG=distance(vW,cameraPosition),fd=1.-ss(40.,130.,cdG),yk=.5,nk=1.;vec2 eg=vec2(0.);vec3 zc,zn;

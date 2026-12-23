@@ -74,6 +74,7 @@ agacMat.onBeforeCompile = s => {
     .replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
       void RE_Yaprak(const in IncidentLight directLight,const in vec3 geometryPosition,const in vec3 geometryNormal,const in vec3 geometryViewDir,const in vec3 geometryClearcoatNormal,const in PhysicalMaterial material,inout ReflectedLight reflectedLight){RE_Direct_Physical(directLight,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
         if(vEk.x<4.5){float g=clamp(-dot(geometryNormal,directLight.direction)*.8+.25,0.,1.),b=pow(max(dot(-geometryViewDir,directLight.direction),0.),4.);reflectedLight.directDiffuse+=directLight.color*yG*(g*.17+b*.26);}} // yaprağın içinden geçen ışık
+      #define YAPRAK
       #undef RE_Direct
       #define RE_Direct RE_Yaprak`)
     .replace('#include <map_fragment>', `${ALF}
