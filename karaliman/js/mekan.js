@@ -8,17 +8,17 @@ const O = [0, 0, 0, 0], wood = lin(0x5b3d26), dwood = lin(0x3a2416), brass = lin
 let nBox = 0;
 
 // İçi boş bina: dış duvarlar b'ye, iç yüzeyler ayrı bir ağa yazılır
-function hollow(k, b, o) {
+export function hollow(k, b, o) {
   const { x0, x1, z0, z1, h, H = h, dc, dw, dh, col, ext, uv } = o, t = .4, c = new GeoB(), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, W = x1 - x0, D = z1 - z0, L = dc - dw / 2, Rr = dc + dw / 2;
   const wl = (a, e, f, g, y0, y1) => { b.box((a + e) / 2, y0, (f + g) / 2, e - a, y1 - y0, g - f, col, ext, uv); Solid.add(a, f, e, g, y1, { y0 }); };
-  wl(x0, x1, z0, z0 + t, 0, H); wl(x0, x0 + t, z0 + t, z1 - t, 0, H); wl(x1 - t, x1, z0 + t, z1 - t, 0, H); wl(x0, L, z1 - t, z1, 0, H); wl(Rr, x1, z1 - t, z1, 0, H); b.box(dc, dh, z1 - t / 2, dw, H - dh, t, col, ext, uv); Solid.add(L, z1 - t, Rr, z1, H, { y0: dh });
+  wl(x0, x1, z0, z0 + t, 0, H); wl(x0, x0 + t, z0 + t, z1 - t, 0, H); wl(x1 - t, x1, z0 + t, z1 - t, 0, H); { const V = o.vit; if (V) { wl(x0, V[0], z1 - t, z1, 0, H); wl(V[1], L, z1 - t, z1, 0, H); wl(V[0], V[1], z1 - t, z1, 0, .72); wl(V[0], V[1], z1 - t, z1, 2.75, H); Solid.add(V[0], z1 - t, V[1], z1, 2.75, { y0: .72, thin: true }); } else wl(x0, L, z1 - t, z1, 0, H); } wl(Rr, x1, z1 - t, z1, 0, H); b.box(dc, dh, z1 - t / 2, dw, H - dh, t, col, ext, uv); Solid.add(L, z1 - t, Rr, z1, H, { y0: dh });
   b.box(cx, H, cz, W, .3, D, lin(0x4a4640)); Solid.add(x0, z0, x1, z1, H + .3, { y0: h });
   const p = .05, wa = o.wall, we = o.wallE || O, y = .15, hi = h - y; // iç kaplama
-  c.box(cx, y, z0 + t + p / 2, W - t * 2, hi, p, wa, we); c.box(x0 + t + p / 2, y, cz, p, hi, D - t * 2, wa, we); c.box(x1 - t - p / 2, y, cz, p, hi, D - t * 2, wa, we); c.box((x0 + t + L) / 2, y, z1 - t - p / 2, L - x0 - t, hi, p, wa, we); c.box((Rr + x1 - t) / 2, y, z1 - t - p / 2, x1 - t - Rr, hi, p, wa, we); c.box(dc, dh, z1 - t - p / 2, dw, h - dh, p, wa, we);
+  c.box(cx, y, z0 + t + p / 2, W - t * 2, hi, p, wa, we); c.box(x0 + t + p / 2, y, cz, p, hi, D - t * 2, wa, we); c.box(x1 - t - p / 2, y, cz, p, hi, D - t * 2, wa, we); if (o.vit) { const [a, e] = o.vit, q = (u, v, y0, y1) => c.box((u + v) / 2, y0, z1 - t - p / 2, v - u, y1 - y0, p, wa, we); q(x0 + t, a, y, h); q(e, L, y, h); q(a, e, y, .72); q(a, e, 2.75, h); } else c.box((x0 + t + L) / 2, y, z1 - t - p / 2, L - x0 - t, hi, p, wa, we); c.box((Rr + x1 - t) / 2, y, z1 - t - p / 2, x1 - t - Rr, hi, p, wa, we); c.box(dc, dh, z1 - t - p / 2, dw, h - dh, p, wa, we);
   for (const s of [L - .06, Rr + .06]) b.box(s, 0, z1 - t / 2, .22, dh + .1, t + .24, dwood); b.box(dc, dh, z1 - t / 2, dw + .34, .2, t + .24, dwood);
   c.quad([x0 + t, .175, z1], [x1 - t, .175, z1], [x1 - t, .175, z0 + t], [x0 + t, .175, z0 + t], o.floor, o.floorE); c.quad([x0 + t, h, z0 + t], [x1 - t, h, z0 + t], [x1 - t, h, z1 - t], [x0 + t, h, z1 - t], o.ceil, O);
   const sk = lin(o.skirt ?? 0x3a2416); c.box(cx, y, z0 + t + .1, W - t * 2, .3, .1, sk); c.box(x0 + t + .1, y, cz, .1, .3, D - t * 2, sk); c.box(x1 - t - .1, y, cz, .1, .3, D - t * 2, sk);
-  if (nBox < 4) rainBox[nBox++].set(x0, z0, x1, z1); const r = rooms[k] = { k, x0, x1, z0, z1, h, dc, dz: z1, b: c, sg: new GeoB() }; return r;
+  if (nBox < rainBox.length) rainBox[nBox++].set(x0, z0, x1, z1); const r = rooms[k] = { k, x0, x1, z0, z1, h, dc, dz: z1, b: c, sg: new GeoB() }; return r;
 }
 const done = r => { const m = new THREE.Mesh(r.b.build(), cityMat); m.castShadow = false; m.receiveShadow = true; r.mesh = new THREE.Group(); r.mesh.add(m); if (r.sg.p.length) r.mesh.add(new THREE.Mesh(r.sg.build(), sign.mat())); scene.add(r.mesh); delete r.b; };
 const lamp = (r, x, y, z, c, k = 1) => inLamps.push({ x, y, z, r: 8, c, k, in: r.k });
@@ -105,3 +105,5 @@ export function tramGeo() {
   for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { b.box(s * .75, .75, -3.6 + i * 1.45, .55, .5, .5, wood); b.box(s * .75, 1.2, -3.85 + i * 1.45, .55, .55, .08, wood); } b.box(0, 1.76, 0, 1.9, .02, L * 1.5, lin(0x201a16)); for (let i = 0; i < 4; i++) b.box(0, 2.84, -3.3 + i * 2.2, .3, .06, .3, lin(0xffe0a8), GL(4));
   b.box(0, 2.95, 0, 2.3, .16, L * 1.96, cr, O, { bot: 1 }); b.box(0, 3.1, 0, 1.3, .22, L * 1.4, red); b.beam([0, 3.3, 0], [0, 5.95, -3.2], .05, iron, O); b.cylAx(0, 5.95, -3.2, .1, .06, 10, brass, BR, 'x'); for (const z of [-1.7, 1.7]) { b.box(0, .15, z, 1.7, .4, 1.9, iron); for (const s of [-1, 1]) for (const q of [-.6, .6]) b.cylAx(s * .74, .33, z + q, .33, .1, 14, iron, BR, 'x'); } return b.build();
 }
+
+export { done as roomBitti, lamp as roomLamba, chair as sandalye };

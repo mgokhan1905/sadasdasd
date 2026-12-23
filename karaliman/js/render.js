@@ -145,14 +145,14 @@ function makePost() {
 }
 const pass = (m, rt) => { fsq.material = m; renderer.setRenderTarget(rt); renderer.render(fsScene, fsCam); };
 
-export const rainBox = Array.from({ length: 4 }, () => new THREE.Vector4(1e6, 1e6, 1e6, 1e6));
+export const rainBox = Array.from({ length: 8 }, () => new THREE.Vector4(1e6, 1e6, 1e6, 1e6));
 function makeRain() {
   const n = 5000, p = new Float32Array(n * 6), e = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) { const x = Math.random() * 40, y = Math.random() * 20, z = Math.random() * 40; p.set([x, y, z, x, y, z], i * 6); e[i * 2 + 1] = 1; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1));
   rain = new THREE.LineSegments(g, new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, cam: { value: V() }, uRain: U.uRain, inB: { value: rainBox }, col: { value: new THREE.Color() } },
-    vertexShader: `attribute float e;uniform float uTime;uniform vec3 cam;uniform vec4 inB[4];varying float a;void main(){vec3 p=position;p.y-=uTime*17.;p.x+=uTime*1.5;p=mod(p-cam,vec3(40.,20.,40.))-vec3(20.,8.,20.)+cam;for(int i=0;i<4;i++)if(p.x>inB[i].x&&p.x<inB[i].z&&p.z>inB[i].y&&p.z<inB[i].w&&p.y<9.)p.y=-60.;p.y+=e*.55;p.x-=e*.05;a=e;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    vertexShader: `attribute float e;uniform float uTime;uniform vec3 cam;uniform vec4 inB[8];varying float a;void main(){vec3 p=position;p.y-=uTime*17.;p.x+=uTime*1.5;p=mod(p-cam,vec3(40.,20.,40.))-vec3(20.,8.,20.)+cam;for(int i=0;i<8;i++)if(p.x>inB[i].x&&p.x<inB[i].z&&p.z>inB[i].y&&p.z<inB[i].w&&p.y<9.)p.y=-60.;p.y+=e*.55;p.x-=e*.05;a=e;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fragmentShader: `uniform float uRain;uniform vec3 col;varying float a;void main(){gl_FragColor=vec4(col,uRain*(.10+.26*a));}`,
   })); rain.frustumCulled = false; rain.renderOrder = 20; scene.add(rain);
 }
