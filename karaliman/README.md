@@ -1,6 +1,6 @@
 # Karaliman 1974
 
-Tarayıcıda çalışan, üç boyutlu açık dünya suç oyunu. Şehir, karakterler, hikâye, müzik ve bütün modeller bu proje için yazıldı; hazır model, doku ya da ses dosyası yok.
+Tarayıcıda çalışan, üç boyutlu açık dünya suç oyunu. Şehir, araçlar, silahlar, hikâye, müzik ve sesler bu proje için yazıldı. İnsan modelleri MakeHuman verisinden, yürüyüşler CMU hareket kayıtlarından, ağaç ve zemin dokularının bir kısmı CC0 (kamu malı) resimlerden üretildi; ayrıntı aşağıda.
 
 ## Çalıştırma
 
@@ -71,6 +71,10 @@ Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: g
 - `js/world.js`: trafik, yayalar, polis, çatışma yapay zekâsı
 - `js/combat.js`: siper, atlama, yumruk dizisi, sessiz alt etme, araca biniş
 - `js/anim.js`: yürüyüş ve el IK'sı, yüz ifadesi, isabet tepkisi, fizikli düşme, silah modelleri
+- `js/hareket.js`: gerçek yürüme ve koşma kayıtlarından çıkarılmış eğriler (`arac/hareket.py`)
+- `js/silah.js`: silah modelleri
+- `js/zemin.js`, `doku/`: yollar, kaldırımlar, çimen, deniz (`arac/doku.py`); `js/cim.js`: çimen yaprakları
+- `js/agac.js`, `agac/`: ağaç üreticisi ve yaprak, kabuk dokuları (`arac/agac.py`)
 - `js/city.js`, `js/cars.js`: prosedürel şehir ve araçlar
 - `js/insan.js`, `insan/`: gerçekçi insan modelleri (yüz, saç, kıyafet parçaları ve dokular); `js/humans.js`: kişilerin görünüşü ve dosyalar inmezse kullanılan yedek modeller
 - `js/bina.js`: binalar (cumba, balkon, silme, çatı, köşk, depo) ve yalnız yakında çizilen kabartma parçalar
@@ -82,3 +86,9 @@ Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: g
 `vendor/` içinde Three.js bulunur (MIT, `three-LICENSE.txt`).
 
 İnsan modelleri MakeHuman topluluğunun CC0 (kamu malı) verisinden üretildi (`insan/LISANS.txt`): Data Collection AB, Joel Palmius, Jonas Hauquier; kıyafet ve saçlarda Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski ve diğerleri.
+
+Yürüme ve koşma hareketleri: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. (`ara3d` paketi üzerinden, MIT.)
+
+Çimen, toprak ve parke fotoğrafları: ambientCG (CC0): Grass 004, Ground 037, Paving Stones 070. Asfalt, beton ve su dokuları `arac/doku.py` ile üretildi.
+
+Ağaç dokuları `webgpu-trees` paketinden (resimler CC0 1.0): çınar kabuğu ambientCG Bark 009; çınar, çam, selvi ve hurma yaprakları ile diğer kabuklar o paketin yapay zekâyla üretilip kamu malı bırakılmış resimleridir.

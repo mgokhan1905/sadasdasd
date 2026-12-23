@@ -1,5 +1,6 @@
 from g1 import *;from g4 import comps;from PIL import ImageDraw;import base64,random,sys
 OUT=os.environ.get('CIKTI','out/');os.makedirs(OUT,exist_ok=True)
+import re
 GEO='geo' in sys.argv or len(sys.argv)<2;DOK='dok' in sys.argv or len(sys.argv)<2
 SL=dict(ten=0,ust=1,alt=2,gomlek=3,kravat=4,sac=5,ayak=6,sapka=7,oz=8,goz=9,corap=10,cam=11)
 LAY=['mg','mo','me','fg','fo','fe','mb','fb','cok','db','el','cs3','cs5','ws','fdb','fs','fm','fe1','ft','h1','h2','h4','hc','hl','hp','hb','hk','ho'];LI={n:i for i,n in enumerate(LAY)}
@@ -8,8 +9,22 @@ HAIR={'h1':('male','short01'),'h2':('male','short02'),'h4':('male','short04'),'h
 CROP=(.648,.175,1.,.757) # ten dokusunda yüz ve kafa derisi (x0,üst,x1,alt)
 # --- vücut + yüz ağırlıkları ---
 def smooth(a,b,x): t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
+# parmakları birbirine yaklaştır; eklem yerlerini EKLEM'e yaz
+EKLEM={}
+def parmak(X,p,P):
+    X=X.copy();WB=np.zeros((len(BASE),len(bm['bones'])));np.add.at(WB,(np.repeat(np.arange(len(BASE)),np.diff(ba['wOff'].astype(int))),ba['wBone']),ba['wVal']);WB/=np.maximum(WB.sum(1,keepdims=True),1e-9);ad=[b['name'] for b in bm['bones']]
+    for q,sd in((1,'L'),(-1,'R')):
+        J=lambda n,e='head':P.seg('hand'+sd,joint(p,n+'.'+sd+'____'+e)[None])[0]
+        yz=lambda v:np.arctan2(v[2],-v[1])
+        ref=yz(J('finger3-3','tail')-J('finger3-1'))
+        for f in '2345':
+            c=J('finger%s-1'%f);a=yz(J('finger%s-3'%f,'tail')-c);t=(ref-a)*.88
+            w=WB[:,[i for i,n in enumerate(ad) if re.match('finger%s-\\d\\.%s'%(f,sd),n)]].sum(1)[:,None];R_=rot(np.array([-1.,0,0]),t);X+=w*((X-c)@R_.T+c-X)
+            EKLEM[(P.fem,sd,f)]=[c.round(4).tolist(),((J('finger%s-2'%f)-c)@R_.T+c).round(4).tolist(),((J('finger%s-3'%f,'tail')-c)@R_.T+c).round(4).tolist()]
+        EKLEM[(P.fem,sd,'1')]=[J('finger1-1').round(4).tolist(),J('finger1-2').round(4).tolist(),J('finger1-3').round(4).tolist(),J('finger1-3','tail').round(4).tolist()]
+    return X
 def faceW(p,P):
-    X=P(p,W0);W=W0.copy();hd=W[:,4].copy();n=np.zeros((len(X),29));q=lambda t:P(p+full('expression/units/caucasian/'+t),W0)-X
+    X=parmak(P(p,W0),p,P);W=W0.copy();hd=W[:,4].copy();n=np.zeros((len(X),NB));q=lambda t:P(p+full('expression/units/caucasian/'+t),W0)-X
     cl=q('eye-left-closure')+q('eye-right-closure');dz=np.maximum(X[:,2]-.069,.004);lid=np.clip(-cl[:,1]/(.78*dz),0,1)*(np.abs(X[:,1]-1.689)<.02)*(X[:,2]>.06)
     mo=q('mouth-open');m=np.linalg.norm(mo,axis=1);arm=np.hypot(X[:,1]-1.645,X[:,2]);jaw=np.clip(m/(np.percentile(m[m>1e-4],97)),0,1)*(mo[:,1]<0)*(arm>.02)
     cp=q('mouth-corner-puller');c=np.where((X[:,0]>.004)&(X[:,2]>.06))[0];cor=X[c[np.linalg.norm(cp[c],axis=1).argmax()]]
@@ -40,7 +55,7 @@ def lathe(prof,n,sq=1.0,cx=0,cz=0):
     for j in range(len(prof)-1):
         for i in range(n): a=j*(n+1)+i;F+=[(a,a+1,a+n+2),(a,a+n+2,a+n+1)]
     return np.array(P,float),np.array(F),np.array(U,float)
-def one(b,n): W=np.zeros((n,29));W[:,BI[b]]=1;return W
+def one(b,n): W=np.zeros((n,NB));W[:,BI[b]]=1;return W
 FACES={'male':[dict(l='mg',s=3,v=.1,t={'head/head-oval':.25,'chin/chin-prominent-incr':.25}),dict(l='mg',s=11,t={'nose/nose-hump-incr':.5,'head/head-fat-decr':.6}),dict(l='mo',s=5,t={'head/head-square':.7,'chin/chin-width-incr':.5,'nose/nose-scale-horiz-incr':.4}),dict(l='me',s=7,old=.8,t={'head/head-fat-decr':.5,'nose/nose-hump-incr':.6}),dict(l='me',s=9,old=.7,t={'head/head-fat-incr':.9,'neck/neck-double-incr':.8,'nose/nose-volume-incr':.6}),dict(l='mo',s=21,old=.25,t={'nose/nose-curve-convex':.7,'nose/nose-scale-depth-incr':.5,'chin/chin-prominent-incr':.5}),dict(l='mo',s=14,t={'head/head-round':.7,'head/head-fat-incr':.5,'nose/nose-width3-incr':.5})],
  'female':[dict(l='fg',s=2,v=.1,t={'mouth/mouth-upperlip-volume-incr':.25}),dict(l='fg',s=8,v=.25,t={'head/head-oval':.5,'nose/nose-scale-horiz-decr':.4}),dict(l='fg',s=4,v=.3,t={'head/head-diamond':.4}),dict(l='fe',s=6,old=.9,t={'head/head-fat-incr':.4,'nose/nose-volume-incr':.4}),dict(l='fo',s=12,v=.25,t={'head/head-round':.6,'head/head-fat-incr':.3})]}
 VAR=['nose/nose-width1','nose/nose-width2','nose/nose-width3','nose/nose-point-width','nose/nose-scale-vert','nose/nose-flaring','nose/nose-hump','mouth/mouth-scale-horiz','mouth/mouth-lowerlip-volume','mouth/mouth-upperlip-height','chin/chin-height','chin/chin-width','chin/chin-bones','cheek/l-cheek-bones','cheek/l-cheek-volume','cheek/l-cheek-inner','forehead/forehead-nubian','head/head-fat']
@@ -133,7 +148,7 @@ if GEO:
         np.savez(OUT+'uv_'+o,uv=uv[q[3]],sl=sl)
         dl=np.zeros(len(BASE),bool);dl[q[6]['deleteVerts'].astype(int)]=1;dl[shp[6]['deleteVerts'].astype(int)]=1
         k=~isH&~ic&~dl[bodyV].all(1);k&=~((W0[bodyV][:,:,4].mean(1)>.9)&(X[bodyV].mean(1)[:,1]>1.6)&(np.abs(X[bodyV].mean(1)[:,0])<.05)&False)
-        part(o+'_ten',X,W,bodyV[k],bodyUV,bodyU[k],slot[k],LI[G+'b'],5000 if o in('ws','fm','fe1','ft','fs') else 2600,420,None,normals(X,bodyV))
+        part(o+'_ten',X,W,bodyV[k],bodyUV,bodyU[k],slot[k],LI[G+'b'],5000 if o in('ws','fm','fe1','ft','fs') else 4400,520,None,normals(X,bodyV))
     for h,(gg,f) in HAIR.items():
         if gg!=g: continue
         q=proxy('hair_'+f,p,P);w=np.where((q[0][:,1:2]>P.yk-.2),one('head',len(q[0])),q[1]);w[:,[5,6,7,8,9,10]]=0;w/=np.maximum(w.sum(1,keepdims=True),1e-6);Xh=P(q[0],w);part(h,Xh,w,q[2],q[4],q[3],np.full(len(q[2]),SL['sac']),LI[h],3800,900 if h!='hp' else 1300)
@@ -221,3 +236,5 @@ if DOK:
         for _ in range(12):
             for ax,d in((0,1),(0,-1),(1,1),(1,-1)): r=np.roll(ok,d,ax)&~ok;l2[r]=np.roll(l2,d,ax)[r];ok=ok|r
         sv(Image.fromarray(np.stack([l2]*3+[a[...,3]],2).astype('u1'),'RGBA'),h,80,True)
+
+if GEO: print('EKLEM',EKLEM)
