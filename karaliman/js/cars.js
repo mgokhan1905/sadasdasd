@@ -1,6 +1,6 @@
 // Araç modelleri, sürüş fiziği, hasar
 import { THREE, G, GeoB, Solid, lin, clamp, lerp, damp, V, wrap, R, dist2 } from './util.js';
-import { scene, U } from './render.js';
+import { scene, U, camera } from './render.js';
 import { knock } from './city.js';
 
 const ch = lin(0xc8c8c4), blk = lin(0x0e0f11), gls = lin(0x0a0f12), CH = [0, .12, 1, 0], PT = [0, .22, .35, 1], BK = [0, .8, 0, 0], GL = [0, .05, .4, 0], inn = lin(0x201a16);
@@ -141,7 +141,7 @@ export class Car {
     this.dents++; this.sahip(); const p = this.mesh.geometry.attributes.position, dx = x - this.x, dz = z - this.z, s = Math.sin(this.a), c = Math.cos(this.a), lx = clamp(dx * c - dz * s, -this.d.w, this.d.w), lz = clamp(dx * s + dz * c, -this.d.L / 2, this.d.L / 2), rr = 1.05;
     for (let i = 0; i < p.count; i++) { const px = p.getX(i), py = p.getY(i), pz = p.getZ(i), q = Math.hypot(px - lx, pz - lz, (py - .6) * .7); if (q < rr) { const m = (1 - q / rr) * k * (.7 + .6 * Math.sin(px * 17 + py * 23 + pz * 13)), L = Math.hypot(px, pz) || 1; p.setXYZ(i, px - px / L * m, py - m * .25, pz - pz / L * m); } } p.needsUpdate = true;
   }
-  sync() { this.root.position.set(this.x, this.y, this.z); this.root.rotation.y = this.a; this.body.rotation.set(this.pitch, 0, this.roll); this.body.position.y = this.hy; if (this.sur) this.sur.visible = !!this.driver || !!this.crew?.length || !!this.ai; this.pos.set(this.x, this.y, this.z); this.wheels.forEach((w, i) => { w.rotation.set(this.spin, i < 2 ? this.steer : 0, 0); const q = this.pt[i]; w.position.y = this.d.r * (q ? .8 : 1) + (this.wh ? clamp(this.wh[i] - this.y, -.12, .16) : 0); w.scale.y = 1; }); const L = this.mat.u.uL.value, on = !this.dead && (this.lights || this.siren) && !this.karanlik && G.night > .25 ? 1 : 0; L.set(on, this.brake && !this.dead ? 1 : 0, this.siren && !this.dead ? 1 : 0, this.dead ? 0 : 1); this.beam.visible = !!on; }
+  sync() { this.root.position.set(this.x, this.y, this.z); this.root.rotation.y = this.a; this.body.rotation.set(this.pitch, 0, this.roll); this.body.position.y = this.hy; const cd = Math.hypot(this.x - camera.position.x, this.z - camera.position.z); if (this.ic) this.ic.visible = cd < 55; if (this.sur) this.sur.visible = cd < 80 && (!!this.driver || !!this.crew?.length || !!this.ai); this.pos.set(this.x, this.y, this.z); const uz = cd > 125; this.wheels.forEach((w, i) => { if (!this.tekne) w.visible = !uz; if (uz) return; w.rotation.set(this.spin, i < 2 ? this.steer : 0, 0); const q = this.pt[i]; w.position.y = this.d.r * (q ? .8 : 1) + (this.wh ? clamp(this.wh[i] - this.y, -.12, .16) : 0); w.scale.y = 1; }); const L = this.mat.u.uL.value, on = !this.dead && (this.lights || this.siren) && !this.karanlik && G.night > .25 ? 1 : 0; L.set(on, this.brake && !this.dead ? 1 : 0, this.siren && !this.dead ? 1 : 0, this.dead ? 0 : 1); this.beam.visible = !!on; }
   remove() { if (this.gone) return; this.gone = true; scene.remove(this.root); if (this.own) this.mesh.geometry.dispose(); this.beam.geometry.dispose(); this.blob.geometry.dispose(); this.mat.dispose(); const i = G.cars.indexOf(this); if (i >= 0) G.cars.splice(i, 1); }
 }
 const _n = [];
