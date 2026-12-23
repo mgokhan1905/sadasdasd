@@ -166,6 +166,7 @@ export const LOOKS = {
   gulizar: { fem: 1, top: 0xa11235, dress: 1, hair: HAIR[0], skin: SKINS[2], shoes: 0x8a0f2c },
   cevat: { top: 0x8a8576, bottom: 0x57534a, tie: 0x6a2a20, glasses: 1, coat: 1, hat: 'fedora', hatC: 0x57534a, hair: HAIR[2], skin: SKINS[0], scale: 1.04 },
   saffet: { top: 0xe9e2d0, bottom: 0xe9e2d0, shirt: 0x24201c, tie: 0xa3211f, hair: HAIR[3], stache: 1, skin: SKINS[0], bulk: 1.18, shoes: 0xe0d8c4 },
+  riza2: { top: 0xe6e2d6, bottom: 0x1c2436, hair: HAIR[3], beard: 1, skin: SKINS[1], hat: 'kasket', hatC: 0xf0ece0 },
   kemal: { top: 0x3a3f36, bottom: 0x2a2622, shirt: 0xd9d2c0, open: false, hair: HAIR[0], beard: 1, skin: SKINS[1], bulk: 1.32, scale: 1.07 },
   osman: { top: 0x7a2a24, bottom: 0x2a2c34, open: false, hair: HAIR[1], skin: SKINS[0], bulk: 1.28, scale: 1.04 },
   sirin: { fem: 1, top: 0x1f6a6a, dress: 1, hair: HAIR[1], skin: SKINS[0], shoes: 0x123c3c },
