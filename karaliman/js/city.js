@@ -1,6 +1,8 @@
 // Karaliman şehri: yol ızgarası, ilçeler, binalar, zemin, deniz, sokak eşyaları
 import { THREE, G, GeoB, Solid, NOISE, rng, lin, clamp, V, dist2, lerp, smooth } from './util.js';
 import { scene, U, noReflect, lampLights, post } from './render.js';
+import { salon, banka, atolye } from './mekan.js';
+import { geos, dress, buildLife } from './sokak.js';
 
 export const XS = [-478, -392, -300, -214, -130, -42, 42, 130, 214, 300, 392, 478];
 export const ZS = [-350, -264, -176, -90, -4, 82, 168, 250, 330];
@@ -11,15 +13,19 @@ export const DIST = {
 };
 const dOf = (i, j) => j >= 6 && i <= 5 ? 'rihtim' : i <= 2 && j < 6 ? 'dumanli' : i >= 7 && j <= 2 ? 'camlitepe' : i >= 3 && i <= 5 && j <= 2 ? 'eskicarsi' : 'neonluk';
 export function districtAt(x, z) { if (z > 341) return 'rihtim'; let i = 0, j = 0; while (i < 10 && x > XS[i + 1]) i++; while (j < 7 && z > ZS[j + 1]) j++; return dOf(i, j); }
-export const blocks = [], sites = {}, lamps = [], chimneys = [], places = {}, knocks = [];
+export const blocks = [], sites = {}, lamps = [], chimneys = [], places = {}, knocks = [], inLamps = [];
 
 // ---------- Malzemeler ----------
+const shopTex = { value: null };
 export const cityMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
 cityMat.onBeforeCompile = s => {
-  Object.assign(s.uniforms, { uNight: U.uNight, uTime: U.uTime, uWet: U.uWet });
+  Object.assign(s.uniforms, { uNight: U.uNight, uTime: U.uTime, uWet: U.uWet, uSky: U.uSky, uSkyT: U.uSkyT, uSunC: U.uSunC, uSun: U.uSun, tShop: shopTex });
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 ext;flat varying vec4 vE;varying vec2 vQ;varying vec3 vW;`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>\nvE=ext;vQ=uv;vec4 wq=vec4(position,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvW=(modelMatrix*wq).xyz;`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nflat varying vec4 vE;varying vec2 vQ;varying vec3 vW;uniform float uNight,uTime,uWet;${NOISE}
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nflat varying vec4 vE;varying vec2 vQ;varying vec3 vW;uniform float uNight,uTime,uWet;uniform vec3 uSky,uSkyT,uSunC,uSun;uniform sampler2D tShop;${NOISE}
+  // Camda yansıyan gökyüzü ve karşı binaların silueti
+  vec3 yansi(vec3 rd,vec3 n,float h,out float fr){vec3 m=normalize(n+vec3(h-.5,(fract(h*7.)-.5)*.6,fract(h*13.)-.5)*.045);fr=.10+.75*pow(1.-max(-dot(rd,m),0.),3.2);vec3 r=reflect(rd,m);float a=atan(r.x,r.z)*9.,b=floor(a);float e=.10+.30*h21(vec2(b,3.))+.05*step(.5,fract(a*2.));
+    vec3 s=mix(uSky,uSkyT,smoothstep(0.,.7,r.y))*1.25+uSky*.35*smoothstep(.45,.75,fbm(r.xz/(abs(r.y)+.25)*1.6));vec3 d=uSky*(.20+.16*h21(vec2(b,9.)))*(.8+.35*step(.5,fract(r.y*26.))*step(.5,fract(a*5.)));vec3 c=mix(d,s,smoothstep(e-.012,e+.012,r.y));c+=uSunC*pow(max(dot(r,uSun),0.),240.)*10.*(1.-uNight);return c*(1.-.8*uNight);}
   // Camın ardındaki oda: ışını hayali bir kutuyla kesiştirir
   vec3 oda(vec2 f,vec2 cs,float dep,vec3 T,vec3 N,vec3 rd,float h,float hh,vec3 lc,float shop,float lit){
     vec3 d=vec3(dot(rd,T)/cs.x,rd.y/cs.y,max(-dot(rd,N),.05)/dep),p=vec3(f,0.);vec3 tt=(step(0.,d)-p)/d;tt=max(tt,vec3(0.));tt.z=1./d.z;float t=min(tt.x,min(tt.y,tt.z));vec3 q=p+d*t;
@@ -54,7 +60,7 @@ cityMat.onBeforeCompile = s => {
       vec3 gl=mix(vec3(.035,.045,.055),vec3(.30,.27,.22)*(.5+hh),cur*.6);
       vec3 b=mix(diffuseColor.rgb,fr,o);b=mix(b,gl,g);float fg=ww*2.*.56;
       float rev=1.-.55*smoothstep(.80-.075,.80,f.y)-.35*smoothstep(.5+ww-.05,.5+ww,f.x);b=mix(b,b*rev,g);vec3 bc=b;diffuseColor.rgb=mix(b,mix(diffuseColor.rgb,vec3(.05),fg),far);rgh=mix(rgh,.1,g*(1.-far));
-      em=lc*lit*g*(.55+.8*f.y)*(1.-cur*.55)*1.5;if(nr>0.&&g>.1){vec3 rm=oda(clamp((f-vec2(.5-ww,.24))/vec2(ww*2.,.56),0.,1.),vec2(2.6,2.3),3.6,Tg,Ng,Rv,h,hh,lc,0.,lit);float cu=cur*.82;em=mix(em,rm*g*(1.-cu)*rev+lc*lit*g*cu*(.35+.25*f.y)*(.75+.25*sin(f.x*90.)),nr);diffuseColor.rgb=mix(diffuseColor.rgb,mix(bc,mix(vec3(.02),vec3(.34,.30,.24)*(.5+hh)*(.8+.2*sin(f.x*90.)),cu),g),nr);}em=mix(em,lc*fg*1.0*lit,far);
+      em=lc*lit*g*(.55+.8*f.y)*(1.-cur*.55)*1.5;if(nr>0.&&g>.1){vec3 rm=oda(clamp((f-vec2(.5-ww,.24))/vec2(ww*2.,.56),0.,1.),vec2(2.6,2.3),3.6,Tg,Ng,Rv,h,hh,lc,0.,lit);float cu=cur*.82;em=mix(em,rm*g*(1.-cu)*rev+lc*lit*g*cu*(.35+.25*f.y)*(.75+.25*sin(f.x*90.)),nr);diffuseColor.rgb=mix(diffuseColor.rgb,mix(bc,mix(vec3(.02),vec3(.34,.30,.24)*(.5+hh)*(.8+.2*sin(f.x*90.)),cu),g),nr);}em=mix(em,lc*fg*1.0*lit,far);{float fr;vec3 yr=yansi(Rv,Ng,h,fr);em+=yr*fr*mix(g*(1.-.55*cur),fg*.8,far);}
     }else if(ty==2.){ // dükkân vitrini
       float h=h21(c+sd*3.7),hh=h21(c+sd*9.1);float dr=step(.62,h)*step(.7,f.x);
       float g=bx(f,vec2(.06,.12-.1*dr),vec2(.94,.68),w);g*=1.-(1.-smoothstep(.012,.012+w.x,abs(f.x-.68)));
@@ -63,7 +69,7 @@ cityMat.onBeforeCompile = s => {
       vec3 b=mix(diffuseColor.rgb*.8,aw,band);b=mix(b,vec3(.03,.035,.04),g);diffuseColor.rgb=b;rgh=mix(rgh,.08,g);
       float sh=step(.30,h);float shelf=.55+.45*step(.35,fract(f.y*7.))*vn(vec2(f.x*26.+h*50.,floor(f.y*7.)*3.));
       vec3 lc=mix(vec3(1.,.72,.38),vec3(.75,.95,1.),step(.75,hh));
-      em=lc*g*sh*uNight*shelf*(1.1+1.0*f.y)*.95;if(nr>0.&&g>.1){em=mix(em,oda(vec2((f.x-.06)/.88,clamp((f.y-.1)/.6,0.,1.)),vec2(3.8,2.6),4.5,Tg,Ng,Rv,h,hh,lc,1.,sh*uNight)*g*1.15,nr);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.015),g*nr*.8);}em+=band*aw*uNight*sh*.8;
+      em=lc*g*sh*uNight*shelf*(1.1+1.0*f.y)*.95;if(nr>0.&&g>.1){em=mix(em,oda(vec2((f.x-.06)/.88,clamp((f.y-.1)/.6,0.,1.)),vec2(3.8,2.6),4.5,Tg,Ng,Rv,h,hh,lc,1.,sh*uNight)*g*1.15,nr);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.015),g*nr*.8);}em+=band*aw*uNight*sh*.55;{float fr;vec3 yr=yansi(Rv,Ng,h,fr);em+=yr*fr*g*step(.5,sh)*.9;}if(band>.01){vec2 bq=vec2((f.x-.02)/.96,(f.y-.72)/.21),ix=vec2(floor(fract(hh*37.)*2.),floor(fract(hh*91.)*16.));vec2 tu=(ix+vec2(clamp(bq.x,.01,.99),clamp(bq.y,.02,.98)))/vec2(2.,16.);vec4 tx=textureGrad(tShop,tu,dFdx(vQ)*vec2(.52,.30),dFdy(vQ)*vec2(.52,.30));vec3 yc=mix(vec3(.80,.70,.48),vec3(.07,.05,.04),step(.27,dot(aw,vec3(.4,.5,.1))));diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.6*tx.g),yc,tx.r*band);em+=yc*tx.r*band*uNight*sh*.9;}
       if(sh<.5&&g>.2){diffuseColor.rgb=vec3(.23,.24,.25)*(.7+.3*smoothstep(.3,.5,abs(fract(f.y*22.)-.5)));rgh=.6;em*=0.;}
     }else if(ty==3.){float r=abs(fract(vQ.x*2.2)-.5);diffuseColor.rgb*=.72+.5*smoothstep(.1,.4,r);float ru=smoothstep(.52,.75,fbm(vQ*vec2(.7,.25)+sd));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.085,.04),ru*.75);rgh=.62;
     }else if(ty==4.){vec2 b=vQ*vec2(3.2,9.);b.x+=.5*mod(floor(b.y),2.);vec2 q=fract(b),bw=fwidth(b);float m=bx(q,vec2(.04,.08),vec2(.96,.92),bw);m=mix(m,.85,smoothstep(.3,.8,max(bw.x,bw.y)));diffuseColor.rgb*=mix(.55,.85+.35*h21(floor(b)+sd),m);
@@ -71,9 +77,12 @@ cityMat.onBeforeCompile = s => {
     }else if(ty==6.){float fl=step(.06,vn(vec2(uTime*7.,sd*31.)))*(.9+.1*sin(uTime*60.));em=diffuseColor.rgb*vE.z*(.10+uNight)*fl;
     }else if(ty==7.){vec2 g2=vQ*vec2(5.,4.);vec2 q=fract(g2),qw=fwidth(g2);float a=bx(f,vec2(.10,.28),vec2(.90,.86),w);float p=a*bx(q,vec2(.06),vec2(.94),qw);
       float h=h21(floor(g2)+sd*5.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06,.08,.08)*(.6+h),p);rgh=mix(rgh,.2,p);em=vec3(1.,.66,.3)*p*uNight*step(h21(c+sd),vE.z)*(.4+.5*h);
-    }
+    }else if(ty==8.){vec2 q=abs(Ng.y)>.5?vW.xz:vec2(dot(vW,Tg),vW.y);vec2 g8=q/1.1,a8=fract(g8),i8=floor(g8);float ck=mod(i8.x+i8.y,2.);float ve=abs(fbm(q*1.7+h21(i8)*9.)-.5);diffuseColor.rgb*=mix(1.,.36,ck);diffuseColor.rgb*=1.-.4*(1.-smoothstep(0.,.05,ve));diffuseColor.rgb*=mix(.6,1.,bx(a8,vec2(.008),vec2(.992),fwidth(g8)));hB=0.;rgh=.22;
+    }else if(ty==9.){vec2 q=abs(Ng.y)>.5?vW.xz:vec2(dot(vW,Tg),vW.y);float i9=floor(q.y/.16),o9=h21(vec2(i9,3.));vec2 b9=vec2(q.x/1.9+o9,q.y/.16),a9=fract(b9);float t9=h21(floor(b9));diffuseColor.rgb*=(.72+.5*t9)*(.82+.36*vn(vec2(q.x*3.+t9*50.,q.y*70.)));diffuseColor.rgb*=mix(.45,1.,bx(a9,vec2(.004,.04),vec2(.996,.96),fwidth(b9)));hB*=.3;
+    }else if(ty==10.){vec2 q=vec2(dot(vW,Tg),vW.y);float dd=step(vW.y,1.25);vec2 g10=q*vec2(1.6,1.1);g10.x+=.5*mod(floor(g10.y),2.);vec2 a10=fract(g10)-.5;float m10=smoothstep(.02,0.,abs(length(a10*vec2(1.,.8))-.3))+smoothstep(.02,0.,abs(abs(a10.x)+abs(a10.y)*.6-.16));diffuseColor.rgb=mix(diffuseColor.rgb*(1.+.55*m10),vec3(.16,.075,.04)*(.7+.5*vn(vec2(q.x*30.,q.y*3.)))*mix(.55,1.,step(.05,fract(q.x*.9))),dd);if(abs(vW.y-1.27)<.05)diffuseColor.rgb=vec3(.42,.27,.09);hB*=.3;
+    }else if(ty==11.){em=diffuseColor.rgb*vE.z*.8;}
     if(ty==1.||ty==2.)hB*=1.-step(rgh,.3);
-    if(vW.y<1.2&&ty!=5.)diffuseColor.rgb*=.78+.18*vW.y;`)
+    if(vW.y<1.2&&ty<5.)diffuseColor.rgb*=.78+.18*vW.y;`)
     .replace('#include <roughnessmap_fragment>', `float roughnessFactor=mix(rgh,rgh*.6,uWet*.6);`)
     .replace('#include <normal_fragment_maps>', `if(cd<45.&&hB!=0.){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*(dFdx(hB)*r1+dFdy(hB)*r2)*.010*(1.-smoothstep(15.,45.,cd)));}`)
     .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=em;`);
@@ -100,6 +109,7 @@ groundMat.onBeforeCompile = s => {
         m=max(m,ln(q-5.5,.2)*step(.0,a*sign(b)*(iv?-1.:1.))); 
         m=max(m,ln(q-2.7,1.5)*smoothstep(.0,.06,fract(a/1.1)-.45)*smoothstep(0.,.06,.97-fract(a/1.1)));
         float tr=ln(abs(abs(a)-ha*.5)-.8,.35);as*=1.-tr*.16;as*=1.-.4*smoothstep(ha-1.4,ha-.1,abs(a));}
+      {float rz=abs(abs(P.y-zs[4])-.72);if(abs(P.x)<484.){as*=1.-.3*ln(P.y-zs[4],1.35);float ra=1.-smoothstep(.035,.035+fwidth(P.y),rz);m*=1.-.0;as=mix(as,vec3(.30,.29,.27),ra*.85);as*=1.-.7*(1.-smoothstep(.02,.03+fwidth(P.y),abs(rz-.075)));}}
       m*=.35+.6*smoothstep(.25,.6,n2);diffuseColor.rgb=mix(as,mc,m*.85);rgh=.88;
       pud=smoothstep(.50,.66,n1*.75+n2*.12+.18*smoothstep(4.,8.,min(abs(dx),abs(dz))));
       float mh=length(vec2(dx-1.8,mod(P.y,47.)-20.));if(iv&&!ih&&mh<.45){diffuseColor.rgb=vec3(.035)*(1.+.6*step(.5,fract(mh*9.)));rgh=.5;}
@@ -119,21 +129,24 @@ groundMat.onBeforeCompile = s => {
 };
 
 const seaMat = new THREE.ShaderMaterial({
-  uniforms: { uTime: U.uTime, uNight: U.uNight, tRef: U.tRef, uRefM: U.uRefM, uRefOn: U.uRefOn, sunD: U.uSun, sunC: U.uSunC, sky: U.uSky },
+  uniforms: { uTime: U.uTime, uNight: U.uNight, tRef: U.tRef, uRefM: U.uRefM, uRefOn: U.uRefOn, sunD: U.uSun, sunC: U.uSunC, sky: U.uSky, sea: U.uSea },
   vertexShader: `varying vec3 w;varying vec4 r;uniform mat4 uRefM;void main(){w=(modelMatrix*vec4(position,1.)).xyz;r=uRefM*vec4(w,1.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-  fragmentShader: `varying vec3 w;varying vec4 r;uniform float uTime,uNight,uRefOn;uniform sampler2D tRef;uniform vec3 sunD,sunC,sky;${NOISE}
-  float H(vec2 p){return vn(p*.16+uTime*.25)*1.2+vn(p*.45-uTime*.4)*.5+vn(p*1.3+uTime*.7)*.16;}
+  fragmentShader: `varying vec3 w;varying vec4 r;uniform float uTime,uNight,uRefOn;uniform sampler2D tRef;uniform vec3 sunD,sunC,sky;uniform vec2 sea;${NOISE}
+  float H(vec2 p){p+=sea;return vn(p*.16+uTime*.25)*1.2+vn(p*.45-uTime*.4)*.5+vn(p*1.3+uTime*.7)*.16;}
   void main(){vec2 p=w.xz;float e=.35;float h=H(p);vec3 n=normalize(vec3(h-H(p+vec2(e,0.)),e*2.2,h-H(p+vec2(0.,e))));vec3 v=normalize(cameraPosition-w);float d=distance(cameraPosition,w);n=normalize(mix(n,vec3(0,1,0),smoothstep(30.,500.,d)*.8));
   float f=.03+.97*pow(1.-max(dot(n,v),0.),5.);vec3 deep=mix(vec3(.012,.07,.085),vec3(.002,.007,.012),uNight);vec3 rf=sky*(uNight>.5?.8:.9);
   if(uRefOn>.5){vec3 q=texture2D(tRef,clamp(r.xy/r.w+n.xz*vec2(.06,.12),.002,.998)).rgb;rf=min(q,vec3(8.));}
   vec3 c=mix(deep,rf,f);c+=sunC*pow(max(dot(reflect(-v,n),sunD),0.),mix(220.,90.,uNight))*mix(5.,.8,uNight);
-  c+=vec3(.5,.55,.55)*smoothstep(.72,.95,vn(p*.7+uTime*.3)*h*.75)*.12*(1.-uNight*.8);
+  c+=vec3(.5,.55,.55)*smoothstep(.72,.95,vn((p+sea)*.7+uTime*.3)*h*.75)*.12*(1.-uNight*.8);
   gl_FragColor=vec4(mix(sky*.92,c,exp(-pow(d*.0021,2.))),1.);}`,
 });
 
+// Dükkân bantlarındaki elle boyanmış yazılar (kırmızı: harf, yeşil: gölge ve çerçeve)
+const SHOP = ['BAKKAL NURİ', 'MANAV', 'KASAP HALİL', 'TERZİ AGOP', 'ECZANE', 'KIRTASİYE', 'BERBER SAİM', 'SAATÇİ', 'TUHAFİYE', 'KURU KAHVECİ', 'LOKANTA', 'MUHALLEBİCİ', 'PLAK EVİ', 'FOTO İPEK', 'KUNDURACI', 'NALBUR', 'ÇİÇEKÇİ', 'SAHAF', 'TERLİKÇİ', 'KURU TEMİZLEME', 'ELEKTRİKÇİ', 'RADYO TAMİRİ', 'ŞEKERCİ', 'FIRIN', 'TURŞUCU', 'BALIKÇI', 'ZÜCCACİYE', 'HALICI', 'OYUNCAKÇI', 'PİYANGO', 'YORGANCI', 'ANAHTARCI'];
+function shopAtlas() { const c = document.createElement('canvas'); c.width = 1024; c.height = 2048; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 2048); x.textAlign = 'center'; x.textBaseline = 'middle'; SHOP.forEach((t, i) => { const X = (i % 2) * 512, Y = (15 - (i >> 1)) * 128, ff = ['Shrikhand', 'Anton', 'Barlow Condensed'][i % 3]; let fs = 74; const set = () => x.font = `${i % 3 === 2 ? 700 : 400} ${fs}px "${ff}",Impact,sans-serif`; set(); while (x.measureText(t).width > 440) { fs--; set(); } x.strokeStyle = '#0f0'; x.lineWidth = 4; x.strokeRect(X + 12, Y + 12, 488, 104); x.fillStyle = '#0f0'; x.fillText(t, X + 260, Y + 71); x.globalCompositeOperation = 'lighter'; x.fillStyle = '#f00'; x.fillText(t, X + 256, Y + 66); x.globalCompositeOperation = 'source-over'; }); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
 // ---------- Tabela atlası ----------
 const SIGNS = ['YAKAMOZ', 'OTEL', 'SİNEMA', 'LOKANTA', 'ECZANE', 'KIRAATHANE', 'BERBER', 'PLAKÇI', 'MEYHANE', 'TERZİ', 'BİLARDO', 'PASTANE', 'FOTO İPEK', 'KUYUMCU', 'OTO TAMİR', 'BÜFE',
-  'MAVİ AY BAR', 'TİYATRO', 'SAATÇİ', 'MANİFATURA', 'HAMAM', 'GECE KULÜBÜ', 'BALIKÇI', 'KARALİMAN POSTASI', 'NAKLİYAT', 'DEPO 7', 'LİMAN İŞLETMESİ', 'HAGOP USTA', 'KARAKOL', 'HASTANE', 'DEMİR DÖKÜM', 'GAZETE'];
+  'MAVİ AY BAR', 'TİYATRO', 'SAATÇİ', 'MANİFATURA', 'HAMAM', 'GECE KULÜBÜ', 'BALIKÇI', 'KARALİMAN POSTASI', 'NAKLİYAT', 'DEPO 7', 'LİMAN İŞLETMESİ', 'HAGOP USTA', 'KARAKOL', 'HASTANE', 'DEMİR DÖKÜM', 'İKTİSAT BANKASI'];
 const SC = ['#ff3d6e', '#38e0ff', '#ffb52e', '#ff6a3d', '#42ff9a', '#ffd98a', '#ff4a4a', '#c56bff'];
 function signAtlas() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 2048; const x = c.getContext('2d'); x.fillStyle = '#050507'; x.fillRect(0, 0, 1024, 2048);
@@ -146,13 +159,13 @@ function signAtlas() {
   });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
-let signMat;
+let signMat; sign.mat = () => signMat;
 function makeSignMat() {
   signMat = new THREE.MeshBasicMaterial({ map: signAtlas() });
   signMat.onBeforeCompile = s => { Object.assign(s.uniforms, { uNight: U.uNight, uTime: U.uTime }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 ext;flat varying vec4 vE;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=ext;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nflat varying vec4 vE;uniform float uNight,uTime;${NOISE}`).replace('#include <map_fragment>', `#include <map_fragment>\nfloat fl=vE.x>.5?step(.12,vn(vec2(uTime*6.,vE.y*37.))):1.;diffuseColor.rgb*=mix(.55,3.4*vE.z,uNight)*fl;`); };
 }
 // a noktasından u (genişlik) ve yukarı yönde çift yüzlü tabela
-function sign(b, idx, x, y, z, w, h, face, vert, flick, k = 1) {
+export function sign(b, idx, x, y, z, w, h, face, vert, flick, k = 1) {
   const u0 = (idx % 2) * .5 + .008, v1 = 1 - (idx >> 1) / 16 - .004, u1 = u0 + .484, v0 = v1 - .0545, W = lin(0xffffff), e = [flick ? 1 : 0, (x * 7 + z) % 13, k, 0];
   const uv = vert ? [[u1, v1], [u1, v0], [u0, v0], [u0, v1]].map((_, i) => [[u1, v1], [u1, v0], [u0, v0], [u0, v1]][i]) : [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
   const d = { s: [1, 0], n: [-1, 0], e: [0, -1], w: [0, 1] }[face], hx = d[0] * w / 2, hz = d[1] * w / 2;
@@ -197,7 +210,8 @@ function villa(b, r, cx, cz, face) {
   const col = lin(r.pick([0xe2d9c4, 0xd9c6a0, 0xc9d0c4, 0xe0c9b0])), w = r.range(11, 15), d = r.range(9, 11), s = face === 's' ? 1 : -1, sd = r() * 40;
   b.box(cx, .15, cz, w, 6.6, d, col, [1, sd, .5, 0], { cw: 3.6, ch: 3.3 }); b.box(cx, 6.7, cz, w + 1.4, .3, d + 1.4, lin(0xefe8d8)); const h = 2.6, x0 = cx - w / 2 - .7, x1 = cx + w / 2 + .7, z0 = cz - d / 2 - .7, z1 = cz + d / 2 + .7, a = 3.4, y = 7;
   b.quad([x0, y, z1], [x1, y, z1], [x1 - a, y + h, cz], [x0 + a, y + h, cz], tile, [0, 0, 0, 0]); b.quad([x1, y, z0], [x0, y, z0], [x0 + a, y + h, cz], [x1 - a, y + h, cz], tile, [0, 0, 0, 0]); b.tri([x1, y, z1], [x1, y, z0], [x1 - a, y + h, cz], tile); b.tri([x0, y, z0], [x0, y, z1], [x0 + a, y + h, cz], tile);
-  b.box(cx, .15, cz + s * (d / 2 + 1.5), 5, .3, 3, conc); b.box(cx, 3.5, cz + s * (d / 2 + 1.5), 5.4, .3, 3.2, col, [0, 0, 0, 0], { bot: 1 }); for (const q of [-2.3, 2.3]) b.cyl(cx + q, .4, cz + s * (d / 2 + 2.7), .18, .15, 3.1, 8, lin(0xefe8d8)); b.box(cx, .4, cz + s * (d / 2 + .04), 1.4, 2.5, .1, wood); b.box(cx, 3.2, cz + s * (d / 2 + 1.5), .4, .2, .4, lin(0xffc27a), [5, 0, 5, 0]); b.box(cx + w * .3, 7.5, cz - 1, .9, 2.8, .9, lin(0x8a5540), [4, 1, 0, 0]); Solid.add(cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2, 8);
+  b.box(cx, .15, cz + s * (d / 2 + 1.5), 5, .3, 3, conc); b.box(cx, 3.5, cz + s * (d / 2 + 1.5), 5.4, .3, 3.2, col, [0, 0, 0, 0], { bot: 1 }); for (const q of [-2.3, 2.3]) b.cyl(cx + q, .4, cz + s * (d / 2 + 2.7), .18, .15, 3.1, 8, lin(0xefe8d8)); b.box(cx, .4, cz + s * (d / 2 + .04), 1.4, 2.5, .1, wood); b.box(cx, 3.2, cz + s * (d / 2 + 1.5), .4, .2, .4, lin(0xffc27a), [5, 0, 5, 0]); { const zf = cz + s * (d / 2 + .06), sh = lin(r.pick([0x3f6a52, 0x7a3a2a, 0x3a5a70])), n = Math.round(w / 3.6), cw = w / n; for (let i = 0; i < n; i++) for (const y of [0, 3.3]) { const x = cx - w / 2 + cw * (i + .5); if (y || Math.abs(x - cx) > 1.6) for (const q of [-1, 1]) b.box(x + q * cw * .43, .15 + y + .75, zf, cw * .11, 1.95, .09, sh, [3, 0, 0, 0]); if (y) { b.box(x, 3.9, zf + s * .3, cw * .62, .28, .5, lin(0x9a5a3a)); for (let k = 0; k < 7; k++) b.cyl(x - cw * .26 + k * cw * .087, 4.15, zf + s * .3, .13, .07, .22, 5, lin(r.pick([0xc8324a, 0x3f6a2c, 0xe0b03a, 0x4a7a34]))); } } b.box(cx, 3.45, cz, w + .16, .16, d + .16, lin(0xefe8d8)); const bz = cz + s * (d / 2 + 3.6); for (const q of [-1, 1]) for (let i = 0; i < 9; i++) { const x = cx + q * (2.4 + i * .52), g = lin(r.pick([0x3f6a2c, 0x4a7a34, 0x35581f])); b.cyl(x, .15, bz, .34, .2, r.range(.35, .55), 6, g); b.cyl(x + .1, .6, bz + r.range(-.1, .1), .1, .05, .1, 5, lin(r.pick([0xd8324a, 0xf0c03a, 0xe8e0e0, 0xc050a0]))); } }
+  b.box(cx + w * .3, 7.5, cz - 1, .9, 2.8, .9, lin(0x8a5540), [4, 1, 0, 0]); Solid.add(cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2, 8);
 }
 function wall(b, x0, z0, x1, z1, h = 2.4, col = conc, th = .35, ext = [4, 3, 0, 0]) { const X = Math.min(x0, x1) - (x0 === x1 ? th / 2 : 0), W = Math.abs(x1 - x0) || th, Z = Math.min(z0, z1) - (z0 === z1 ? th / 2 : 0), D = Math.abs(z1 - z0) || th; b.box(X + W / 2, 0, Z + D / 2, W, h, D, col, ext); b.box(X + W / 2, h, Z + D / 2, W + .12, .12, D + .12, conc); Solid.add(X, Z, X + W, Z + D, h + .12); }
 
@@ -218,6 +232,7 @@ function propGeos() {
   mk('varil', b => { b.cyl(0, 0, 0, .3, .3, .9, 12, lin(0xffffff), [0, 0, 0, .35]); for (const y of [.28, .58]) b.cyl(0, y, 0, .32, .32, .05, 12, lin(0xbbbbbb)); }, 40);
   mk('konteyner', b => { b.box(0, 0, 0, 2.5, 2.6, 6.2, lin(0xffffff), [3, 3, 0, 0], { cw: 1, ch: 1 }); for (const [x, z] of [[-1.24, -3.08], [1.24, -3.08], [-1.24, 3.08], [1.24, 3.08]]) b.box(x, 0, z, .14, 2.62, .14, steel); });
   mk('bufe', b => { b.box(0, 0, 0, 2.6, 1.1, 2, lin(0x2d5a52)); b.box(0, 1.1, 0, 2.5, 1.2, 1.9, lin(0xffd08a), [5, 0, 1.1, 0]); for (const [x, z] of [[-1.2, -.9], [1.2, -.9], [-1.2, .9], [1.2, .9]]) b.box(x, 1.1, z, .12, 1.2, .12, iron); b.box(0, 2.3, 0, 3.4, .22, 2.8, lin(0x9c3528)); for (let i = 0; i < 6; i++) b.box(-1 + i * .4, 1.1, 1, .32, .42, .04, lin([0xe8dcc0, 0xb03a2e, 0x4d7a8c][i % 3])); });
+  geos(mk);
   mk('isik', b => { b.cyl(0, 0, 0, .1, .08, 3, 6, iron); b.box(0, 2.9, .1, .36, 1.05, .3, dark); }, 40);
   mk('masa', b => { b.cyl(0, 0, 0, .05, .05, .72, 6, iron); b.cyl(0, .72, 0, .42, .42, .04, 12, lin(0xb9b3a4)); for (const a of [0, 2.1, 4.2]) { const x = Math.sin(a) * .75, z = Math.cos(a) * .75; b.box(x, .43, z, .38, .04, .38, wood); for (const [p, q] of [[-.16, -.16], [.16, -.16], [-.16, .16], [.16, .16]]) b.box(x + p, 0, z + q, .035, .44, .035, iron); } }, 0);
   return g;
@@ -270,7 +285,7 @@ export function updateKnocks(dt) {
 // ---------- Şehir kurulumu ----------
 let trafMesh;
 export function buildCity() {
-  makeSignMat(); const gb = new GeoB(), T = (x0, x1, z0, z1, y, col, t) => gb.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, [t, 0, 0, 0]);
+  makeSignMat(); shopTex.value = shopAtlas(); const gb = new GeoB(), T = (x0, x1, z0, z1, y, col, t) => gb.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, [t, 0, 0, 0]);
   const slab = (x0, x1, z0, z1, col, t) => { T(x0, x1, z0, z1, .15, col, t); const c = lin(0x77736a); const e = [1, 0, 0, 0]; gb.quad([x0, 0, z1], [x1, 0, z1], [x1, .15, z1], [x0, .15, z1], c, e); gb.quad([x1, 0, z0], [x0, 0, z0], [x0, .15, z0], [x1, .15, z0], c, e); gb.quad([x1, 0, z1], [x1, 0, z0], [x1, .15, z0], [x1, .15, z1], c, e); gb.quad([x0, 0, z0], [x0, 0, z1], [x0, .15, z1], [x0, .15, z0], c, e); };
   const W1 = lin(0xffffff), pave = lin(0x827c70), grass = lin(0x3f5426), cobble = lin(0x7c7264), yard = lin(0x6a665e);
   T(-560, 560, -420, 341, 0, W1, 0); T(-470, -50, 341, 450, 0, yard, 3);
@@ -289,6 +304,7 @@ export function buildCity() {
     else if (id === '4,1') { slab(x0, x1, z0, z1, pave, 1); rowOf(b, sg, r, d, X0, X1, Z0, Z0 + 22, 'n'); garage(B, b, sg, r, T, yard); }
     else if (d === 'camlitepe') { slab(x0, x1, z0, z1, pave, 1); T(X0, X1, Z0, Z1, .17, grass, 2); for (const [fx, f] of [[-.25, 's'], [.25, 's'], [-.25, 'n'], [.25, 'n']]) { const vx = cx + fx * (X1 - X0), vz = f === 's' ? Z1 - 13 : Z0 + 13; villa(b, r, vx, vz, f); T(vx - 1.2, vx + 1.2, f === 's' ? vz + 5 : Z0, f === 's' ? Z1 : vz - 5, .19, pave, 1); } for (const z of [Z0, Z1]) for (const [a, c] of [[X0, cx - 20], [cx - 14, cx + 14], [cx + 20, X1]]) if (c > a) wall(b, a, z, c, z, 1.1, lin(0xc9bfa8), .3, [0, 0, 0, 0]); for (let k = 0; k < 9; k++) { const x = r.range(X0 + 1.5, X1 - 1.5), z = cz + r.range(-4, 4); tree(r.pick(['cam', 'servi', 'cam']), x, z, r); } }
     else if (d === 'rihtim' || d === 'dumanli') { slab(x0, x1, z0, z1, d === 'rihtim' ? cobble : pave, d === 'rihtim' ? 4 : 1); const m = cz; for (const [a, c, f] of [[Z0, m - 4, 'n'], [m + 4, Z1, 's']]) { let x = X0; while (x < X1 - 12) { let w = Math.min(r.range(17, 32), X1 - x); if (X1 - x - w < 12) w = X1 - x; if (r() < .25) apartment(b, sg, r, x, x + Math.min(w, 18), a, c, r.int(2, 4), f, .28, 0); else warehouse(b, sg, r, x, x + w - 1.5, a, c, r.range(7, 11), f); x += w; } } if (d === 'dumanli' && r() < .5) chimney(b, cx, cz, r); }
+    else if (id === '5,3') { slab(x0, x1, z0, z1, pave, 1); const m = cz, a = cx - 15.5, e = cx + 15.5, st = lin(0xb9ad92), zf = Z1 - 4; rowOf(b, sg, r, d, X0, X1, Z0, m - 3, 'n'); rowOf(b, sg, r, d, X0, a - .6, m + 3, Z1, 's'); rowOf(b, sg, r, d, e + .6, X1, m + 3, Z1, 's'); banka(b, { x0: a, x1: e, z0: m + 3, z1: zf, H: 12, dc: cx, col: st, ext: [0, 3, 0, 0] }); for (const q of [-1, 1]) for (const y of [1.6, 7.4]) for (const w of [5.2, 9.2, 13.2]) if (w > 5.3 || y > 2) b.box(cx + q * w, y, zf + .05, 1.7, 3.2, .12, lin(0xffffff), [7, w, .8, 0], { cw: 1.7, ch: 3.2 }); b.box(cx, 7.4, zf + .05, 3, 3.2, .12, lin(0xffffff), [7, 1, 1, 0], { cw: 3, ch: 3.2 }); for (const w of [-13.8, -8.2, -3, 3, 8.2, 13.8]) { b.box(cx + w, .15, zf + 2.4, 1.5, .6, 1.5, st); b.cyl(cx + w, .75, zf + 2.4, .56, .47, 9.6, 18, lin(0xcfc4a8)); b.box(cx + w, 10.35, zf + 2.4, 1.5, .45, 1.5, st); Solid.add(cx + w - .6, zf + 1.8, cx + w + .6, zf + 3, 10); } b.box(cx, 10.8, zf + 1.6, 31, 1.5, 3.4, st, [0, 0, 0, 0], { bot: 1 }); gable(b, a, e, zf - .1, zf + 3.3, 12.3, 3.4, st, 'z', .4, st); b.box(cx, 12.3, (m + 3 + zf) / 2, 31.6, .5, zf - m - 2.4, st); for (const q of [-7, 7]) b.box(cx + q, 3.6, zf + .3, .4, .6, .3, lin(0xffd9a0), [5, 0, 6, 0]); sign(sg, 31, cx, 10.85, zf + 3.36, 15, 1.35, 's', 0, 0, .9); places.banka = { x: cx, z: Z1 + 2.4 }; }
     else { slab(x0, x1, z0, z1, d === 'eskicarsi' ? cobble : pave, d === 'eskicarsi' ? 4 : 1); const m = cz; rowOf(b, sg, r, d, X0, X1, Z0, m - 3, 'n'); rowOf(b, sg, r, d, X0, X1, m + 3, Z1, 's'); for (let k = 0; k < 4; k++) put('varil', r.range(X0, X1), m + r.range(-1.6, 1.6), 0, 1, r.pick([0x4a5560, 0x6e3b22])); }
     add(b, sg);
   }
@@ -297,9 +313,9 @@ export function buildCity() {
     for (let x = -505; x < 500;) { const w = r.range(18, 27); x < -210 ? warehouse(b, sg, r, x, x + w - .5, -382, -362, r.range(7, 11), 's') : apartment(b, sg, r, x, x + w, -382, -362, r.int(3, 6), 's', .3, 0); x += w; }
     add(b, sg); for (const s of [-1, 1]) { const b2 = new GeoB(), s2 = new GeoB(); for (let z = -356; z < 330;) { const w = Math.min(r.range(18, 27), 341 - z); const a = s * 490, c = s * 508; s < 0 && z < 160 ? warehouse(b2, s2, r, Math.min(a, c), Math.max(a, c), z, z + w, 9, 's') : apartment(b2, s2, r, Math.min(a, c), Math.max(a, c), z, z + w, r.int(3, 6), 's', .3, 0); z += w; } add(b2, s2); } }
   coast(slab, T, add, pave, gb);
-  streetProps();
+  streetProps(); dress(put);
   const g = new THREE.Mesh(gb.build(), groundMat); g.receiveShadow = true; scene.add(g); noReflect(g); g.frustumCulled = false;
-  backdrop(); buildProps(); lightDecals(); trafficLights();
+  backdrop(); buildProps(); lightDecals(); trafficLights(); buildLife();
   places.gazete = { x: (XS[5] + XS[6]) / 2, z: ZS[5] - 10 }; places.karakol = { x: XS[6] + 20, z: ZS[5] + 9.5 }; places.hastane = { x: XS[8] + 20, z: ZS[5] + 9.5 };
 }
 const tree = (k, x, z, r, s = 1) => { put(k, x, z, r() * 6, s * r.range(.8, 1.25), 0xffffff, .1); Solid.add(x - .25, z - .25, x + .25, z + .25, 4, { thin: true }); };
@@ -318,8 +334,8 @@ function compound(k, B, b, sg, r) {
 }
 function gazino(B, b, sg, r) {
   const X0 = B.x0 + 4, X1 = B.x1 - 4, Z0 = B.z0 + 4, Z1 = B.z1 - 4, cx = B.cx, m = Z0 + 30, col = lin(0x7a2338), gold = lin(0xe0b45a), S = site('gazino', cx, m + 18, X0, X1, m, Z1, { x: cx, z: Z1 + 2 }); places.gazino = { x: cx, z: Z1 + 2 };
-  b.box(cx, .15, (Z0 + m) / 2, X1 - X0, 11, m - Z0, col, [0, 0, 0, .1], { top: roofC }); b.box(cx, 11, m - 6, 26, 6, 12, col, [0, 0, 0, .1], { top: roofC }); b.box(cx, 17, m - 6, 18, 3, 10, col.map(v => v * .8)); Solid.add(X0, Z0, X1, m, 16);
-  for (let k = 0; k < 13; k++) { const x = X0 + 2 + k * (X1 - X0 - 4) / 12; b.box(x, .15, m + .25, .6, 10.6, .5, gold, [0, 0, 0, .4]); if (k < 12) b.box(x + 2.6, 2, m + .1, 2.6, 7, .1, lin(0xffb05a), [5, 0, .55, 0]); }
+  salon(b, { x0: X0, x1: X1, z0: Z0, z1: m, H: 11, dc: cx, col, ext: [0, 0, 0, .1] }); places.salon = { x: cx, z: m - 3 }; b.box(cx, 11, m - 6, 26, 6, 12, col, [0, 0, 0, .1], { top: roofC }); b.box(cx, 17, m - 6, 18, 3, 10, col.map(v => v * .8)); 
+  for (let k = 0; k < 13; k++) { const x = X0 + 2 + k * (X1 - X0 - 4) / 12; const dk = k === 6, dp = k === 5 || k === 6; b.box(x, dk ? 5.4 : .15, m + .25, .6, dk ? 5.35 : 10.6, .5, gold, [0, 0, 0, .4]); if (k < 12) b.box(x + 2.35, dp ? 5.6 : 2, m + .1, 2.6, dp ? 3.4 : 7, .1, lin(0xffb05a), [5, 0, .55, 0]); }
   b.box(cx, 4.4, m + 3, 22, 1, 6, lin(0x2a0d14), [0, 0, 0, .3], { bot: 1 }); b.box(cx, 4.3, m + 3, 21, .1, 5.4, lin(0xffcf80), [5, 0, 2.2, 0], { bot: 1 }); for (const x of [-10, 10]) b.cyl(cx + x, .15, m + 5.4, .25, .25, 4.3, 10, gold, [0, 0, 0, .5]);
   for (const y of [4.45, 5.35]) b.box(cx, y, m + 6.03, 22.2, .1, .1, lin(0xff3d6e), [6, 1, 6, 0]); sign(sg, 0, cx, 11.8, m + .3, 24, 5, 's', 0, 0, 1.3); sign(sg, 21, cx, 4.5, m + 6.1, 12, .85, 's', 0, 1, 1);
   for (const s of [-1, 1]) for (let k = 0; k < 3; k++) b.box(cx + s * (14 + k * .9), 5.8, m + .4, .14, 5 + k * 3.2, .14, lin([0x38e0ff, 0xff3d6e, 0xffb52e][k]), [6, k + s, 7, 0]);
@@ -343,7 +359,7 @@ function square(B, b, r) {
   for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283, x = cx + Math.sin(a) * 20, z = cz + Math.cos(a) * 20; tree('cinar', x, z, r, 1.1); if (k % 2) put('bank', cx + Math.sin(a) * 15, cz + Math.cos(a) * 15, a + 3.14, 1, 0xffffff, .15); } for (let k = 0; k < 8; k++) put('masa', B.x0 + 9 + (k % 4) * 3, B.z1 - 9 - (k >> 2) * 3, k, 1, 0xffffff, .15); put('bufe', B.x1 - 10, B.z1 - 8, 0, 1, 0xffffff, .15); Solid.add(B.x1 - 11.3, B.z1 - 9, B.x1 - 8.7, B.z1 - 7, 2.4); places.meydan = { x: cx, z: cz + 9 };
 }
 function garage(B, b, sg, r, T, yard) {
-  const X0 = B.x0 + 4, X1 = B.x1 - 4, Z1 = B.z1 - 4, z0 = B.z0 + 30, S = site('garaj', B.cx + 8, z0 + 24, X0, X1, z0, Z1, { x: B.cx + 8, z: Z1 + 3 }); T(X0, X1, z0, B.z1, .165, yard, 3); warehouse(b, sg, r, X0, X0 + 26, z0, z0 + 16, 7, 's'); sign(sg, 27, X0 + 13, 5.2, z0 + 16.2, 11, 1.7, 's', 0, 0, 1.1); wall(b, X0, z0, X0, Z1); wall(b, X1, z0, X1, Z1); wall(b, X0 + 26, z0, X1, z0); places.garaj = { x: X0 + 13, z: z0 + 21 }; places.garajOnu = { x: B.cx + 8, z: Z1 - 6 }; yardLamp(b, X0 + 27, z0 + 17); yardLamp(b, X1 - 3, Z1 - 3);
+  const X0 = B.x0 + 4, X1 = B.x1 - 4, Z1 = B.z1 - 4, z0 = B.z0 + 30, S = site('garaj', B.cx + 8, z0 + 24, X0, X1, z0, Z1, { x: B.cx + 8, z: Z1 + 3 }); T(X0, X1, z0, B.z1, .165, yard, 3); atolye(b, { x0: X0, x1: X0 + 26, z0, z1: z0 + 16, H: 7, dc: X0 + 13, col: lin(0x7d4632), ext: [4, 3, 0, 0] }); gable(b, X0, X0 + 26, z0, z0 + 16, 7.2, 2.6, lin(0x5d5a55), 'x', .5, lin(0x7d4632)); for (const q of [-5.8, 5.8]) b.box(X0 + 13 + q, 1.4, z0 + 16.05, 4, 2, .1, lin(0xffffff), [7, 3, 1, 0], { cw: 4, ch: 2 }); b.box(X0 + 13, 4.35, z0 + 16.3, 6, .5, .5, lin(0x46525a), [3, 1, 0, 0]); sign(sg, 27, X0 + 13, 5.2, z0 + 16.2, 11, 1.7, 's', 0, 0, 1.1); wall(b, X0, z0, X0, Z1); wall(b, X1, z0, X1, Z1); wall(b, X0 + 26, z0, X1, z0); places.garaj = { x: X0 + 13, z: z0 + 21 }; places.garajOnu = { x: B.cx + 8, z: Z1 - 6 }; yardLamp(b, X0 + 27, z0 + 17); yardLamp(b, X1 - 3, Z1 - 3);
   for (const [x, z] of [[X1 - 6, z0 + 6], [X1 - 14, z0 + 10], [X1 - 8, z0 + 17]]) { put('sandik', x, z); put('sandik', x + 1.25, z); Solid.add(x - .6, z - .6, x + 1.85, z + .6, 1.1); S.covers.push({ x: x + .6, z, hx: 1.2, hz: .6 }); } for (let k = 0; k < 5; k++) put('varil', X0 + 1.2, z0 + 19 + k * .8, 0, 1, 0x8a3a24);
 }
 function coast(slab, T, add, pave, gb) {
@@ -396,9 +412,9 @@ function trafficLights() {
 }
 let tA = 0, near = [];
 export function updateCity(dt, p) {
-  updateKnocks(dt); if ((tA -= dt) < 0) { tA = .25; const a = trafMesh.geometry.attributes; tl.forEach((l, k) => { const f = (phase(l.i, l.j) + (l.ax ? 2 : 0)) % 4, c = f === 0 ? [.1, 1, .4] : f === 1 ? [1, .6, .05] : [1, .08, .04], y = f === 0 ? 3.17 : f === 1 ? 3.5 : 3.82; a.position.setXYZ(k, l.x, y, l.z); a.color.setXYZ(k, ...c); }); a.position.needsUpdate = a.color.needsUpdate = true; near = lamps.filter(l => !l.off && Math.abs(l.x - p.x) < 45 && Math.abs(l.z - p.z) < 45).sort((a, b) => dist2(a, p) - dist2(b, p)); }
-  post.glow = near.slice(0, 14).map(l => { const k = G.night * 2.6 * smooth(46, 26, dist2(l, p)); return { x: l.x, y: l.y, z: l.z, r: 9, c: [k, k * .52, k * .2] }; }); if (G.player?.car && G.night > .3) { const c = G.player.car; for (const s of [-1, 1]) { const q = c.point(s * c.d.w * .7, c.d.L / 2 + .5, .7); post.glow.push({ x: q.x, y: q.y, z: q.z, r: 3, c: [1.2, .95, .6] }); } }
-  lampLights.forEach((l, i) => { const n = near[i]; if (!n) { l.intensity = 0; return; } l.position.set(n.x, n.y - .3, n.z); l.intensity = 95 * G.night * clamp((42 - dist2(n, p)) / 14, 0, 1); });
+  updateKnocks(dt); if ((tA -= dt) < 0) { tA = .25; const a = trafMesh.geometry.attributes; tl.forEach((l, k) => { const f = (phase(l.i, l.j) + (l.ax ? 2 : 0)) % 4, c = f === 0 ? [.1, 1, .4] : f === 1 ? [1, .6, .05] : [1, .08, .04], y = f === 0 ? 3.17 : f === 1 ? 3.5 : 3.82; a.position.setXYZ(k, l.x, y, l.z); a.color.setXYZ(k, ...c); }); a.position.needsUpdate = a.color.needsUpdate = true; near = G.inside || G.deniz ? inLamps.filter(l => l.in === (G.deniz ? 'vapur' : G.inside)).sort((a, b) => dist2(a, p) - dist2(b, p)) : lamps.filter(l => !l.off && Math.abs(l.x - p.x) < 45 && Math.abs(l.z - p.z) < 45).sort((a, b) => dist2(a, p) - dist2(b, p)); }
+  post.glow = G.inside ? [] : near.slice(0, 14).map(l => { const k = G.night * 2.6 * smooth(46, 26, dist2(l, p)); return { x: l.x, y: l.y, z: l.z, r: 9, c: [k, k * .52, k * .2] }; }); if (G.player?.car && G.night > .3) { const c = G.player.car; for (const s of [-1, 1]) { const q = c.point(s * c.d.w * .7, c.d.L / 2 + .5, .7); post.glow.push({ x: q.x, y: q.y, z: q.z, r: 3, c: [1.2, .95, .6] }); } }
+  lampLights.forEach((l, i) => { const n = near[i]; if (!n) { l.intensity = 0; return; } l.position.set(n.x, n.y - .3, n.z); if (n.c) { l.color.setRGB(...n.c); l.intensity = 62 * n.k; return; } l.color.setHex(0xffb469); l.intensity = 95 * G.night * clamp((42 - dist2(n, p)) / 14, 0, 1); });
 }
 // ---------- Yol bulma ----------
 export function nearestNode(p) { let b = null, bd = 1e9; for (let i = 0; i < 12; i++) for (let j = 0; j < 9; j++) { const d = Math.abs(XS[i] - p.x) + Math.abs(ZS[j] - p.z); if (d < bd) { bd = d; b = [i, j]; } } return b; }

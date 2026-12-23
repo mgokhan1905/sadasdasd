@@ -5,18 +5,24 @@ export let renderer, scene, camera;
 export const U = { // malzemelerin paylaştığı uniform'lar
   uNight: { value: 1 }, uWet: { value: 0 }, uTime: { value: 0 }, uRain: { value: 0 },
   tRef: { value: null }, uRefM: { value: new THREE.Matrix4() }, uRefOn: { value: 0 },
-  uSun: { value: V(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uSky: { value: new THREE.Color() },
+  uSun: { value: V(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uSky: { value: new THREE.Color() }, uSkyT: { value: new THREE.Color() }, uSea: { value: new THREE.Vector2() },
 };
 const Q = {
   dusuk: { dpr: .7, shadow: 0, ref: 0, msaa: 0, lamps: 2, far: 420 },
-  orta: { dpr: 1, shadow: 2048, ref: .33, msaa: 2, lamps: 4, far: 700, ao: 8, vol: 1 },
-  yuksek: { dpr: 1.5, shadow: 4096, ref: .5, msaa: 4, lamps: 6, far: 1100, ao: 14, vol: 1, ray: 14, lens: 1 },
+  orta: { dpr: 1, shadow: 2048, far2: 1536, ref: .33, msaa: 2, lamps: 4, far: 700, ao: 8, vol: 1 },
+  yuksek: { dpr: 1.5, shadow: 4096, far2: 3072, ref: .5, msaa: 4, lamps: 6, far: 1100, ao: 14, vol: 1, ray: 14, lens: 1 },
 };
-export let sun, hemi, lampLights = [], spot, flash;
+export let sun, sun2, hemi, lampLights = [], spot, flash;
 let sky, rtMain, rtRef, bl = [], fsq, fsCam, fsScene, mDown, mUp, mComp, refCam, rain, pmrem, envScene, envSky, envRT, envT = 0;
-export const post = { hurt: 0, fade: 1, bw: 0, bars: 0, focus: 0, dof: 0, blur: 0, glow: [] }; let rtA, rtB, rtH, rtH2, mHalf, mBlur, mMix, mLens; const pvp = new THREE.Matrix4(), cvp = new THREE.Matrix4(); export const isLow = () => !q.ao;
+export const post = { flt: 0, hurt: 0, fade: 1, bw: 0, bars: 0, focus: 0, dof: 0, blur: 0, glow: [] }; let rtA, rtB, rtH, rtH2, mHalf, mBlur, mMix, mLens; const pvp = new THREE.Matrix4(), cvp = new THREE.Matrix4(); export const isLow = () => !q.ao;
 let dynScale = 1, ftAvg = 16, q = Q.orta;
 
+// İki kademeli gölge: yakın harita kenarında uzak haritaya yumuşak geçiş
+{ const C = THREE.ShaderChunk, a = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]'; if (!C.lights_fragment_begin.includes(a)) console.warn('gölge kademesi uygulanamadı'); C.lights_fragment_begin = C.lights_fragment_begin.replace(a, `#if NUM_DIR_LIGHT_SHADOWS > 1
+		{ vec3 cq = vDirectionalShadowCoord[ 0 ].xyz; float ce = smoothstep( .86, .97, max( abs( cq.x - .5 ), abs( cq.y - .5 ) ) * 2. ); directLight.color *= UNROLLED_LOOP_INDEX == 0 ? 1. - ce : ce; }
+		#endif
+		` + a); }
+let s2T = 0, s2x = 1e9, s2z = 0, inn = 0;
 export function initRender(canvas) {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // sRGB dönüşümü birleştirme geçişinde
@@ -27,6 +33,7 @@ export function initRender(canvas) {
   refCam = new THREE.PerspectiveCamera();
   sun = new THREE.DirectionalLight(0xffffff, 3); scene.add(sun, sun.target);
   Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, near: 10, far: 400 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .06;
+  sun2 = new THREE.DirectionalLight(0xffffff, 3); scene.add(sun2, sun2.target); Object.assign(sun2.shadow.camera, { left: -360, right: 360, top: 360, bottom: -360, near: 10, far: 1100 }); sun2.shadow.bias = -.0012; sun2.shadow.normalBias = .5; sun2.shadow.autoUpdate = false;
   hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); scene.add(hemi);
   spot = new THREE.SpotLight(0xffe2b0, 0, 60, .5, .6, 1.2); scene.add(spot, spot.target);
   flash = new THREE.PointLight(0xffb060, 0, 18, 1.6); scene.add(flash);
@@ -38,6 +45,7 @@ export function initRender(canvas) {
 export function setQuality(n) {
   q = Q[n] || Q.orta; G.settings.quality = n; G.q = q;
   renderer.shadowMap.enabled = !!q.shadow; sun.castShadow = !!q.shadow;
+  sun2.visible = sun2.castShadow = !!q.far2; if (q.far2) { sun2.shadow.mapSize.set(q.far2, q.far2); sun2.shadow.map?.dispose(); sun2.shadow.map = null; s2x = 1e9; }
   if (q.shadow) { sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   while (lampLights.length) scene.remove(lampLights.pop());
   for (let i = 0; i < q.lamps; i++) { const l = new THREE.PointLight(0xffb469, 0, 26, 1.5); scene.add(l); lampLights.push(l); }
@@ -120,7 +128,7 @@ function makePost() {
       if(dof>.0005){float W=1.,k0=coc(z),n=ign(gl_FragCoord.xy)*6.283;vec3 s=c;for(int i=1;i<40;i++){float r=sqrt(float(i)/40.),a=float(i)*2.39996+n;vec2 o=vec2(cos(a)/asp,sin(a))*r;vec2 u=v+o*dof;float zz=lz(texture2D(tD,u).r),k=coc(zz);float w=smoothstep(r*dof-.0015,r*dof+.0005,zz<z?k:min(k,k0*1.0+.0005));vec3 q=min(texture2D(t,u).rgb,vec3(12.));w*=1.+max(0.,max(q.r,max(q.g,q.b))-1.)*.35;s+=q*w;W+=w;}c=s/W;}
       else if(mb>.01){vec4 p=re*vec4(vec3(v,dr)*2.-1.,1.);vec2 d=(v-(p.xy/p.w*.5+.5))*mb*smoothstep(6.,16.,z);float l=length(d);d*=min(1.,.035/max(l,1e-5));if(l>.0008){vec3 s=c;float n=ign(gl_FragCoord.xy);for(int i=1;i<9;i++){vec2 u=v-d*((float(i)-n)/8.-.5);float zz=lz(texture2D(tD,u).r);float w=smoothstep(5.,14.,zz);s+=mix(c,texture2D(t,u).rgb,w);}c=s/9.;}}
       gl_FragColor=vec4(c,1.);}`);
-  mComp = o({ t: { value: null }, b: { value: null }, uTime: U.uTime, uNight: U.uNight, exp: { value: 1 }, hurt: { value: 0 }, fade: { value: 0 }, bw: { value: 0 }, px: { value: new THREE.Vector2() } }, `varying vec2 v;uniform sampler2D t,b;uniform vec2 px;uniform float uTime,uNight,exp,hurt,fade,bw;
+  mComp = o({ t: { value: null }, b: { value: null }, uTime: U.uTime, uNight: U.uNight, exp: { value: 1 }, hurt: { value: 0 }, fade: { value: 0 }, bw: { value: 0 }, flt: { value: 0 }, px: { value: new THREE.Vector2() } }, `varying vec2 v;uniform sampler2D t,b;uniform vec2 px;uniform float uTime,uNight,exp,hurt,fade,bw,flt;
     float r(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
     void main(){vec2 c=v-.5;float d=dot(c,c);vec2 ca=c*d*.0042;
@@ -132,18 +140,19 @@ function makePost() {
       a+=vec3(-.012,.004,.018)*(1.-smoothstep(.0,.4,l));                            // gölgeler petrol mavisi
       a=mix(a,a*a*(3.-2.*a),.16);a=mix(vec3(l),a,1.10-hurt*.75-bw);
       a*=1.-smoothstep(.12,.62,d)*.62;a=mix(a,a*vec3(1.2,.25,.2),hurt*smoothstep(.03,.4,d));
-      a=pow(max(a,0.),vec3(1./2.2));a+=(r(v*vec2(1.7,1.3)+fract(uTime*7.13))-.5)*.02;
+      if(flt>.5){float g=dot(a,vec3(.3,.59,.11));if(flt<1.5)a=mix(vec3(g),a,.25)*vec3(1.16,1.,.76)+vec3(.025,.012,0.);else if(flt<2.5)a=vec3(pow(g,1.15)*1.12);else if(flt<3.5)a=vec3(pow(a.r,.82)*1.05,a.g*.96,pow(a.b,1.12)*.95+.02);else a=mix(vec3(g),a,1.35)*vec3(.9,1.02,1.12);}a=pow(max(a,0.),vec3(1./2.2));a+=(r(v*vec2(1.7,1.3)+fract(uTime*7.13))-.5)*.02;
       gl_FragColor=vec4(a*(1.-fade),1.);}`);
 }
 const pass = (m, rt) => { fsq.material = m; renderer.setRenderTarget(rt); renderer.render(fsScene, fsCam); };
 
+export const rainBox = Array.from({ length: 4 }, () => new THREE.Vector4(1e6, 1e6, 1e6, 1e6));
 function makeRain() {
   const n = 5000, p = new Float32Array(n * 6), e = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) { const x = Math.random() * 40, y = Math.random() * 20, z = Math.random() * 40; p.set([x, y, z, x, y, z], i * 6); e[i * 2 + 1] = 1; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1));
   rain = new THREE.LineSegments(g, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, cam: { value: V() }, uRain: U.uRain, col: { value: new THREE.Color() } },
-    vertexShader: `attribute float e;uniform float uTime;uniform vec3 cam;varying float a;void main(){vec3 p=position;p.y-=uTime*17.;p.x+=uTime*1.5;p=mod(p-cam,vec3(40.,20.,40.))-vec3(20.,8.,20.)+cam;p.y+=e*.55;p.x-=e*.05;a=e;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+    transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, cam: { value: V() }, uRain: U.uRain, inB: { value: rainBox }, col: { value: new THREE.Color() } },
+    vertexShader: `attribute float e;uniform float uTime;uniform vec3 cam;uniform vec4 inB[4];varying float a;void main(){vec3 p=position;p.y-=uTime*17.;p.x+=uTime*1.5;p=mod(p-cam,vec3(40.,20.,40.))-vec3(20.,8.,20.)+cam;for(int i=0;i<4;i++)if(p.x>inB[i].x&&p.x<inB[i].z&&p.z>inB[i].y&&p.z<inB[i].w&&p.y<9.)p.y=-60.;p.y+=e*.55;p.x-=e*.05;a=e;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
     fragmentShader: `uniform float uRain;uniform vec3 col;varying float a;void main(){gl_FragColor=vec4(col,uRain*(.10+.26*a));}`,
   })); rain.frustumCulled = false; rain.renderOrder = 20; scene.add(rain);
 }
@@ -170,13 +179,15 @@ export function updateSky(dt, focus) {
   const near = Math.min(Math.abs(h - 5.6), Math.abs(h - 20)); sun.color.copy(sc); sun.intensity = si * clamp(near * 3, 0, 1);
   const tex = 140 / (q.shadow || 1024); sun.target.position.set(Math.round(focus.x / tex) * tex, 0, Math.round(focus.z / tex) * tex);
   sun.position.copy(sun.target.position).addScaledVector(U.uSun.value, 200);
-  hemi.color.copy(u.top.value).lerp(u.hor.value, .5).multiplyScalar(1.6); hemi.groundColor.copy(u.hor.value).multiplyScalar(.5); hemi.intensity = lerp(a[5], b[5], t) * lerp(1.45, 1.75, G.night);
+  if (sun2.visible) { sun2.color.copy(sun.color); sun2.intensity = sun.intensity; if ((s2T -= dt) < 0 || Math.hypot(focus.x - s2x, focus.z - s2z) > 60) { s2T = 2.5; s2x = Math.round(focus.x / 8) * 8; s2z = Math.round(focus.z / 8) * 8; sun2.target.position.set(s2x, 0, s2z); sun2.position.copy(sun2.target.position).addScaledVector(U.uSun.value, 520); sun2.target.updateMatrixWorld(); sun2.shadow.needsUpdate = true; } }
+  inn = damp(inn, G.inside ? 1 : 0, 5, dt); U.uSkyT.value.copy(u.top.value);
+  hemi.color.copy(u.top.value).lerp(u.hor.value, .5).multiplyScalar(1.6); hemi.groundColor.copy(u.hor.value).multiplyScalar(.5); hemi.intensity = lerp(a[5], b[5], t) * lerp(2.05, 1.75, G.night) * (1 - .55 * inn);
   // şimşek
   if (G.rain > .6 && (nextBolt -= dt) < 0) { nextBolt = 7 + Math.random() * 16; bolt = 1; onThunder.f?.(); }
   bolt = Math.max(0, bolt - dt * 2.2); const bf = bolt * (.5 + .5 * Math.sin(bolt * 40)); u.bolt.value = bf; hemi.intensity += bf * 2.5;
-  scene.fog.color.copy(u.hor.value).multiplyScalar(.92); scene.fog.density = lerp(.0019, .0052, G.rain) + G.night * .0006; U.uSky.value.copy(u.hor.value);
+  scene.environmentIntensity = .75 * (1 - .6 * inn); scene.fog.color.copy(u.hor.value).multiplyScalar(.92); scene.fog.density = lerp(.0019, .0052, G.rain) + G.night * .0006; U.uSky.value.copy(u.hor.value);
   rain.visible = G.rain > .03; rain.material.uniforms.col.value.copy(u.hor.value).multiplyScalar(1.4).addScalar(.12);
-  if ((envT -= dt) < 0) { envT = 6; const o = envRT; envRT = pmrem.fromScene(envScene, 0, .1, 100); scene.environment = envRT.texture; scene.environmentIntensity = .75; o?.dispose(); }
+  if ((envT -= dt) < 0) { envT = 6; const o = envRT; envRT = pmrem.fromScene(envScene, 0, .1, 100); scene.environment = envRT.texture; o?.dispose(); }
 }
 
 const hide = []; export const noReflect = o => hide.push(o);
@@ -215,5 +226,5 @@ export function draw(ms) {
   let full = rtMain.texture; if (q.ao) full = extra(); let src = full, w = rtMain.width, h = rtMain.height;
   for (let i = 0; i < 5; i++) { mDown.uniforms.t.value = src; mDown.uniforms.px.value.set(1 / w, 1 / h); mDown.uniforms.first.value = i ? 0 : 1; pass(mDown, bl[i]); src = bl[i].texture; w = bl[i].width; h = bl[i].height; }
   renderer.autoClear = false; for (let i = 4; i > 0; i--) { mUp.uniforms.t.value = bl[i].texture; mUp.uniforms.px.value.set(1 / bl[i].width, 1 / bl[i].height); pass(mUp, bl[i - 1]); } renderer.autoClear = true;
-  const w0 = rtMain.width, h0 = rtMain.height, c = mComp.uniforms; c.px.value.set(1 / w0, 1 / h0); c.t.value = full; c.b.value = bl[0].texture; c.exp.value = lerp(1.0, 1.55, G.night); c.hurt.value = post.hurt; c.fade.value = post.fade; c.bw.value = post.bw; pass(mComp, null);
+  const w0 = rtMain.width, h0 = rtMain.height, c = mComp.uniforms; c.px.value.set(1 / w0, 1 / h0); c.t.value = full; c.b.value = bl[0].texture; c.exp.value = lerp(1.0, 1.55, G.night); c.hurt.value = post.hurt; c.fade.value = post.fade; c.bw.value = post.bw; c.flt.value = post.flt; pass(mComp, null);
 }

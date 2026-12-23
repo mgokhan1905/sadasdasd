@@ -4,7 +4,9 @@ import { camera } from './render.js';
 import { XS, ZS, hwX, hwZ, blocks, sites, findPath, phase, districtAt, nearestNode } from './city.js';
 import { LOOKS, thugLook, pedLook } from './humans.js';
 import { Human } from './anim.js';
+import { onDeck, VP } from './mekan.js';
 import { Car, CARS, collideCars } from './cars.js';
+import { updateLife } from './sokak.js';
 
 export const WEAPONS = {
   yumruk: { ad: 'Yumruk', dmg: 24, rate: .42, melee: 1 },
@@ -14,7 +16,7 @@ export const WEAPONS = {
   tufek: { ad: 'Nişancı Tüfeği', dmg: 62, rate: .55, mag: 10, res: 50, spread: .003, range: 180, rec: 1.3, snd: 'rifle', zoom: 26, fiyat: 2400 },
   dinamit: { ad: 'Dinamit', throw: 1, rate: 1, mag: 1, res: 6, fiyat: 150 },
 };
-G.groundY = (x, z) => { if (z > 341) return x < -50 && x > -470 ? 0 : .15; let i = 0, j = 0; while (i < 11 && x > (XS[i] + XS[i + 1]) / 2) i++; while (j < 8 && z > (ZS[j] + ZS[j + 1]) / 2) j++; return Math.abs(x - XS[i]) < hwX(i) || Math.abs(z - ZS[j]) < hwZ(j) ? 0 : .15; };
+G.groundY = (x, z) => { if (z > 700) return onDeck(x, z) ? VP.y : -1.4; if (z > 341) return x < -50 && x > -470 ? 0 : .15; let i = 0, j = 0; while (i < 11 && x > (XS[i] + XS[i + 1]) / 2) i++; while (j < 8 && z > (ZS[j] + ZS[j + 1]) / 2) j++; return Math.abs(x - XS[i]) < hwX(i) || Math.abs(z - ZS[j]) < hwZ(j) ? 0 : .15; };
 
 // ---------- Işın testleri ----------
 const vA = V();
@@ -39,12 +41,12 @@ export function shoot(by, o, d, W, from) { // o: göz noktası, from: namlu
   return res;
 }
 export function damage(p, n, by, head, dir, boom, part = head ? 'kafa' : 'govde', force = 2) {
-  if (p.dead || p.god) return; if (p === G.player) { G.hurtPlayer(n, by, dir, part, boom ? 7 : force); return; } if (p.ally && by === G.player) return;
+  if (p.dead || p.god) return; if (by === G.player && G.perk) n *= G.perk.dmg; if (p === G.player) { G.hurtPlayer(n, by, dir, part, boom ? 7 : force); return; } if (p.ally && by === G.player) return;
   p.hp -= n; const q = p.quiet; p.h.hit(dir?.x || 0, dir?.z || 0, part, clamp(n / 28, .35, 1.3)); if (part === 'kol') p.armT = G.t + 4; if (n > 20 && p.kind !== 'ped') p.cd = Math.max(p.cd, .35); if (by === G.player) G.ui?.mark(head, p.hp <= 0); if (p.kind === 'ped') { p.flee(by && isFinite(by.x) ? by : { x: p.x + R.range(-1, 1), z: p.z + R.range(-1, 1) }, 14); if (by === G.player) crime(p.hp <= 0 ? 34 : 14, p); } else if (p.kind === 'cop') { if (by === G.player) crime(p.hp <= 0 ? 40 : 22, p, 1); } else if (!q) p.alert(true);
   if (p.hp <= 0) { p.dead = true; p.deadT = 0; p.h.root.position.set(p.x, p.y, p.z); const l = Math.hypot(dir?.x || 0, dir?.z || 0) || 1, f = boom ? 5.5 : l > 1.2 ? l * 1.6 : force; p.h.fall(p.vx, p.vz, dir ? { x: dir.x / l * f, y: boom ? 5.5 : l > 1.2 ? Math.min(5, l * .8) : .5, z: dir.z / l * f, part } : null); if (by === G.player && !by.car && p.kind !== 'ped') by.finisher?.(p); G.sfx.at('grunt', p.x, p.z); p.h.setGun(null); p.onDeath?.(p); if (p.kind !== 'ped' && R() < .75) drop(p.x, p.z, by === G.player && by.hp < by.maxHp * .65 && R() < [.6, .42, .25][G.settings.diff] ? 'saglik' : p.weapon === 'yumruk' ? 'para' : R() < .6 ? 'mermi' : 'para', p.weapon); if (by === G.player) G.stats.kill++; }
 }
 G.damage = damage; G.stats = { kill: 0, km: 0, ucret: 0 };
-export function noise(x, z, r, by) { for (const p of G.people) { if (p.dead) continue; const d = Math.hypot(p.x - x, p.z - z); if (d > r) continue; if (p.kind === 'ped') p.flee({ x, z }, 9 + R() * 6); else if (p.kind === 'thug' && !p.ally && d < r * .55) p.alert(); } for (const c of G.cars) if (c.ai && !c.police && Math.hypot(c.x - x, c.z - z) < r * .7) c.ai.panic = 8; }
+export function noise(x, z, r, by) { G.shotT = G.t; G.shotX = x; G.shotZ = z; for (const p of G.people) { if (p.dead) continue; const d = Math.hypot(p.x - x, p.z - z); if (d > r) continue; if (p.kind === 'ped') p.flee({ x, z }, 9 + R() * 6); else if (p.kind === 'thug' && !p.ally && d < r * .55) p.alert(); } for (const c of G.cars) if (c.ai && !c.police && Math.hypot(c.x - x, c.z - z) < r * .7) c.ai.panic = 8; }
 G.noise = noise;
 
 // ---------- Eşyalar ----------
@@ -67,7 +69,7 @@ export class NPC {
     this.vx = this.vz = 0; const s = { aim: 0, crouch: 0, pitch: 0 }; this.cd -= dt; if (this.stun > 0 && !this.scripted) { this.stun -= dt; this.speed = 0; s.guard = this.kind !== 'ped' && !this.armed; } else this[this.st]?.(dt, d, P, s); if (this.scripted) this.scripted(this, dt, s);
     this.x += this.vx * dt; this.z += this.vz * dt; const h = (this.vx || this.vz) && Solid.push(this, .32, this.y); if (h && h.d > .01 && this.speed > .4 && !(this.av > 0)) { const cr = Math.sin(this.a) * h.nz - Math.cos(this.a) * h.nx; this.as = (cr > 0 ? -1 : 1) * 1.25; if (R() < .25) this.as *= -1; this.av = .55; }
     if (this.speed > .3 && !(this.st === 'walk' && d > 50)) for (const q of G.people) if (q !== this && !q.dead) { const e = dist2(this, q); if (e < .6 && e > .01) { this.x += (this.x - q.x) / e * (.6 - e) * .5; this.z += (this.z - q.z) / e * (.6 - e) * .5; } }
-    this.y = damp(this.y, G.groundY(this.x, this.z), 14, dt); if (!this.vx && !this.vz) this.speed = damp(this.speed, 0, 12, dt); this.crouching = s.crouch; s.speed = this.speed; if (this.speed > .3 && (this.vx || this.vz)) s.dir = wrap(Math.atan2(this.vx, this.vz) - this.a); if (d < 7 && !s.aim && this.st !== 'fleeing') { const l = wrap(Math.atan2(P.x - this.x, P.z - this.z) - this.a); if (Math.abs(l) < 1.5 && !P.inCar && (this.th > 1 || this.scripted)) s.look = l; } this.draw(s, dt, d);
+    this.y = damp(this.y, G.groundY(this.x, this.z) + (this.yo || 0), 14, dt); if (!this.vx && !this.vz) this.speed = damp(this.speed, 0, 12, dt); this.crouching = s.crouch; s.speed = this.speed; if (this.speed > .3 && (this.vx || this.vz)) s.dir = wrap(Math.atan2(this.vx, this.vz) - this.a); if (d < 7 && !s.aim && this.st !== 'fleeing') { const l = wrap(Math.atan2(P.x - this.x, P.z - this.z) - this.a); if (Math.abs(l) < 1.5 && !P.inCar && (this.th > 1 || this.scripted)) s.look = l; } this.draw(s, dt, d);
   }
   draw(s, dt, d) { const v = d < (G.q.far > 500 ? 130 : 90); this.h.root.visible = v; if (!v) return; this.h.lod(d); if (this.dead) { if (this.h.rag) { this.h.pose(s, dt); this.x = this.h.root.position.x; this.z = this.h.root.position.z; return; } } this.h.root.position.set(this.x, this.y, this.z); this.h.root.rotation.y = this.a; if (d < 45 || (this.fr = !this.fr)) this.h.pose(s, d < 45 ? dt : dt * 2); }
   // --- yaya ---
@@ -112,7 +114,7 @@ NPC.prototype.fleeing = function (dt, d, P, s) { this.ft -= dt; if (this.ft < 0)
 function assign(p, b) { b ||= blocks.reduce((m, q) => { const d = Math.hypot(q.cx - p.x, q.cz - p.z); return d < m[0] ? [d, q] : m; }, [1e9, null])[1]; p.blk = b; p.pd = R() < .5 ? 1 : -1; const x0 = b.x0 + 2.3, x1 = b.x1 - 2.3, z0 = b.z0 + 2.3, z1 = b.z1 - 2.3, w = x1 - x0, h = z1 - z0; const c = [[Math.abs(p.z - z0), clamp(p.x - x0, 0, w)], [Math.abs(p.x - x1), w + clamp(p.z - z0, 0, h)], [Math.abs(p.z - z1), w + h + clamp(x1 - p.x, 0, w)], [Math.abs(p.x - x0), 2 * w + h + clamp(z1 - p.z, 0, h)]]; c.sort((a, q) => a[0] - q[0]); p.ps = c[0][1]; }
 const visible = (x, z) => { const d = V(x - camera.position.x, 0, z - camera.position.z), l = d.length(); camera.getWorldDirection(vA); return l < 160 && (d.x * vA.x + d.z * vA.z) / l > .55; };
 let pedT = 0;
-function peds(dt) { if ((pedT -= dt) > 0) return; pedT = .35; const P = G.player, all = G.people.filter(p => p.kind === 'ped' && !p.scripted && !p.dead); for (const p of all) if (dist2(p, P) > 115) p.remove(); const want = Math.round((G.q.far > 600 ? 20 : 11) * (G.hour > 1 && G.hour < 6 ? .35 : 1) * (G.rain > .5 ? .65 : 1)); if (all.length < want && !G.noPeds) { const B = blocks.filter(b => { const d = Math.hypot(b.cx - P.x, b.cz - P.z); return d < 120; }); if (!B.length) return; const b = R.pick(B); if (b.d === 'dumanli' && R() < .6 || b.d === 'camlitepe' && R() < .5) return; const side = R() < .5, x = side ? R.range(b.x0 + 3, b.x1 - 3) : R.pick([b.x0 + 2.3, b.x1 - 2.3]), z = side ? R.pick([b.z0 + 2.3, b.z1 - 2.3]) : R.range(b.z0 + 3, b.z1 - 3), d = Math.hypot(x - P.x, z - P.z); if (d < 22 || d > 105 || d < 75 && visible(x, z) && G.t > 1) return; assign(new NPC('ped', x, z), b); } }
+function peds(dt) { if ((pedT -= dt) > 0 || G.deniz) return; pedT = .35; const P = G.player, all = G.people.filter(p => p.kind === 'ped' && !p.scripted && !p.dead); for (const p of all) if (dist2(p, P) > 115) p.remove(); const want = Math.round((G.q.far > 600 ? 28 : 14) * (G.hour > 16.5 && G.hour < 22 ? 1.2 : 1) * (G.hour > 1 && G.hour < 6 ? .35 : 1) * (G.rain > .5 ? .65 : 1)); if (all.length < want && !G.noPeds) { const B = blocks.filter(b => { const d = Math.hypot(b.cx - P.x, b.cz - P.z); return d < 120; }); if (!B.length) return; const b = R.pick(B); if (b.d === 'dumanli' && R() < .6 || b.d === 'camlitepe' && R() < .5) return; const side = R() < .5, x = side ? R.range(b.x0 + 3, b.x1 - 3) : R.pick([b.x0 + 2.3, b.x1 - 2.3]), z = side ? R.pick([b.z0 + 2.3, b.z1 - 2.3]) : R.range(b.z0 + 3, b.z1 - 3), d = Math.hypot(x - P.x, z - P.z); if (d < 22 || d > 105 || d < 75 && visible(x, z) && G.t > 1) return; assign(new NPC('ped', x, z), b); } }
 
 // ---------- Trafik ----------
 const inG = (i, j) => i >= 0 && j >= 0 && i < 12 && j < 9;
@@ -149,7 +151,7 @@ export function unload(c) { const L = []; (c.crew || []).forEach((w, i) => { con
 
 // ---------- Aranma sistemi ----------
 G.wanted = { heat: 0, level: 0, seen: -99, x: 0, z: 0, hide: 0 };
-export function crime(n, at, sure) { if (G.noPolice) return; const W = G.wanted, P = G.player; const wit = sure || G.people.some(p => !p.dead && (p.kind === 'ped' || p.kind === 'cop') && dist2(p, at) < 38) || G.cars.some(c => c.police && dist2(c, at) < 60); if (!wit) return; W.heat = Math.min(100, W.heat + n); const L = W.heat >= 92 ? 5 : W.heat >= 72 ? 4 : W.heat >= 48 ? 3 : W.heat >= 26 ? 2 : W.heat >= 12 ? 1 : 0; if (L > W.level) { W.level = L; W.seen = G.t; W.x = P.x; W.z = P.z; G.sfx.ui('wanted'); if (L === 1) G.ui.toast('Biri polisi aradı', 'Aranıyorsun: görüş alanından çık'); } }
+export function crime(n, at, sure) { if (G.noPolice) return; const W = G.wanted, P = G.player; const wit = sure || G.people.some(p => !p.dead && (p.kind === 'ped' || p.kind === 'cop') && dist2(p, at) < 38) || G.cars.some(c => c.police && dist2(c, at) < 60); if (!wit) return; if (!sure && !W.level && !G.gece && !G.people.some(p => p.kind === 'cop' && !p.dead && dist2(p, at) < 45) && !G.cars.some(c => c.police && dist2(c, at) < 60) && G.tanik?.(n, at)) return; W.heat = Math.min(100, W.heat + n * (G.suc || 1)); const L = W.heat >= 92 ? 5 : W.heat >= 72 ? 4 : W.heat >= 48 ? 3 : W.heat >= 26 ? 2 : W.heat >= 12 ? 1 : 0; if (L > W.level) { W.level = L; W.seen = G.t; W.x = P.x; W.z = P.z; G.sfx.ui('wanted'); if (L === 1) G.ui.toast('Biri polisi aradı', 'Aranıyorsun: görüş alanından çık'); } }
 export function clearWanted() { G.wanted.heat = G.wanted.level = 0; for (const c of [...G.cars]) if (c.police && c !== G.player.car) { c.foe = 0; c.crew = null; c.keep = 0; c.siren = 0; if (dist2(c, G.player) > 30) c.remove(); else c.ctl.t = 0; } for (const p of [...G.people]) if (p.kind === 'cop' && !p.dead) { p.kind = 'ped'; p.h.setGun(null); p.st = 'walk'; assign(p); } }
 let poT = 0; function police(dt) {
   const W = G.wanted, P = G.player; if (!W.level) { W.heat = Math.max(0, W.heat - dt * .8); return; } const units = G.cars.filter(c => c.police && c.crew && !c.dead), cops = G.people.filter(p => p.kind === 'cop' && !p.dead);
@@ -162,5 +164,5 @@ function carsVsPeople() { for (const p of [...G.people, G.player]) { if (p.dead 
 export function updateWorld(dt) {
   for (const p of [...G.people]) p.update(dt);
   for (const c of [...G.cars]) { if (c !== G.player.car) { if (c.foe) foeCar(c, dt); else if (c.ai && !c.dead) { if (G.t - (c.hitAt || -9) < 1.2) { c.ctl.t = 0; c.ctl.h = 1; } else drive(c, dt); } else if (!c.script) { c.ctl.t = 0; c.ctl.s = 0; c.ctl.h = 1; } else c.script(c, dt); } const still = !c.ctl.t && Math.abs(c.vx) + Math.abs(c.vz) < .05 && Math.abs(c.w) < .01 && c.hp > c.max * .35 && c.slot; if (!still) c.update(dt); if (c.slip > 4.5 && Math.hypot(c.vx, c.vz) > 4 || c.slip > 2 && c === G.player.car && c.slip > 3) { const k = [c.point(c.d.w - .1, -c.d.wb), c.point(-c.d.w + .1, -c.d.wb)]; if (c.sk0 && G.t - c.skT < .2) k.forEach((q, i) => { if (dist2(q, c.sk0[i]) < 3) G.fx.skid(c.sk0[i], q, .09, .55 * (1 - G.wet * .6)); }); c.sk0 = k; c.skT = G.t; if (R() < dt * 30) k.forEach(q => G.fx.tire(q.x, q.z)); } }
-  collideCars(); runOver(); carsVsPeople(); traffic(dt); peds(dt); police(dt); updatePickups(dt);
+  collideCars(); updateLife(dt); runOver(); carsVsPeople(); traffic(dt); peds(dt); police(dt); updatePickups(dt);
 }

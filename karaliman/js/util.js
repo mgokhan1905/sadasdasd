@@ -127,7 +127,7 @@ export class GeoB {
   box(x, y, z, sx, sy, sz, col, ext = [0, 0, 0, 0], o = {}) {
     const hx = sx / 2, hz = sz / 2, a = o.rot || 0, ca = Math.cos(a), sa = Math.sin(a), cw = o.cw || 1, ch = o.ch || 1;
     const P = (px, py, pz) => [x + px * ca + pz * sa, y + py, z - px * sa + pz * ca];
-    const tc = o.top || col, te = o.topExt || (ext[0] === 5 || ext[0] === 6 || ext[3] ? ext : [0, ext[1], 0, 0]);
+    const tc = o.top || col, te = o.topExt || (ext[0] === 5 || ext[0] === 6 || ext[0] > 7 || ext[3] ? ext : [0, ext[1], 0, 0]);
     const nu = w => o.cw ? Math.max(1, Math.round(w / cw)) : w, nv = o.ch ? Math.max(1, Math.round(sy / ch)) : sy, v0 = o.v0 || 0;
     const uv = w => [[0, v0], [nu(w), v0], [nu(w), v0 + nv], [0, v0 + nv]], sk = o.skip || '';
     if (!sk.includes('s')) this.quad(P(-hx, 0, hz), P(hx, 0, hz), P(hx, sy, hz), P(-hx, sy, hz), col, ext, uv(sx));
