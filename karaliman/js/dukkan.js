@@ -10,7 +10,8 @@ import { ui } from './ui.js';
 import { S, active, RACKETS } from './missions.js';
 import { KADRO, KIYAFET, dur, otur, giy, kac } from './hayat.js';
 import { korku, sevgi } from './hafiza.js';
-import { YAN } from './yan.js';
+import { YAN as YAN1 } from './yan.js';
+import { YAN2 } from './yan2.js';
 
 const O = [0, 0, 0, 0], BR = [0, 0, 0, .55], GL = v => [11, 0, v, 0], wood = lin(0x5b3d26), dwood = lin(0x3a2416), brass = lin(0xd8a94a), cream = lin(0xe0d3b4), iron = lin(0x2b2d31), dark = lin(0x17161a), white = lin(0xd8d4c8);
 const P = () => G.player;
@@ -80,11 +81,16 @@ Object.assign(LOOKS, {
   cemil: { top: 0x1c2744, bottom: 0x1c2744, shirt: 0xe6e0d2, tie: 0x9a8a5a, hair: LOOKS.cevat.hair, skin: LOOKS.nermin.skin, stache: 1, yuz: 431 },
   deniz6: { top: 0x6a6a66, bottom: 0x44464c, shirt: 0x2c3a52, hair: LOOKS.deniz.hair, skin: LOOKS.deniz.skin, seventies: 1, flare: 1.15, shoes: 0x17110d },
   deniz7: { top: 0x6a1f2c, bottom: 0x1e1c22, shirt: 0xe6d8b8, hair: LOOKS.deniz.hair, skin: LOOKS.deniz.skin, seventies: 1, flare: 1.25, shoes: 0x101012 },
+  deniz9: { top: 0xe6dfcd, bottom: 0xe0d8c4, shirt: 0x1c1a20, hair: LOOKS.deniz.hair, skin: LOOKS.deniz.skin, seventies: 1, flare: 1.2, shoes: 0xd8d0bc },
+  hilmi: { top: 0x6a5a2a, bottom: 0x3a2e28, shirt: 0xc9b070, hair: LOOKS.cevat.hair, skin: LOOKS.kemal.skin, stache: 1, hat: 'fedora', hatC: 0x4a3a20, seventies: 1, yuz: 266 },
+  fikret: { top: 0x55585e, bottom: 0x3c3e44, shirt: 0xe4e0d4, tie: 0x2a2a30, glasses: 1, hair: LOOKS.saffet.hair, skin: LOOKS.nermin.skin, yuz: 508 },
   deniz8: { top: 0x9a8660, bottom: 0x2a2c34, shirt: 0xe0dacb, tie: 0x24303f, coat: 1, hair: LOOKS.deniz.hair, skin: LOOKS.deniz.skin, flare: 1.05, shoes: 0x2a1c12 },
 });
-const TERZI = [['Gri takım', 'deniz6', 700], ['Bordo kadife ceket', 'deniz7', 1200], ['Trençkot', 'deniz8', 1800]];
+const TERZI = [['Gri takım', 'deniz6', 700], ['Bordo kadife ceket', 'deniz7', 1200], ['Trençkot', 'deniz8', 1800], ['Beyaz takım', 'deniz9', 0]];
 const SACLAR = [['Temiz tıraş', {}], ['Bıyık', { stache: 1 }], ['Sakal', { beard: 1 }]];
 export const sacEk = () => SACLAR[S.sac || 0][1];
+// Sıradaki hikâye: ilki bitmeden ikincisi açılmaz; hepsi bitince sonuncusu döner
+const hikaye = k => { const L = Object.entries({ ...YAN1, ...YAN2 }).filter(([, y]) => y.duk === k); return L.find(([id]) => !bitti(id)) || L[L.length - 1]; };
 export const yanS = () => S.yan ||= {}; const bitti = id => yanS()[id] === 2;
 export const acikMi = k => { const [a, e] = DUK[k].ac; return G.hour >= a && G.hour < e && (!active() || active().yan) && !G.gece && !G.ortak; };
 export const sahipBul = k => G.people.find(n => n.esnaf === k && !n.dead);
@@ -106,30 +112,30 @@ function havadis(k) {
 const ode = t => { if (G.money < t) { ui.toast('Para yetmedi', ''); return false; } G.money -= t; if (t) sfx.ui('para'); return true; };
 async function barbut() {
   const zar = n => '<i style="font:400 58px/1 serif;margin:0 6px">' + '⚀⚁⚂⚃⚄⚅'[n - 1] + '</i>'; for (; ;) {
-    const B = [50, 200, 500].filter(q => G.money >= q), i = await ui.modal(`<h2>Barbut</h2><p>İki zar atılır, büyük toplam kazanır. Eşitlikte para ortada kalır. Kasanda ₺${Math.round(G.money).toLocaleString('tr-TR')} var.</p>`, ['Masadan kalk', ...B.map(q => ({ t: `₺${q} koy`, alt: 1 }))]); if (!i) return G.save(); const b = B[i - 1], a = [R.int(1, 6), R.int(1, 6)], e = [R.int(1, 6), R.int(1, 6)], f = a[0] + a[1] - e[0] - e[1]; G.money += f > 0 ? b : f < 0 ? -b : 0; sfx.ui(f > 0 ? 'para' : 'bos'); if (await ui.modal(`<h2>${f > 0 ? `Kazandın: ₺${b}` : f < 0 ? `Kaybettin: ₺${b}` : 'Berabere'}</h2><p>Sen</p>${zar(a[0])}${zar(a[1])}<p>Emin</p>${zar(e[0])}${zar(e[1])}`, ['Bir el daha', { t: 'Yeter', alt: 1 }])) return G.save();
+    const B = [50, 200, 500, ...(bitti('zar') ? [2000] : [])].filter(q => G.money >= q), i = await ui.modal(`<h2>Barbut</h2><p>İki zar atılır, büyük toplam kazanır. Eşitlikte para ortada kalır. Kasanda ₺${Math.round(G.money).toLocaleString('tr-TR')} var.</p>`, ['Masadan kalk', ...B.map(q => ({ t: `₺${q} koy`, alt: 1 }))]); if (!i) return G.save(); const b = B[i - 1], a = [R.int(1, 6), R.int(1, 6)], e = [R.int(1, 6), R.int(1, 6)], f = a[0] + a[1] - e[0] - e[1]; G.money += f > 0 ? b : f < 0 ? -b : 0; sfx.ui(f > 0 ? 'para' : 'bos'); if (await ui.modal(`<h2>${f > 0 ? `Kazandın: ₺${b}` : f < 0 ? `Kaybettin: ₺${b}` : 'Berabere'}</h2><p>Sen</p>${zar(a[0])}${zar(a[1])}<p>Emin</p>${zar(e[0])}${zar(e[1])}`, ['Bir el daha', { t: 'Yeter', alt: 1 }])) return G.save();
   }
 }
 // Her dükkânın kendi işi: [yazı, yap()]
 const ISLER = {
   kahve: () => [[bitti('tavla') ? 'Çay iç (ikram)' : 'Çay iç (₺5)', () => { if (!ode(bitti('tavla') ? 0 : 5)) return; const p = P(); p.hp = Math.min(p.maxHp, p.hp + 30); G.hour = (G.hour + .25) % 24; ui.toast('Tavşan kanı', 'Biraz can doldu'); }], ['Barbut at', barbut]],
-  berber: () => SACLAR.map(([ad], i) => [i, ad]).filter(([i]) => i !== (S.sac || 0)).map(([i, ad]) => [`${ad} (${bitti('tiras') ? 'ikram' : '₺60'})`, () => { if (G.wanted.level) return ui.say([['Saim', 'Kapıda polis varken makas tutmam. Önce şunları atlat.']]); if (!ode(bitti('tiras') ? 0 : 60)) return; S.sac = i; giy(S.kiyafet || 0); G.karart?.(); clearWanted(); G.tiras = G.t + 300; ui.toast('Sıhhatler olsun', 'Polis seni beş dakika boyunca zor tanır'); G.save(); }]),
-  lokanta: () => [[bitti('tencere') ? 'Günün yemeği (ikram)' : 'Günün yemeği (₺40)', () => { if (!ode(bitti('tencere') ? 0 : 40)) return; const p = P(); p.hp = p.maxHp; G.tok = G.t + 240; ui.toast('Afiyet olsun', 'Canın doldu, dört dakika daha dayanıklısın'); }]],
-  terzi: () => TERZI.map(([ad, l, f]) => { const i = KIYAFET.findIndex(q => q[1] === l), v = (S.dolap || []).includes(l), u = bitti('takim') ? Math.round(f / 2) : f; return S.kiyafet === i ? null : [v ? `Giy: ${ad}` : `${ad} (₺${u.toLocaleString('tr-TR')})`, () => { if (!v) { if (!ode(u)) return; (S.dolap ||= []).push(l); } giy(i); G.karart?.(); ui.toast(ad, v ? 'Üstünü değiştirdin' : 'Garajdaki dolaba da eklendi'); G.save(); }]; }).filter(Boolean),
+  berber: () => SACLAR.map(([ad], i) => [i, ad]).filter(([i]) => i !== (S.sac || 0)).map(([i, ad]) => [`${ad} (${bitti('tiras') ? 'ikram' : '₺60'})`, () => { if (G.wanted.level && !bitti('tanik')) return ui.say([['Saim', 'Kapıda polis varken makas tutmam. Önce şunları atlat.']]); if (!ode(bitti('tiras') ? 0 : 60)) return; S.sac = i; giy(S.kiyafet || 0); G.karart?.(); clearWanted(); G.tiras = G.t + 300; ui.toast('Sıhhatler olsun', 'Polis seni beş dakika boyunca zor tanır'); G.save(); }]),
+  lokanta: () => [[bitti('tencere') ? 'Günün yemeği (ikram)' : 'Günün yemeği (₺40)', () => { if (!ode(bitti('tencere') ? 0 : 40)) return; const p = P(); p.hp = p.maxHp; const u = bitti('kepenk') ? 8 : 4; G.tok = G.t + u * 60; ui.toast('Afiyet olsun', `Canın doldu, ${u === 8 ? 'sekiz' : 'dört'} dakika daha dayanıklısın`); }]],
+  terzi: () => TERZI.map(([ad, l, f]) => { const i = KIYAFET.findIndex(q => q[1] === l), v = (S.dolap || []).includes(l), u = bitti('takim') ? Math.round(f / 2) : f; return S.kiyafet === i || !f && !bitti('ipek') ? null : [v ? `Giy: ${ad}` : f ? `${ad} (₺${u.toLocaleString('tr-TR')})` : `${ad} (hediye)`, () => { if (!v) { if (!ode(u)) return; (S.dolap ||= []).push(l); } giy(i); G.karart?.(); ui.toast(ad, v ? 'Üstünü değiştirdin' : 'Garajdaki dolaba da eklendi'); G.save(); }]; }).filter(Boolean),
   sahaf: () => { const L = [...Array(12).keys()].filter(i => !S.pages.includes(i) && !(S.ipucu || []).includes(i)), u = bitti('siir') ? 0 : 100; return L.length ? [[`Selim’in izini sor (${u ? '₺' + u : 'ikram'})`, () => { if (!ode(u)) return; (S.ipucu ||= []).push(R.pick(L)); ui.say([['Leyla', 'Son geldiğinde bu haritaya bir yer işaretlemişti. Al, sende kalsın.']]); ui.toast('Bir kayıp sayfanın yeri', 'Haritana işlendi'); G.save(); }]] : []; },
 };
 async function konus(k) {
-  const D = DUK[k], Y = Object.entries(YAN).find(([, y]) => y.duk === k), n = sahipBul(k), ys = Y && yanS()[Y[0]], I = [['Ne var ne yok?', () => { n && (n.talk = 1); ui.say(havadis(k)); setTimeout(() => n && (n.talk = 0), 4200); }]]; if (Y && S.m > 1 && ys !== 2 && !active()) I.push([`Dinle: ${Y[1].ad}`, () => YAN[Y[0]].basla()]); I.push(...ISLER[k]());
+  const D = DUK[k], Y = hikaye(k), n = sahipBul(k), ys = Y && yanS()[Y[0]], I = [['Ne var ne yok?', () => { n && (n.talk = 1); ui.say(havadis(k)); setTimeout(() => n && (n.talk = 0), 4200); }]]; if (Y && S.m > 1 && ys !== 2 && !active()) I.push([`Dinle: ${Y[1].ad}`, () => Y[1].basla()]); I.push(...ISLER[k]());
   const i = await ui.modal(`<h2>${D.sahip}</h2><p>${ys === 2 ? Y[1].sonra : D.ad + '. ' + { kahve: 'Soba yanıyor, zar sesleri çay kaşığına karışıyor.', berber: 'Limon kolonyası, talk pudrası ve üç kırmızı koltuk.', lokanta: 'Tencerelerin buharı cama vuruyor.', terzi: 'Raflarda kumaş topları, köşede tıkır tıkır bir makine.', sahaf: 'Kâğıt kokusu. Arkada bir plak ağır ağır dönüyor.' }[k]}</p>`, ['Hoşça kal', ...I.map(q => ({ t: q[0], alt: 1 }))]); if (i) await I[i - 1][1]();
 }
 export function dukkanAct() { if (P().car || active() && !active().yan) return null; for (const k in DUK) { const n = sahipBul(k); if (n && (dist2(P(), rooms[k].on) < 1.9 || dist2(P(), n) < 2.6) && G.inside === k) return { k: 'E', t: `${DUK[k].sahip} ile konuş`, fn: () => konus(k) }; } return null; }
 G.dukkanYakin = r => Object.keys(DUK).some(k => acikMi(k) && dist2(P(), places['d_' + k]) < r);
-export const dukkanIkon = () => S.m > 1 && !active() ? Object.keys(DUK).map(k => ({ x: places['d_' + k].x, z: places['d_' + k].z, t: 'esnaf', c: Object.entries(YAN).some(([id, y]) => y.duk === k && yanS()[id] !== 2) ? '#ff9ac0' : '#b48ad0' })) : [];
+export const dukkanIkon = () => S.m > 1 && !active() ? Object.keys(DUK).map(k => ({ x: places['d_' + k].x, z: places['d_' + k].z, t: 'esnaf', c: !bitti(hikaye(k)[0]) ? '#ff9ac0' : '#b48ad0' })) : [];
 
 export function dukkanKur() {
   for (const [ad, l] of TERZI) KIYAFET.push([ad, l, () => (S.dolap || []).includes(l)]);
   for (const k in DUK) {
     const D = DUK[k], r = rooms[k]; KADRO[k] = { r: 40, at: () => places['d_' + k], ok: () => acikMi(k), kur() {
-      const L = [], t = r.tezgah, n = dur(t.x, t.z, t.a, D.look, (q, dt, s) => { const d = dist2(q, P()); q.a = dampAng(q.a, d < 6 ? Math.atan2(P().x - q.x, P().z - q.z) : t.a, 5, dt); if (d < 6) s.look = 0; else s.oku = Math.sin(G.t * .4) > 0; if (!q.talk) s.tavir = k === 'berber' ? 'bel' : 'tezgah'; if (d < 5 && !q.selam) { q.selam = 1; ui.bark(q, bitti(Object.keys(YAN).find(y => YAN[y].duk === k)) ? R.pick(['Hoş geldin evladım!', 'Gel, yerin hazır!', 'Bak kim gelmiş!']) : R.pick(['Hoş geldin.', 'Buyur, geç.', 'Kapıyı ört, soğuk giriyor.'])); } }); n.esnaf = k; L.push(n);
+      const L = [], t = r.tezgah, n = dur(t.x, t.z, t.a, D.look, (q, dt, s) => { const d = dist2(q, P()); q.a = dampAng(q.a, d < 6 ? Math.atan2(P().x - q.x, P().z - q.z) : t.a, 5, dt); if (d < 6) s.look = 0; else s.oku = Math.sin(G.t * .4) > 0; if (!q.talk) s.tavir = k === 'berber' ? 'bel' : 'tezgah'; if (d < 5 && !q.selam) { q.selam = 1; ui.bark(q, bitti(Object.keys(YAN1).find(y => YAN1[y].duk === k)) ? R.pick(['Hoş geldin evladım!', 'Gel, yerin hazır!', 'Bak kim gelmiş!']) : R.pick(['Hoş geldin.', 'Buyur, geç.', 'Kapıyı ört, soğuk giriyor.'])); } }); n.esnaf = k; L.push(n);
       const m = r.seats.filter((_, i) => (i * 7 + Math.floor(G.hour)) % 5 < (k === 'kahve' ? 3 : 2)).slice(0, G.q.far > 600 ? 8 : 5); m.forEach((s, i) => { const q = otur(s.x, s.z, s.a); if (s.y) q.yo = s.y; if (k === 'kahve' && i % 4 === 1) q.tavir = 'gazete'; L.push(q); }); if (k === 'sahaf' || k === 'terzi') { const q = dur(r.x0 + (k === 'sahaf' ? 2.4 : 8.4), r.z0 + (k === 'sahaf' ? 6.4 : 8), k === 'sahaf' ? -1.57 : 0, null, (e, dt, s) => { s.oku = 1; s.tavir = k === 'sahaf' ? 'gazete' : 'kavus'; }); L.push(q); } return L;
     } };
   }
