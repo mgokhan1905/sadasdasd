@@ -30,7 +30,7 @@ export function yetenekSekme(b) {
 
 // ---------- Silah parçaları ----------
 export const PARCA = { sus: ['Susturucu', { tabanca: 700, taramali: 1100, tufek: 1500 }], dur: ['Dürbün', { tabanca: 500, taramali: 800, tufek: 900 }], sarj: ['Geniş şarjör', { tabanca: 400, pompali: 600, taramali: 900, tufek: 900 }], dip: ['Denge dipçiği', { pompali: 500, taramali: 700, tufek: 800 }] };
-const pS = () => { const p = S.par; return p && typeof p === 'object' ? p : S.par = {}; }; let onb = {}, onbK = '';
+const pS = () => { const p = S.par; return p && typeof p === 'object' ? p : S.par = {}; }; G.parca = pS; let onb = {}, onbK = '';
 export function sil(k) {
   const W = WEAPONS[k], a = G.gece ? null : pS()[k], ye = !G.gece && yS().al; if (!W || W.melee || W.throw) return W; const key = k + JSON.stringify(a || 0) + (ye ? [ye.bilek, ye.el, ye.nefes] : ''); if (onb[k]?.key === key) return onb[k].w; const w = { ...W, tep: [...W.tep] };
   if (a?.sus) { w.snd = 'sus'; w.ses = k === 'tufek' ? 18 : 10; w.dmg *= .92; w.sus = 1; } if (a?.dur) { w.spread *= .7; w.zoom = { tabanca: 38, taramali: 34, tufek: 13 }[k]; } if (a?.sarj) w.mag = { tabanca: 14, pompali: 9, taramali: 45, tufek: 15 }[k]; if (a?.dip) w.tep = w.tep.map((t, i) => i < 2 ? t * .65 : t);
@@ -39,7 +39,7 @@ export function sil(k) {
 export async function parcaDukkan(ind = 1) {
   for (; ;) {
     const L = []; for (const k of S.own) for (const p in PARCA) { const f = PARCA[p][1][k]; if (f && !pS()[k]?.[p]) L.push([k, p, Math.round(f * ind / 10) * 10]); } const say = L.length;
-    const i = await ui.modal(`<h2>Silah parçaları</h2><p>${say ? 'Susturucu sesi yakın çevrede tutar. Dürbün yakınlaştırır, geniş şarjör daha çok mermi alır, dipçik geri tepmeyi azaltır.' : 'Elindeki silahların bütün parçaları takılı.'} Paran: ₺${Math.round(G.money).toLocaleString('tr-TR')}</p>`, ['Kapat', ...L.map(([k, p, f]) => ({ t: `${WEAPONS[k].ad}: ${PARCA[p][0]} (₺${f})`, alt: 1 }))]); if (!i) return; const [k, p, f] = L[i - 1];
+    const i = await ui.modal(`<h2>Silah parçaları</h2><p>${say ? 'Susturucu sesi yakın çevrede tutar. Dürbün yakınlaştırır, geniş şarjör daha çok mermi alır, dipçik geri tepmeyi azaltır.' : 'Elindeki silahların bütün parçaları takılı.'} Paran: ₺${Math.round(G.money).toLocaleString('tr-TR')}</p>`, ['Kapat', ...L.map(([k, p, f]) => ({ t: `${WEAPONS[k].ad}: ${k === 'tufek' && p === 'dur' ? 'Uzun dürbün, 12x' : PARCA[p][0]} (₺${f})`, alt: 1 }))]); if (!i) return; const [k, p, f] = L[i - 1];
     if (G.money < f) { ui.toast('Para yetmedi', ''); continue; } G.money -= f; (pS()[k] ||= {})[p] = 1; sfx.ui('para'); gK = ''; if (p === 'sarj') P().mag[k] = sil(k).mag; G.save();
   }
 }

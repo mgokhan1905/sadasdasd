@@ -1,4 +1,5 @@
 // İlk dakikalar: açılış sahnesi, yeri gelince bir kez çıkan ipuçları, görev arasında "sıradaki iş" yönlendirmesi
+import { dur, durbunVar } from './durbun.js';
 import { G, clamp, lerp, smooth, dist2 } from './util.js';
 import { camera } from './render.js';
 import { sites, places } from './city.js';
@@ -24,6 +25,7 @@ export const IPUCU = [
   { id: 'arka', k: ['X'], t: 'Basılı tut: arkana bak', on: () => arac() && !input.tch && G.cars.some(c => c.foe && !c.dead && dist2(c, P()) < 45), ok: () => K('KeyX'), sn: 9 },
   { id: 'gaz', t: 'Peşindekini direğe, duvara ya da başka bir arabaya sıkıştır; hasar alan araba duman çıkarır', on: () => arac() && G.cars.some(c => c.foe && !c.dead && dist2(c, P()) < 22) && (input.tch || gor('arka')), sn: 9 },
   { id: 'kos', k: ['Shift'], t: 'Basılı tut: koş', d: 'Koş düğmesi aç kapa çalışır', on: () => !P().car && G.marker && dist2(P(), G.marker) > 30 && !G.combatHeat, ok: () => P().speed > 4.2, sn: 9 },
+  { id: 'durbun', k: ['Tekerlek', 'Shift'], t: 'Yakınlaş, nefesini tut: dürbün sabitlenir', d: 'Yakınlık düğmesi yaklaştırır, Nefes dürbünü sabitler', on: () => durbunVar(), ok: () => dur.tut, sn: 10 },
   { id: 'siper', k: ['C'], t: 'Duvarın, sandığın ya da arabanın arkasına yaslan', d: 'Siper düğmesi duvara, sandığa ya da arabaya yaslar', on: () => !P().car && G.combatHeat && !P().cv && kavga(40), ok: () => P().cv, sn: 12 },
   { id: 'cikis', k: ['Sağ tık'], t: 'Siperden doğrulup nişan al, bırakınca yine gizlenirsin', d: 'Nişan ile siperden doğrul, yeniden basınca gizlen', on: () => P().cv && G.combatHeat && silahli(), ok: () => P().aiming, sn: 11 },
   { id: 'sarjor', k: ['R'], t: 'Şarjör azaldı, siperde değiştir', d: 'Şarjör azaldı, siperde değiştir', on: () => silahli() && (P().mag[P().weapon] ?? 9) < 3 && P().ammo[P().weapon] > 0, ok: () => P().h.reloadT > 0 || K('KeyR'), sn: 8 },

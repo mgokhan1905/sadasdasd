@@ -1,4 +1,5 @@
 // HUD, haritalar, menüler, altyazı, dokunmatik kontroller
+import { durbunDugme, durbunHud, durbunVar } from './durbun.js';
 import { soyle, sus, sesli } from './ses.js';
 import { G, V, clamp, dist2, wrap, R } from './util.js';
 import { camera } from './render.js';
@@ -54,7 +55,7 @@ export const ui = {
     set('gu', P.weapon + (P.mag[P.weapon] ?? '') + '/' + (P.ammo[P.weapon] ?? '') + P.h.reloadT.toFixed(0), () => { $('#gun b').innerHTML = W.melee ? '' : W.throw ? P.ammo.dinamit || 0 : `${P.mag[P.weapon] ?? 0}<small> / ${P.ammo[P.weapon] ?? 0}</small>`; $('#gun span').textContent = W.ad; });
     if (car) { set('sp', Math.round(Math.abs(car.speed) * 3.6), v => { $('#spd b').textContent = v; }); set('ch', Math.round(clamp(car.hp / car.max, 0, 1) * 50), v => { $('#spd u').style.width = v * 2 + '%'; $('#spd u').style.background = v < 17 ? '#d23b2b' : ''; }); set('ra', station + car.d.ad, () => { $('#spd span').textContent = car.d.ad + ' · ' + STATIONS[station].ad; }); }
     set('st', G.wanted.level + (G.wanted.hide > 2 ? 'h' : ''), () => { $('#stars').innerHTML = G.wanted.level ? [1, 2, 3, 4, 5].map(i => `<i class="${i <= G.wanted.level ? 'on' : ''}"></i>`).join('') : ''; $('#stars').classList.toggle('fl', G.wanted.hide > 2); });
-    const aim = P.aiming || car && input.aim; $('#cross').style.opacity = aim && !G.cut ? 1 : 0; $('#cross').style.setProperty('--g', 4 + (P.bloom || 0) * 260 + 'px'); $('#cross').classList.toggle('hot', !!P.onFoe);
+    const aim = P.aiming || car && input.aim; durbunHud(); if (input.tch) durbunDugme(); $('#cross').style.opacity = aim && !G.cut && !durbunVar() ? 1 : 0; $('#cross').style.setProperty('--g', 4 + (P.bloom || 0) * 260 + 'px'); $('#cross').classList.toggle('hot', !!P.onFoe);
     const d = G.yerAd?.(P) || districtAt(P.x, P.z); if (d !== lastD) { lastD = d; const w = $('#where'); w.textContent = DIST[d]?.ad ?? d; w.style.opacity = 1; clearTimeout(this.wt); this.wt = setTimeout(() => w.style.opacity = 0, 3500); }
     const m = G.marker, wp = $('#wp'); if (m && !G.cut) { const s = toScreen(m.x, (m.y || 0) + 2.6, m.z), x = clamp(s.back ? innerWidth - s.x : s.x, 40, innerWidth - 40), y = s.back ? innerHeight - 60 : clamp(s.y, 60, innerHeight - 60); wp.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; wp.style.display = ''; set('wd', Math.round(dist2(P, m)), v => { wp.lastChild ? wp.lastChild.textContent = v + ' m' : wp.append(v + ' m'); }); } else wp.style.display = 'none';
     let su = 0; for (const p of G.people) if (p.kind === 'thug' && p.st === 'idle' && !p.dead && !p.ally) su = Math.max(su, p.sus); $('#sus').style.opacity = su > .03 ? 1 : 0; $('#sus i').style.width = su * 100 + '%';

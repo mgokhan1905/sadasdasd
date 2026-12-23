@@ -23,6 +23,7 @@ Sonra `http://localhost:8000` adresini aç. Derleme adımı yok. Yazı tipleri G
 | Shift / C | Koş, siperden çık / siper al, siper yoksa çömel | |
 | F | Vur, arkadan sessizce alt et | |
 | R, 1-6, tekerlek | Şarjör, silah seç | |
+| Dürbünde | Nişancı tüfeğiyle sağ tuş dürbünü açar; tekerlek yakınlaştırır, Shift nefesi tutar | |
 | X / Z | Islık çal / taş at (ses çıkarır, ampul kırar) | |
 | Q / T / H / X / V | | Radyo / taksimetre / korna / arkaya bak / kamera |
 | G | Kemal’in adamlarını çağır | |
@@ -52,6 +53,7 @@ Oyun kolu ve dokunmatik ekran da desteklenir.
 - `js/bolum2.js`, `js/gece.js`: ikinci bölüm, Uzun Gece
 - `js/deniz.js`: balık, dalış, batıklar, tekne geliştirme ve yarışları, köylü işleri
 - `js/gizli.js`: yetenekler, silah parçaları, ışık söndürme, ıslık ve taş, beden saklama, kılık, zırhlı, nişancı ve köpek
+- `js/durbun.js`: nişancı tüfeğinin dürbünü
 - `js/ses.js`: seslendirme (cihazın Türkçe sesi, istenirse Claude sesi)
 - `js/ortak.js`: iki kişilik oyun, oda ve durum eşitleme
 - `js/kayit.js`, `js/ayar.js`, `js/dokunma.js`: bulut kaydı, ayarlar, dokunmatik
