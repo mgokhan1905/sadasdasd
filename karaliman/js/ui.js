@@ -1,4 +1,5 @@
 // HUD, haritalar, menüler, altyazı, dokunmatik kontroller
+import { soyle, sus, sesli } from './ses.js';
 import { G, V, clamp, dist2, wrap, R } from './util.js';
 import { camera } from './render.js';
 import { XS, ZS, hwX, hwZ, blocks, DIST, districtAt, findPath, sites, places } from './city.js';
@@ -41,13 +42,13 @@ export const ui = {
   mark(head, kill) { const m = $('#mark'); m.className = ''; void m.offsetWidth; m.className = 'on' + (kill ? ' kill' : ''); if (kill || head) G.sfx.ui('tik'); },
   hurt(dir) { const d = $('#dmg'); if (dir) { const a = Math.atan2(-(dir.x || 0), -(dir.z || 0)) - (G.camYaw || 0); d.style.transform = `rotate(${-a}rad)`; d.style.transition = 'none'; d.style.opacity = 1; void d.offsetWidth; d.style.transition = 'opacity .9s'; d.style.opacity = 0; } },
   bark(p, t) { if (barks.length > 2 || G.cut || dist2(p, G.player) > 30) return; const s = document.createElement('span'); s.textContent = t; $('#barks').append(s); barks.push({ p, s, t: 2.4 }); },
-  say(lines) { subQ.push(...lines); }, clearSay() { subQ = []; subT = 0; $('#sub').innerHTML = ''; }, get saying() { return subQ.length || subT > 0; },
-  line(w, t, skip) { if (w) G.konus = { t, s: G.t, h: t.length / (.5 + t.length * .052) }; $('#sub').innerHTML = w ? `<b>${esc(w)}:</b> ${esc(t)}${skip ? `<small>${input.tch ? 'Geçmek için dokun' : 'Geçmek için Boşluk'}</small>` : ''}` : ''; },
+  say(lines) { subQ.push(...lines); }, clearSay() { sus(); subQ = []; subT = 0; $('#sub').innerHTML = ''; }, get saying() { return subQ.length || subT > 0; },
+  line(w, t, skip) { if (w) soyle(w, t); else sus(); if (w) G.konus = { t, s: G.t, h: t.length / (.5 + t.length * .052) }; $('#sub').innerHTML = w ? `<b>${esc(w)}:</b> ${esc(t)}${skip ? `<small>${input.tch ? 'Geçmek için dokun' : 'Geçmek için Boşluk'}</small>` : ''}` : ''; },
   prompt(k, t) { set('pr', t ? k + t : '', v => { $('#prompt').innerHTML = v ? (input.tch ? '' : `<kbd>${esc(k)}</kbd>`) + esc(t) : ''; }); },
   boss(n, f) { set('bs', n ? n + Math.round(f * 100) : '', v => { $('#bosshp').style.display = v ? 'block' : 'none'; if (v) { $('#bosshp span').textContent = n; $('#bosshp b').style.width = clamp(f, 0, 1) * 100 + '%'; } }); },
   timer(t) { set('tm', t == null ? '' : Math.ceil(t * 10), v => { const e = $('#timer'); e.textContent = t == null ? '' : `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; e.classList.toggle('hot', t != null && t < 10); }); },
   update(dt) {
-    if (!G.cut) { if (subT > 0) { subT -= dt; if (subT <= 0) $('#sub').innerHTML = ''; } if (subT <= 0 && subQ.length) { const [w, t] = subQ.shift(); this.line(w, t); subT = 1.5 + t.length * .055; } }
+    if (!G.cut) { if (subT > 0) { subT -= dt; if (subT <= 0 && sesli()) subT = .15; if (subT <= 0) $('#sub').innerHTML = ''; } if (subT <= 0 && subQ.length) { const [w, t] = subQ.shift(); this.line(w, t); subT = 1.5 + t.length * .055; } }
     const P = G.player, W = G.sil ? G.sil(P.weapon) : WEAPONS[P.weapon], car = P.car; mini(dt); $('#hud').classList.toggle('car', !!car);
     set('hp', Math.round(P.hp), v => { $('#hp b').style.width = v / P.maxHp * 100 + '%'; $('#hp').classList.toggle('low', v < P.maxHp * .3); }); set('ar', Math.round(P.armor), v => { $('#ar b').style.width = v + '%'; }); set('mo', Math.round(G.money), v => { $('#money').textContent = '₺' + v.toLocaleString('tr-TR'); });
     set('gu', P.weapon + (P.mag[P.weapon] ?? '') + '/' + (P.ammo[P.weapon] ?? '') + P.h.reloadT.toFixed(0), () => { $('#gun b').innerHTML = W.melee ? '' : W.throw ? P.ammo.dinamit || 0 : `${P.mag[P.weapon] ?? 0}<small> / ${P.ammo[P.weapon] ?? 0}</small>`; $('#gun span').textContent = W.ad; });

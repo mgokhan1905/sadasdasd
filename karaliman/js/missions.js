@@ -1,5 +1,5 @@
 // Hikâye, yan işler, ekonomi. Görevler üreteç (generator) fonksiyonlarıyla yazılır: her "yield" bir kare bekler.
-import { THREE, G, GeoB, Solid, V, clamp, lerp, damp, wrap, dist2, R, lin } from './util.js';
+import { THREE, G, GeoB, Solid, V, clamp, lerp, damp, smooth, wrap, dist2, R, lin } from './util.js';
 import { camera, scene } from './render.js';
 import { sites, places, XS, ZS, hwX, hwZ, DIST, blocks, cityMat, districtAt } from './city.js';
 import { NPC, WEAPONS, crewCar, unload, pursue, route, clearWanted, drop, damage, noise, setTraffic } from './world.js';
@@ -14,6 +14,7 @@ import { iskeleZ } from './ada.js';
 import { geceKur, geceBitti } from './gece.js';
 import { korku, sevgi } from './hafiza.js';
 import { gizliAct, parcaDukkan } from './gizli.js';
+import { sesli } from './ses.js';
 import { hayatAct, updateHayat, olayIkon, paylas, yolcuSec, yolcuSor, kac } from './hayat.js';
 
 export const S = { m: 0, cp: 0, taken: {}, pages: [], tune: 0, armorUp: 0, races: {}, fares: 0, son: null, secim: null, own: ['yumruk'], taxiCol: null };
@@ -37,10 +38,20 @@ let crateG; export class Goods { constructor(x, z, list) { if (!crateG) { const 
 function goodsIn(k, n) { const s = sites[k], L = []; for (let t = 0; L.length < n && t < 500; t++) { const x = R.range(s.x0 + 23, s.x1 - 3), z = R.range(s.z0 + 3, s.z1 - 3); if (Solid.near(x, z, 1.6).some(b => !b.thin) || L.some(q => dist2(q, { x, z }) < 9) || Math.abs(x - s.cx) < 3) continue; L.push(new Goods(x, z, L)); } return L; }
 
 // ---------- Sinematik ----------
-function* cut(cast, lines, o = {}) { // cast: {ad: aktör}, 'Deniz' = oyuncu
+export function* cut(cast, lines, o = {}) { // cast: {ad: aktör}, 'Deniz' = oyuncu
   const p = P(); G.cut = 1; document.body.classList.add('cut'); p.speed = 0; input.fire = input.aim = 0; const act = { ...cast, Deniz: p }, others = Object.values(cast); if (others[0] && !p.inCar) { const q = others[0]; p.a = Math.atan2(q.x - p.x, q.z - p.z); for (const a of others) if (!a.dead && !a.car) a.a = Math.atan2(p.x - a.x, p.z - a.z); } input.skip = 0;
-  let side = 1; for (const [w, t] of lines) { const s = act[w] || p, ot = s === p ? others[0] || p : p; side = s === p ? 1 : -1; ui.line(w, t, 1); sfx.ui('bos'); let T = 1.3 + t.length * .058, e = 0; for (const q of Object.values(act)) q.talk = q === s; const wide = R() < .2, dir = ot === s ? s.a : Math.atan2(ot.x - s.x, ot.z - s.z), d = wide ? 3 : 1.55; G.camFn = dt => { e += dt; const a = dir + side * (.42 + e * .012), y = s.y + (s.dead || s.low ? .55 : wide ? 1.5 : 1.6); const at = V(s.x, s.y + (s.dead || s.low ? .45 : 1.54), s.z), D = V(Math.sin(a), 0, Math.cos(a)), h = Solid.ray(at, D, d + .3), k = h ? Math.max(.7, h.t - .3) : d - Math.min(.3, e * .03); camera.position.set(s.x + D.x * k, y, s.z + D.z * k); camera.lookAt(at); camera.fov = damp(camera.fov, wide ? 46 : 38, 20, dt); camera.updateProjectionMatrix(); };
-    G.camFn(0); while (T > 0) { T -= G.dt; if (input.skip) { input.skip = 0; break; } yield; } }
+  let side = 1, li = 0, sonC = '', yon = R() < .5 ? 1 : -1; const alc = s => s.dead || s.low, koy = (x, y, z, at, f, dt) => { const D = V(x - at.x, y - at.y, z - at.z), l = D.length(); D.divideScalar(l); const h = Solid.ray(at, D, l + .25), k = h ? Math.max(.6, h.t - .3) : l; camera.position.copy(at).addScaledVector(D, k); camera.position.y = Math.max(camera.position.y, G.groundY(camera.position.x, camera.position.z) + .2); const n = G.t; camera.lookAt(at.x + Math.sin(n * .9) * .008, at.y + Math.sin(n * 1.3 + 1) * .008, at.z); camera.fov = dt ? damp(camera.fov, f, 6, dt) : f; camera.updateProjectionMatrix(); return k / l; };
+  for (const [w, t] of lines) {
+    const s = act[w] || p, ot = s === p ? others[0] || p : p; side = s === p ? 1 : -1; ui.line(w, t, 1); sfx.ui('bos'); const T0 = 1.3 + t.length * .058; let T = T0, e = 0, gec = 0; for (const q of Object.values(act)) q.talk = q === s;
+    const tek = ot === s || p.inCar || s.inCar || Math.hypot(ot.x - s.x, ot.z - s.z) > 5, kotu = /^(Saffet|Tahir|Cevat|Vezneci|Rıza|Gülizar)/.test(w); let c = !li && !tek && !o.yakin ? 'acilis' : tek ? 'yakin' : R.pick(kotu ? ['alttan', 'omuz', 'yakin', 'alttan'] : ['omuz', 'yakin', 'ikili', 'omuz', 'yakin']); if (c === sonC) c = c === 'yakin' ? tek ? 'yakin' : 'omuz' : 'yakin'; sonC = c; li++;
+    const cek = (c, s, ot, e, dt) => { const d = ot === s ? s.a : Math.atan2(ot.x - s.x, ot.z - s.z), hy = s.y + (alc(s) ? .45 : 1.54), at = V(s.x, hy, s.z), L = Math.hypot(ot.x - s.x, ot.z - s.z) || 1;
+      if (c === 'acilis') { const mx = (s.x + ot.x) / 2, mz = (s.z + ot.z) / 2, u = smooth(0, 1, Math.min(1, e / 2.8)), a = d + yon * (1.15 - u * .35), r = lerp(6.2, L * .5 + 2, u), y = s.y + lerp(3.9, 1.6, u); if (koy(mx + Math.sin(a) * r, y, mz + Math.cos(a) * r, V(mx, s.y + lerp(1, 1.42, u), mz), lerp(50, 42, u), 0) > .6) return 'acilis'; c = 'yakin'; }
+      if (c === 'omuz') { const sx = Math.cos(d) * yon * side, sz = -Math.sin(d) * yon * side, ux = Math.sin(d), uz = Math.cos(d); if (koy(ot.x + ux * .75 + sx * .5, ot.y + 1.66, ot.z + uz * .75 + sz * .5, at, 36 - e * .5, 0) > .9) return 'omuz'; c = 'yakin'; }
+      if (c === 'ikili') { const a = d + yon * 1.5, mx = (s.x + ot.x) / 2, mz = (s.z + ot.z) / 2, k = e * .05; if (koy(mx + Math.sin(a + k) * (L * .6 + 1.7), s.y + 1.45, mz + Math.cos(a + k) * (L * .6 + 1.7), V(mx, s.y + 1.42, mz), 40, 0) > .75) return 'ikili'; c = 'yakin'; }
+      const al = c === 'alttan' && !alc(s), a = d + side * yon * ((al ? .3 : .42) + e * .012), r = (al ? 1.35 : 1.55) - Math.min(.35, e * .035); koy(s.x + Math.sin(a) * r, s.y + (alc(s) ? .55 : al ? 1.12 : 1.6), s.z + Math.cos(a) * r, at, al ? 42 : 37, dt); return c; };
+    // uzun replikte bir an dinleyenin yüzü görünür
+    const tep = !tek && t.length > 78 && !alc(ot) && c !== 'acilis' ? T0 * .58 : 1e9; G.camFn = dt => { e += dt; const din = e > tep && e < tep + 1.7; cek(din ? 'yakin' : gec || e < tep ? c : 'yakin', din ? ot : s, din ? s : ot, din ? e - tep : e, dt); }; c = cek(c, s, ot, 0, 0);
+    while (T > 0 || sesli() && (gec += G.dt) < 9) { T -= G.dt; if (input.skip) { input.skip = 0; break; } yield; } }
   for (const q of Object.values(act)) q.talk = false; ui.line(); G.camFn = null; if (!o.hold) { G.cut = 0; document.body.classList.remove('cut'); } }
 const endCut = () => { G.cut = 0; G.camFn = null; document.body.classList.remove('cut'); };
 const place = (x, z, a) => { const p = P(); if (p.car) p.exit(true); p.x = x; p.z = z; p.a = a ?? p.a; G.camYaw = p.a; G.camPitch = -.05; };

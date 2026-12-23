@@ -70,3 +70,4 @@ body.dok #touch{z-index:3;pointer-events:none}body.dok #btns button{pointer-even
 #golg{position:absolute;left:50%;top:calc(38% + 14px);transform:translateX(-50%);font-size:15px;white-space:nowrap;opacity:0;text-shadow:0 1px 3px #000}
 .ytk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:20px 28px;margin-top:18px}.ytk h4{font:400 24px/1 var(--t);margin:0 0 10px;color:var(--har)}.ytk button{display:block;width:100%;text-align:left;padding:12px 14px;margin:0 0 8px;background:#13262b;border:1px solid #ffffff1c;color:inherit}.ytk button b{display:block;font-size:18px}.ytk button small{display:block;margin:4px 0 6px;opacity:.8;font-size:15px;line-height:1.35}.ytk button i{font-style:normal;font-size:14px;color:var(--har)}.ytk button:disabled:not(.var){opacity:.55}.ytk .var{background:#1f4a44}
 #pbody h3 small{font:400 17px/1 inherit;opacity:.75;margin-left:8px}
+body.cut #toast{opacity:0}#toast{transition:opacity .3s}
