@@ -15,7 +15,11 @@ const num = (v, a, b, d = 0) => typeof v === 'number' && isFinite(v) ? clamp(v, 
 // ---------- Taşıma ----------
 // Yayında claude odası; yerelde aynı tarayıcının iki sekmesi BroadcastChannel ile konuşur
 async function baglan(ad) {
-  if (window.claude?.use) { let r = null; try { r = await Promise.race([window.claude.use('room'), new Promise(q => setTimeout(q, 15000, null))]); } catch { /* yok say */ } if (!r) return null; let o; try { o = await r.join(ad); } catch { return null; } let koptu = 0; o.onPeers(() => { }, () => { koptu = 1; }); return { digerleri: () => o.peers().filter(p => !p.sameTab && p.kind !== 'agent').map(p => ({ id: p.peer, p: p.presence || {} })), ben: () => o.peers().find(p => p.sameTab)?.peer || '', gonder: p => { o.presence(p).catch(() => { }); }, ayril: () => { o.leave().catch(() => { }); }, koptu: () => koptu }; }
+  if (window.claude?.use) { let r = null; try { r = await Promise.race([window.claude.use('room'), new Promise(q => setTimeout(q, 15000, null))]); } catch { /* yok say */ } if (!r) return null; // Adlı oda verilmeyen sayfada herkesin odası kullanılır, aynı kodu taşıyanlar eşleşir
+    let o = null; try { o = await r.join(ad); } catch { /* ortak odaya düş */ } const ort = !o, k = new Set(); if (ort) { o = r; for (let i = 0; i < 40 && !r.connected(); i++) await new Promise(q => setTimeout(q, 250)); if (!r.connected()) return null; }
+    let koptu = 0; const birak = o.onPeers(() => { }, () => { koptu = 1; }), gonder = p => { for (const q in p) k.add(q); o.presence(p).catch(() => { }); }; if (ort) gonder({ oda: ad });
+    return { digerleri: () => o.peers().filter(p => !p.sameTab && p.kind !== 'agent' && (!ort || p.presence?.oda === ad)).map(p => ({ id: p.peer, p: p.presence || {} })), ben: () => o.peers().find(p => p.sameTab)?.peer || '', gonder, ayril: () => { birak?.(); if (ort) o.presence(Object.fromEntries([...k].map(q => [q, null]))).catch(() => { }); else o.leave().catch(() => { }); }, koptu: () => koptu };
+  }
   if (!window.BroadcastChannel || window.claude) return null; const c = new BroadcastChannel(ad), id = Math.random().toString(36).slice(2, 10), L = new Map(); let my = {}, bek = 0; const at = () => { bek = 0; c.postMessage({ id, p: my }); }; c.onmessage = e => { const m = e.data; if (!m?.id) return; if (m.git) return L.delete(m.id); const y = !L.has(m.id); L.set(m.id, { p: m.p, t: performance.now() }); if (y) at(); }; const iv = setInterval(at, 1000); at();
   return { digerleri: () => { const t = performance.now(); for (const [k, v] of L) if (t - v.t > 6000) L.delete(k); return [...L].map(([k, v]) => ({ id: k, p: v.p })); }, ben: () => id, gonder: p => { my = { ...my, ...p }; for (const k in my) if (my[k] === null) delete my[k]; if (!bek) { bek = 1; queueMicrotask(at); } }, ayril: () => { clearInterval(iv); c.postMessage({ id, git: 1 }); c.close(); }, koptu: () => 0 };
 }
@@ -65,7 +69,7 @@ export function updateOrtak(dt) {
   if (m.mod === 'yaris') yarisKare(dt, canli ? q : null);
   if (p.yerde) { p.yerde -= dt; if (m.mod === 'tren') ui.timer(Math.max(0, p.yerde)); if (p.yerde <= 0 || m.yerdeO) { p.yerde = 0; return bitir(m.yerdeO ? 'İkiniz de düştünüz' : 'Kimse yetişemedi'); } }
   const el = $('#ort'); if (el) { const o = m.pup.net, t = !canli || !o ? 'Ortağın bekleniyor' : m.mod === 'yaris' ? '' : m.yerdeO ? 'Ortağın yerde, yanına git' : `Ortağın: %${Math.round(o.hp)}`; if (el.textContent !== t) el.textContent = t; }
-  if ((m.gT -= dt) < 0) { m.gT = 1 / 15; gonder(); }
+  if (mac !== m) return; if ((m.gT -= dt) < 0) { m.gT = 1 / 15; gonder(); }
 }
 function gonder() {
   const m = mac, p = P(), c = p.car; if (!ag) return; const o = [y2(p.x), y2(p.z), y2(p.y), y2(wrap(p.a)), y2(p.speed || 0), (p.aiming ? 1 : 0) | (p.crouching ? 2 : 0) | (p.dead ? 4 : 0) | (p.yerde ? 8 : 0), SIL.indexOf(p.weapon), y2(G.camPitch), Math.round(p.hp / p.maxHp * 100), m.at]; const s = { o, kal: m.kal, pt: m.pt, yh: m.hazir ? 1 : 0 };

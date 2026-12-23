@@ -1,8 +1,8 @@
 // Giriş noktası: oyuncu, kamera, kontroller, kayıt, ana döngü
 import { THREE, G, Solid, V, clamp, lerp, damp, dampAng, wrap, dist2, R, smooth } from './util.js';
 import { renderer, initRender, updateSky, draw, camera, scene, spot, post, setQuality, onThunder } from './render.js';
-import { buildCity, updateCity, chimneys, places, DIST, sites } from './city.js';
-import { LOOKS } from './humans.js';
+import { buildCity, updateCity, chimneys, places, DIST, sites, districtAt } from './city.js';
+import { LOOKS, isit, isitThug } from './humans.js';
 import { Human } from './anim.js';
 import { Car } from './cars.js';
 import { initFx, updateFx } from './fx.js';
@@ -123,11 +123,12 @@ let fadeT = 0, last = 0, autoS = 0; function step(dt) {
 }
 function menuCam(t) { const a = t * .035, x = 172, z = 112; G.t = t; camera.position.set(x + Math.sin(a) * 6 - 14, 3.1 + Math.sin(t * .1) * .5, z + 5); camera.lookAt(x + 74 + Math.sin(a) * 8, 6.2, z - 34); if (camera.fov !== 52) { camera.fov = 52; camera.updateProjectionMatrix(); } }
 function loop(ms) { requestAnimationFrame(loop); if (G.manual || G.settings.tas && ms - last < 31) return; const raw = ms - last, dt = Math.min(.05, raw / 1000 || .016); last = ms; frame(dt, raw); }
-function frame(dt, raw = 16) { if (G.slow > 0 && !G.paused) { G.slow -= dt; dt *= .32; } if (G.menu) { mt += dt; menuCam(mt); G.dt = dt; updateWorld(dt); updateFx(dt); updateCity(dt, P); updateSky(dt, P); post.fade = damp(post.fade, 0, 1.2, dt); } else if (G.tekrar) tekrarKare(dt); else if (G.foto) fotoKare(dt); else if (!G.paused && !G.modal) { step(dt); kaydet(dt); ui.update(dt); touchMode(); } updateAudio(dt); draw(raw); haberKare(canvas, dt); fpsKare(performance.now()); }
+let isT = 0; const isiKare = dt => { if ((isT -= dt) > 0) return; const b = G.menu || G.paused || G.modal; if (!b && P) isitThug(districtAt(P.x, P.z)); isT = isit(!b, G.tel || input.tch) ? b ? .05 : .4 : 2; };
+function frame(dt, raw = 16) { isiKare(dt); if (G.slow > 0 && !G.paused) { G.slow -= dt; dt *= .32; } if (G.menu) { mt += dt; menuCam(mt); G.dt = dt; updateWorld(dt); updateFx(dt); updateCity(dt, P); updateSky(dt, P); post.fade = damp(post.fade, 0, 1.2, dt); } else if (G.tekrar) tekrarKare(dt); else if (G.foto) fotoKare(dt); else if (!G.paused && !G.modal) { step(dt); kaydet(dt); ui.update(dt); touchMode(); } updateAudio(dt); draw(raw); haberKare(canvas, dt); fpsKare(performance.now()); }
 let mt = 0;
 async function boot(data) {
   hot = data || null; const bar = (p, t) => { $('#load i').style.width = p + '%'; $('#load span').textContent = t; return new Promise(r => setTimeout(r, 30)); }; G.menu = 1; G.camYaw = 0; G.camPitch = -.1; G.settings.quality = input.tch ? 'dusuk' : 'orta'; const sv = read(); if (sv?.set) Object.assign(G.settings, sv.set); G.tel = input.tch;
-  try { await bar(8, 'Işıklar yakılıyor'); initRender(canvas); G.scene = scene; await bar(20, 'Tabelalar boyanıyor'); try { await Promise.race([Promise.all([document.fonts.load('60px Shrikhand', 'AİŞĞ'), document.fonts.load('60px Anton', 'AİŞĞ'), document.fonts.load('600 18px "Barlow Condensed"')]), new Promise(r => setTimeout(r, 2500))]); } catch { /* yedek yazı tipi */ } await bar(34, 'Şehir kuruluyor'); buildCity(); G.chimneys = chimneys; durakKur(scene); adaKur(); denizKur(); gizliKur(); ortakKur(); G.basla = begin; await bar(72, 'Taksiler çıkıyor'); initFx(); fxDinle(); initSlots(); P = G.player = new Player(); P.x = 182; P.z = 86; P.h.root.visible = false; G.rain = G.wet = G.rainTarget = 1; G.hour = 22.3; onThunder.f = () => sfx.thunder(); ui.init(); await bar(90, 'Yağmur başlıyor'); updateSky(.01, P); requestAnimationFrame(loop); await bar(100, ''); $('#load').remove(); G.tel = input.tch; mainMenu(); bulutKur(() => { if (G.menu && !G.modal) mainMenu(); }); }
+  try { await bar(8, 'Işıklar yakılıyor'); initRender(canvas); G.scene = scene; await bar(20, 'Tabelalar boyanıyor'); try { await Promise.race([Promise.all([document.fonts.load('60px Shrikhand', 'AİŞĞ'), document.fonts.load('60px Anton', 'AİŞĞ'), document.fonts.load('600 18px "Barlow Condensed"')]), new Promise(r => setTimeout(r, 2500))]); } catch { /* yedek yazı tipi */ } await bar(34, 'Şehir kuruluyor'); buildCity(); G.chimneys = chimneys; durakKur(scene); adaKur(); denizKur(); gizliKur(); ortakKur(); G.basla = begin; for (let i = 0; i < 16; i++) isit(1); await bar(72, 'Taksiler çıkıyor'); initFx(); fxDinle(); initSlots(); P = G.player = new Player(); P.x = 182; P.z = 86; P.h.root.visible = false; G.rain = G.wet = G.rainTarget = 1; G.hour = 22.3; onThunder.f = () => sfx.thunder(); ui.init(); await bar(90, 'Yağmur başlıyor'); updateSky(.01, P); requestAnimationFrame(loop); await bar(100, ''); $('#load').remove(); G.tel = input.tch; mainMenu(); bulutKur(() => { if (G.menu && !G.modal) mainMenu(); }); }
   catch (e) { console.error(e); $('#load').innerHTML = '<span>Oyun açılamadı. Tarayıcında WebGL 2 ve donanım hızlandırma açık olmalı.</span>'; }
 }
 const h = window.claude?.hot; h?.snapshot?.(() => ({ kayit: P && S.m > 0 ? pack() : null })); h?.ready ? h.ready(boot) : boot(h?.data);

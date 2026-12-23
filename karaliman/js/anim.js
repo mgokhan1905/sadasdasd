@@ -74,6 +74,7 @@ function face(f, u, q) { v4.copy(f).normalize().negate(); v5.copy(u).addScaledVe
 const SES = { a: [.15, .1, .5], e: [.1, .6, .45], ı: [.05, .35, .2], i: [.045, .9, .3], o: [.1, -.85, .2], ö: [.09, -.9, .3], u: [.045, -1, .2], ü: [.04, -1, .3], m: [0, .05, -.5], b: [0, 0, -.6], p: [0, 0, -.6], f: [.025, .15, .6], v: [.025, .1, .6], ş: [.03, -.55, .5], ç: [.03, -.5, .5], c: [.035, -.45, .5], j: [.03, -.5, .5], s: [.02, .45, .3], z: [.02, .4, .3], l: [.06, .2, .2], r: [.05, .1, .2], t: [.03, .3, .2], d: [.035, .3, .2], n: [.035, .25, .2], y: [.035, .6, .2], k: [.05, .15, .2], g: [.05, .15, .2], ğ: [.06, .1, .2], h: [.08, .1, .3] }, SUS = [0, 0, 0];
 const MIRIL = 'valla ben sana dedim oğlum o iş öyle olmaz, sabah gel konuşuruz. bu liman kimseye yar olmadı ki abi... geçen gün gördüm, bizim köşede bekliyordu; ';
 const ses = (t, i) => SES[(t[Math.floor(i)] || ' ').toLocaleLowerCase('tr')] || SUS;
+let uretT = 0; // yakın modeller aynı karede yığılmaz, arada uzak hali görünür
 export class Human {
   constructor(look, key) {
     this.geo = geoFor(look, key); this.look = look; this.bones = B.map(b => { const o = new THREE.Bone(); o.name = b[0]; o.rotation.order = 'YXZ'; return o; });
@@ -83,7 +84,7 @@ export class Human {
     this.gun = new THREE.Mesh(gunGeo('tabanca'), shiny); this.gun.castShadow = true; this.gun.visible = false; this.gun.position.set(.021, -.055, .0); this.bones[BI.handR].add(this.gun); this.agz = [0, 0, 0]; this.dis = this.hizT = 0; this.reloadD = 1; this.cyc = 0; this.browY = this.bones[BI.brow].position.y;
     this.r = B.map(() => [0, 0, 0]); this.ph = Math.random(); this.aimW = this.crW = this.recoil = this.hitT = this.punchT = this.reloadT = this.hipY = this.runW = this.wkW = this.airW = this.gdW = this.cryW = this.cvW = 0; this.seed = Math.random() * 10; this.atk = null; this.rag = null; this.hx = this.hz = 0; this.limp = 0; this.dirS = 0; this.lookS = this.lookP = 0; this.blk = Math.random() * 4; this.jw = 0; this.armW = [0, 0]; this.lean = 0; this.lx = 0; this.sway = 0;
   }
-  lod(d) { const g = this.geo[d < 24 ? 0 : 1]; if (this.mesh.geometry !== g) this.mesh.geometry = g; }
+  lod(d) { let y = d < 24 ? 0 : 1; if (!y && !this.geo.hazir) { const t = performance.now(); if (t < uretT) y = 1; else { this.geo[0]; uretT = performance.now() + 180; } } const g = this.geo[y]; if (this.mesh.geometry !== g) this.mesh.geometry = g; }
   setGun(k) { this.gun.visible = !!k && k !== 'yumruk'; if (this.gun.visible) this.gun.geometry = gunGeo(k); const o = this.gk; this.gk = this.gun.visible ? k : null; if (this.pr) this.pr.forEach(m => m.visible = false); this.cyc = 0; if (this.gk && o !== k) this.cek = 1; }
   reload(d) { this.reloadT = this.reloadD = d; this.dus = 0; }
   // şarjör, sürgü ve pompa ayrı parça olarak yalnız yakında ve oynarken çizilir
@@ -99,7 +100,7 @@ export class Human {
   // yön: dünya ekseninde darbe; bölge: 'kafa' | 'kol' | 'bacak' | 'govde'
   hit(dx, dz, part, k = 1) { const a = this.root.rotation.y, l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; this.hx = (dx * Math.cos(a) - dz * Math.sin(a)); this.hz = (dx * Math.sin(a) + dz * Math.cos(a)); this.hitT = 1; this.hitK = k; this.part = part; if (part === 'bacak') this.limp = 5; }
   strike(k, dur) { this.atk = { k, t: 0, d: dur }; }
-  fall(vx, vz, im) { if (!this.rag) { this.mesh.geometry = this.geo[0]; this.mesh.boundingSphere.radius = 2.6; this.rag = new Ragdoll(this, vx, vz, im); this.bones[BI.jaw].rotation.x = .12; this.bones[BI.lid].rotation.x = .55; } }
+  fall(vx, vz, im) { if (!this.rag) { if (this.geo.hazir) this.mesh.geometry = this.geo[0]; this.mesh.boundingSphere.radius = 2.6; this.rag = new Ragdoll(this, vx, vz, im); this.bones[BI.jaw].rotation.x = .12; this.bones[BI.lid].rotation.x = .55; } }
   kick(x, y, z) { if (!this.rag) return; const r = this.rag; r.still = 0; r.t = Math.min(r.t, 5); r.o.forEach(o => { o.x -= x / 60 * (.7 + Math.random() * .6); o.y -= y / 60 * (.7 + Math.random() * .6); o.z -= z / 60 * (.7 + Math.random() * .6); }); }
   up() { this.rag = null; this.mesh.boundingSphere.radius = 1.9; this.bones[0].position.set(0, .95, 0); }
   // s: {speed, dir, aim, pitch, crouch, dead, sit, talk, hands, scared, guard, cover, lean, air, carry, look, blind}

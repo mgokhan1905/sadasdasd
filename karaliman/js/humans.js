@@ -140,7 +140,15 @@ export function humanGeo(o, lo) {
   if (f) { const c1 = sh(hr, .95), c2 = sh(hr, .8), c3 = sh(hr, .65); for (const c of [c1, c2, c3]) s.km.set(c, SAC); s.tube([[1.775, 0, -.026, .078, .086, hr, [[HD, 1]]], [1.72, 0, -.04, .1, .092, hr, [[HD, 1]]], [1.64, 0, -.05, .108, .086, c1, [[HD, 1]]], [1.55, 0, -.058, .112, .076, c2, [[HD, .8], [3, .2]]], [1.47, 0, -.066, .104, .07, c2, [[HD, .5], [C, .5]]], [1.425, 0, -.074, .07, .05, c3, [[HD, .4], [C, .6]]]], 18, 3); } // omuz hizasında saç
   return s.done();
 }
-export function geoFor(look, key) { let g = key && cacheG.get(key); if (!g) { g = [humanGeo(look, false), humanGeo(look, true)]; if (key) cacheG.set(key, g); } return g; }
+// Yakın model yalnız gerektiğinde üretilir; ısıtma sırası ikisini de boş anlarda hazırlar
+export function geoFor(look, key) { let g = key && cacheG.get(key); if (!g) { let y = null; g = { get 0() { return y ||= humanGeo(look, false); }, 1: humanGeo(look, true), get hazir() { return !!y; } }; if (key) cacheG.set(key, g); } return g; }
+let isi = null; const THN = new Set();
+export function isitThug(d) { if (THN.has(d) || !THUG[d]) return; THN.add(d); for (const c of THUG[d]) for (let i = 0; i < 10; i++) isi?.push([1, () => thugLook(d, { pick: () => c, int: () => i })]); }
+// Bir adım: bir modelin uzak ya da yakın hali. yalniz=1 iken yalnız uzaklar (kısa iş)
+export function isit(yalniz, az) {
+  if (!isi) { isi = []; for (let i = 0; i < 16; i++) isi.push([1, () => pedLook({ int: () => i })]); for (const k in LOOKS) isi.push([1, () => [LOOKS[k], k]]); }
+  while (isi.length) { const j = isi.findIndex(q => q[0]), i = j >= 0 ? j : 0, q = isi[i]; if (j < 0 && yalniz) return false; const [l, k] = q[1](); if (q[0]) { const v = cacheG.has(k); geoFor(l, k); q[0] = 0; if (v) continue; return true; } isi.splice(i, 1); const g = geoFor(l, k); if (g.hazir || az && k[0] !== 'p') continue; g[0]; return true; } return false;
+}
 
 // ---------- Malzeme: kumaş kıvrımı, ten, saç teli, ıslak göz ----------
 export const humanMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82 });
