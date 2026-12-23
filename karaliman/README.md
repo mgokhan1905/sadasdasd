@@ -41,6 +41,7 @@ Oyun kolu ve dokunmatik ekran da desteklenir.
 - **Hikâye**: üç bölüm, 17 görev. İkinci bölüm ortakların sadakatine, üçüncü bölüm soygun planına ve kararlarına göre değişir.
 - **Uzun Gece**: ana menüden girilen, rastgele işlerden kurulu dayanma modu. Hikâye kaydına dokunmaz.
 - **Serbest şehir**: haraç noktaları, ortaklar, karşı baskınlar, sokak olayları, tanıklar, hikâyeli taksi müşterileri, gazino, tramvay, yarışlar, kendi taksi durağın, semtlerin hafızası ve gazete.
+- **Esnaf**: kıraathane, berber, lokanta, terzi ve sahafa girilir. Her birinin kendi hizmeti, sohbeti ve kalıcı sonucu olan küçük bir hikâyesi vardır. İkinci görevden sonra haritada görünürler.
 - **İki kişi**: ana menüden, dört harfli oda koduyla. Gece trenini birlikte soyma ya da taksi yarışı. Yayındaki sayfada claude.ai canlı odasını, yerelde aynı tarayıcının iki sekmesini kullanır. Hikâye kaydına dokunmaz.
 - **Ada ve deniz**: üçüncü bölümde açılır. Balıkçılık, dalış ve batıklar, tekne geliştirme, tekne yarışları, köylülerin işleri, fırtına, dört çeşit kaçak sefer, hikâye bitince yeni planla tekrarlanabilen tren soygunu.
 
@@ -57,6 +58,8 @@ Oyun kolu ve dokunmatik ekran da desteklenir.
 - `js/bolum3.js`, `js/ada.js`, `js/tren.js`: üçüncü bölüm; Sarnıç Adası, tekneler ve kaçak seferler; gece treni
 - `js/hafiza.js`, `js/durak.js`: semtlerin hafızası ve gazete; taksi durağı işletmesi
 - `js/hayat.js`: ortaklar, tanıklar, sokak olayları, mekân kadroları, kumar, hikâyeli yolcular
+- `js/dukkan.js`, `js/yan.js`: girilebilir dükkânlar ve hizmetleri; esnafın küçük hikâyeleri
+- `js/ogren.js`: açılış sahnesi, duruma göre ipuçları, görev arası yönlendirme
 - `js/mekan.js`, `js/sokak.js`: gazino, banka, atölye ve vapur; tramvay, kulübeler, kuşlar
 - `js/foto.js`: foto modu ve tekrar kamerası
 - `js/world.js`: trafik, yayalar, polis, çatışma yapay zekâsı
