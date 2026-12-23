@@ -57,7 +57,8 @@ const GOLGE = { demir: 1, beton: 1, kapi: 1, kapi2: 1, cati: 1, baca: 1, depo: 1
 // En çok kaç örnek çizilir (yakından uzağa)
 const TAVAN = { klasik: 900, alinlik: 700, kemer: 700, kepenk: 900, sade: 1300, demir: 320, beton: 320, konsol: 2600, payanda: 300, kose: 260, koseS: 260, ayak: 420, vitrin: 420, kapi: 90, kapi2: 90, parmak: 420, vazo: 160, cati: 160, baca: 160, anten: 120, depo: 90, boru: 260, bilezik: 700, cicek: 300, camasir: 120, tente: 260, fan: 90 };
 const HB = 28, hucre = new Map(), agM = {}; // hücre -> parça -> düz sayı dizisi (16 matris + 3 renk)
-export function parca(k, x, y, z, a = 0, sx = 1, sy = 1, sz = 1, c = W1) {
+export const taban = { y: 0 }; // yamaçtaki evler: parçaların yükselti payı
+export function parca(k, x, y, z, a = 0, sx = 1, sy = 1, sz = 1, c = W1) { y += taban.y;
   const q = Math.floor(x / HB) + '_' + Math.floor(z / HB); let h = hucre.get(q); if (!h) hucre.set(q, h = { x: (Math.floor(x / HB) + .5) * HB, z: (Math.floor(z / HB) + .5) * HB, p: {} });
   const s = Math.sin(a), o = Math.cos(a); (h.p[k] ||= { m: [], c: [] }).m.push(o * sx, 0, -s * sx, 0, 0, sy, 0, 0, s * sz, 0, o * sz, 0, x, y, z, 1); h.p[k].c.push(c[0], c[1], c[2]);
 }

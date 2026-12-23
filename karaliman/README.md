@@ -46,6 +46,7 @@ Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: g
 - **Hikâye**: üç bölüm, 17 görev. İkinci bölüm ortakların sadakatine, üçüncü bölüm soygun planına ve kararlarına göre değişir.
 - **Uzun Gece**: ana menüden girilen, rastgele işlerden kurulu dayanma modu. Hikâye kaydına dokunmaz.
 - **Serbest şehir**: haraç noktaları, ortaklar, karşı baskınlar, sokak olayları, tanıklar, hikâyeli taksi müşterileri, gazino, tramvay, yarışlar, kendi taksi durağın, semtlerin hafızası ve gazete.
+- **Ada**: şehrin dört yanından çıkan yollarla Kartal Tepesi'ne, göle, Zeytinli Köyü'ne, fenere ve plajlara gidilir. Mini harita ve tam harita bütün adayı gösterir; haritada tıklanan yere kır yollarından da rota çizilir.
 - **Esnaf**: kıraathane, berber, lokanta, terzi ve sahafa girilir. Her birinin kendi hizmeti, sohbeti ve kalıcı sonucu olan iki küçük hikâyesi vardır; ikincisi ilki bitince açılır ve oradaki seçimi hatırlar. İkinci görevden sonra haritada görünürler.
 - **İki kişi**: ana menüden, dört harfli oda koduyla. Gece trenini birlikte soyma ya da taksi yarışı. Yayındaki sayfada claude.ai canlı odasını, yerelde aynı tarayıcının iki sekmesini kullanır. Hikâye kaydına dokunmaz.
 - **Ada ve deniz**: üçüncü bölümde açılır. Balıkçılık, dalış ve batıklar, tekne geliştirme, tekne yarışları, köylülerin işleri, fırtına, dört çeşit kaçak sefer, hikâye bitince yeni planla tekrarlanabilen tren soygunu.
@@ -75,6 +76,7 @@ Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: g
 - `js/silah.js`: silah modelleri
 - `js/zemin.js`, `doku/`: yollar, kaldırımlar, çimen, deniz (`arac/doku.py`); `js/cim.js`: çimen yaprakları
 - `js/agac.js`, `agac/`: ağaç üreticisi ve yaprak, kabuk dokuları (`arac/agac.py`)
+- `js/kiyi.js`: adanın kıyısı, dağları, gölü ve kır yolları (yalnız hesap); `js/kir.js`: arazi, köprü, köy, bitkiler ve kır trafiği
 - `js/city.js`, `js/cars.js`: prosedürel şehir ve araçlar
 - `js/insan.js`, `insan/`: gerçekçi insan modelleri (yüz, saç, kıyafet parçaları ve dokular); `js/humans.js`: kişilerin görünüşü ve dosyalar inmezse kullanılan yedek modeller
 - `js/bina.js`: binalar (cumba, balkon, silme, çatı, köşk, depo) ve yalnız yakında çizilen kabartma parçalar
@@ -89,6 +91,6 @@ Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: g
 
 Yürüme ve koşma hareketleri: The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. (`ara3d` paketi üzerinden, MIT.)
 
-Çimen, toprak ve parke fotoğrafları: ambientCG (CC0): Grass 004, Ground 037, Paving Stones 070. Asfalt, beton ve su dokuları `arac/doku.py` ile üretildi.
+Çimen, toprak ve parke fotoğrafları: ambientCG (CC0): Grass 004, Ground 037, Paving Stones 070. Asfalt, beton, kaya ve su dokuları `arac/doku.py` ile üretildi.
 
 Ağaç dokuları `webgpu-trees` paketinden (resimler CC0 1.0): çınar kabuğu ambientCG Bark 009; çınar, çam, selvi ve hurma yaprakları ile diğer kabuklar o paketin yapay zekâyla üretilip kamu malı bırakılmış resimleridir.

@@ -41,4 +41,15 @@ ya = np.arctan2(fy, fx); w = np.where(F > 0, np.maximum(F, 1) ** -1.75, 0) * (np
 h = np.fft.ifft2(np.fft.fft2(r.standard_normal((N, N))) * w).real; h = (h - h.mean()) / h.std(); h = h + .16 * (h * h - 1)
 d1, d2, _ = tas(34 * 34); e1, e2, _ = tas(90 * 90); m = S(-1.1, 1.3, bant(2, 14)); k = (1 - S(.0, .22 + .3 * m, d2 - d1)) * .75 + (1 - S(0, .3, e2 - e1)) * .5 * m; k = np.clip(bulan(k, 1.6) * (.35 + .9 * m), 0, 1)
 yaz(5, gri(k), h, 5.5)
+# 6 kaya: 7,5 m karo; yatay tabakalı, kırıklı sırtlar
+def yatay(lo, hi, o):  # yatayda uzamış gürültü
+    E = np.hypot(fx * o, fy); w = np.exp(-(np.log2(np.maximum(E, .5) / np.sqrt(lo * hi)) / (np.log2(hi / lo) * .5)) ** 2); a = np.fft.ifft2(np.fft.fft2(r.standard_normal((N, N))) * w).real; return a / a.std()
+def kay(a, dx, dy):  # dikişsiz eğip bükme
+    Y, X = np.mgrid[0:N, 0:N]; X = (X + dx) % N; Y = (Y + dy) % N; i = X.astype(int) % N; j = Y.astype(int) % N; f = X - np.floor(X); g = Y - np.floor(Y); a1 = a[j, i] * (1 - f) + a[j, (i + 1) % N] * f; a2 = a[(j + 1) % N, i] * (1 - f) + a[(j + 1) % N, (i + 1) % N] * f; return a1 * (1 - g) + a2 * g
+h = np.zeros((N, N)); gen = 1.
+for o, (lo, hi) in enumerate([(2, 5), (5, 11), (11, 24), (24, 52), (52, 110), (110, 230)]):
+    a = 1 - np.abs(yatay(lo, hi, 1.9 if o < 3 else 1.2)) * .8; h += gen * np.clip(a, -.6, 1); gen *= .56
+h = kay(h, bant(2, 5) * 13, bant(2, 5) * 16); h = (h - h.mean()) / h.std(); bas = np.floor(h * 1.6 + bant(20, 60) * .1) / 1.6; h = h * .6 + bas * .4  # basamaklı kırılma
+oy = h - bulan(h, 14); o2 = h - bulan(h, 60); v = .47 + np.clip(oy, -1.2, .8) * .085 + np.clip(o2, -2, 2) * .035 + bant(150, 480) * .022 + bant(2, 6) * .02; pas = S(.5, 1.9, bant(2, 8)) * S(-.8, .6, h); lk = S(1.3, 2.1, bant(16, 60) + h * .3)
+yaz(6, np.stack([v + pas * .06 + lk * .05, v - .012 + pas * .015 + lk * .055, v - .045 - pas * .03 + lk * .02], -1), bulan(h, 1.6), 1.9)
 print(sum(os.path.getsize(f'{O}/{f}') for f in os.listdir(O)) // 1024, 'KB')

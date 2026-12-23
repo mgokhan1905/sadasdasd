@@ -1,4 +1,6 @@
 // Karaliman şehri: yol ızgarası, ilçeler, binalar, zemin, deniz, sokak eşyaları
+import { kirda, kirYol } from './kiyi.js';
+import { kirGuncelle, kirKur } from './kir.js';
 import { THREE, G, GeoB, Solid, NOISE, rng, lin, clamp, V, dist2, lerp, smooth } from './util.js';
 import { scene, U, noReflect, lampLights, post, camera, ufak } from './render.js';
 import { uKep } from './hafiza.js';
@@ -211,7 +213,7 @@ export function buildCity() {
   makeSignMat(); shopTex.value = shopAtlas(); const gb = new GeoB(), T = (x0, x1, z0, z1, y, col, t) => (t === 2 ? cimler.push([x0, x1, z0, z1, y]) : y > .18 && t === 1 && cimsiz.push([x0, x1, z0, z1]), gb.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, [t, 0, 0, 0]));
   const slab = (x0, x1, z0, z1, col, t) => { T(x0, x1, z0, z1, .15, col, t); const c = lin(0x77736a); const e = [1, 0, 0, 0]; gb.quad([x0, 0, z1], [x1, 0, z1], [x1, .15, z1], [x0, .15, z1], c, e); gb.quad([x1, 0, z0], [x0, 0, z0], [x0, .15, z0], [x1, .15, z0], c, e); gb.quad([x1, 0, z1], [x1, 0, z0], [x1, .15, z0], [x1, .15, z1], c, e); gb.quad([x0, 0, z0], [x0, 0, z1], [x0, .15, z1], [x0, .15, z0], c, e); };
   const W1 = lin(0xffffff), pave = lin(0x827c70), grass = lin(0x3f5426), cobble = lin(0x7c7264), yard = lin(0x6a665e);
-  T(-560, 560, -420, 341, 0, W1, 0); T(-470, -50, 341, 450, 0, yard, 3);
+  T(-522, 522, -388, 341, 0, W1, 0); T(-470, -50, 341, 450, 0, yard, 3);
   const add = (b, sg, cx) => { if (b.p.length) { const m = new THREE.Mesh(b.build(), cityMat); m.castShadow = m.receiveShadow = true; scene.add(m); } if (sg.p.length) { const k = Math.floor(sg.p[0] / 230) + '_' + Math.floor(sg.p[2] / 230), g = tabK[k] ||= new GeoB(); for (const q of 'pnuce') for (const v of sg[q]) g[q].push(v); } };
 
   for (let i = 0; i < 11; i++) for (let j = 0; j < 8; j++) {
@@ -232,13 +234,13 @@ export function buildCity() {
     add(b, sg);
   }
   // Kenar binaları: şehri kuzey, doğu ve batıdan kapatır
-  { const r = rng(77), b = new GeoB(), sg = new GeoB(); slab(-520, 520, -372, -358, pave, 1); slab(-520, -486, -358, 341, pave, 1); slab(486, 520, -358, 341, pave, 1);
-    for (let x = -505; x < 500;) { const w = r.range(18, 27); x < -210 ? warehouse(b, sg, r, x, x + w - .5, -382, -362, r.range(7, 11), 's') : apartment(b, sg, r, x, x + w, -382, -362, r.int(3, 6), 's', .3, 0, { d: 'neonluk' }); x += w; }
-    add(b, sg); for (const s of [-1, 1]) { const b2 = new GeoB(), s2 = new GeoB(); for (let z = -356; z < 330;) { const w = Math.min(r.range(18, 27), 341 - z); const a = s * 490, c = s * 508; s < 0 && z < 160 ? warehouse(b2, s2, r, Math.min(a, c), Math.max(a, c), z, z + w, 9, s < 0 ? 'e' : 'w') : apartment(b2, s2, r, Math.min(a, c), Math.max(a, c), z, z + w, r.int(3, 6), s < 0 ? 'e' : 'w', .3, 0, { d: 'neonluk' }); z += w; } add(b2, s2); } }
+  { const r = rng(77), b = new GeoB(), sg = new GeoB(); for (const [a, c] of [[-520, -53], [-31, 292], [308, 520]]) slab(a, c, -386, -358, pave, 1); for (const s of [-1, 1]) for (const [a, c] of [[-358, -15], [7, 160], [176, 242], [258, 341]]) slab(s < 0 ? -520 : 486, s < 0 ? -486 : 520, a, c, pave, 1); const kapi = (a, c, L) => L.find(([o, h]) => a < o + h && c > o - h), KK = [[-42, 14], [300, 11]], KY = [[-4, 14], [168, 11], [250, 11]];
+    for (let x = -505; x < 500;) { let w = r.range(18, 27); { const q = kapi(x, x + w, KK); if (q) { if (q[0] - q[1] - x > 12) w = q[0] - q[1] - x; else { x = q[0] + q[1]; continue; } } } if (r() < .42) { x += w; continue; } x < -210 ? warehouse(b, sg, r, x, x + w - .5, -382, -362, r.range(7, 11), 's') : apartment(b, sg, r, x, x + w, -382, -362, r.int(3, 6), 's', .3, 0, { d: 'neonluk' }); x += w; }
+    add(b, sg); for (const s of [-1, 1]) { const b2 = new GeoB(), s2 = new GeoB(); for (let z = -356; z < 330;) { let w = Math.min(r.range(18, 27), 341 - z); { const q = kapi(z, z + w, KY); if (q) { if (q[0] - q[1] - z > 12) w = q[0] - q[1] - z; else { z = q[0] + q[1]; continue; } } } if (r() < .42) { z += w; continue; } const a = s * 490, c = s * 508; s < 0 && z < 160 ? warehouse(b2, s2, r, Math.min(a, c), Math.max(a, c), z, z + w, 9, s < 0 ? 'e' : 'w') : apartment(b2, s2, r, Math.min(a, c), Math.max(a, c), z, z + w, r.int(3, 6), s < 0 ? 'e' : 'w', .3, 0, { d: 'neonluk' }); z += w; } add(b2, s2); } }
   coast(slab, T, add, pave, gb);
   streetProps(); dress(put);
   const g = new THREE.Mesh(gb.build(), groundMat); g.receiveShadow = true; scene.add(g); noReflect(g); g.frustumCulled = false;
-  backdrop(); binaBitir(cityMat); buildProps(); lightDecals(); trafficLights(); buildLife();
+  backdrop(); kirKur(); binaBitir(cityMat); buildProps(); lightDecals(); trafficLights(); buildLife();
   places.gazete = { x: (XS[5] + XS[6]) / 2, z: ZS[5] - 10 }; places.karakol = { x: XS[6] + 20, z: ZS[5] + 9.5 }; places.hastane = { x: XS[8] + 20, z: ZS[5] + 9.5 };
 }
 const tree = (k, x, z, r, s = 1) => { put(k, x, z, r() * 6, s * r.range(.8, 1.25), 0xffffff, .1); Solid.add(x - .25, z - .25, x + .25, z + .25, 4, { thin: true }); };
@@ -307,10 +309,8 @@ function coast(slab, T, add, pave, gb) {
   add(b, sg); for (const k in tabK) scene.add(new THREE.Mesh(tabK[k].build(), signMat)); const sea = new THREE.Mesh(denizAgi(), dalgaMat()); sea.frustumCulled = false; deniz0 = sea; scene.add(sea); noReflect(sea);
 }
 function backdrop() { // şehrin arkasındaki tepeler
-  const r = rng(9), b = new GeoB(), n = 90; for (const [R0, H, c] of [[640, 70, 0x2f3d2c], [900, 150, 0x3b4a50]]) { let p = null; for (let i = 0; i <= n; i++) { const a = Math.PI * (.97 + 1.06 * i / n), h = H * (.35 + .4 * Math.sin(i * .37 + H) + .25 * Math.sin(i * .91) + r() * .12) + 12, x = Math.cos(a) * R0 * 1.15, z = Math.sin(a) * R0 + 40, q = [x, Math.max(6, h), z]; if (p) { const e = v => [v[0] * .86, -2, v[2] * .86 + 5]; b.quad(e(p), e(q), q, p, lin(c)); } p = q; } }
-  const m = new THREE.Mesh(b.build(40), new THREE.MeshLambertMaterial({ vertexColors: true })); m.frustumCulled = false; scene.add(m);
-  const P = []; for (let i = 0; i < 420; i++) { const a = Math.PI * (1 + r()), R = r.range(560, 610); P.push(Math.cos(a) * R * 1.12, r.range(12, 42), Math.sin(a) * R + 40); } for (let i = 0; i < 60; i++) P.push(r.range(-900, 900), r.range(0, 3), r.range(900, 1100));
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const pm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: U.uNight, uTime: U.uTime }, vertexShader: `uniform float uTime;varying float f;void main(){f=.6+.4*sin(uTime*2.+position.x);vec4 p=modelViewMatrix*vec4(position,1.);gl_PointSize=3.;gl_Position=projectionMatrix*p;}`, fragmentShader: `uniform float uNight;varying float f;void main(){gl_FragColor=vec4(vec3(1.,.65,.3)*f*uNight*1.1,1.);}` }); const pt = new THREE.Points(g, pm); pt.frustumCulled = false; scene.add(pt);
+  const r = rng(9);
+  const P = [];   P.length = 0; for (let i = 0; i < 60; i++) P.push(r.range(-900, 900), r.range(0, 3), r.range(900, 1100)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const pm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: U.uNight, uTime: U.uTime }, vertexShader: `uniform float uTime;varying float f;void main(){f=.6+.4*sin(uTime*2.+position.x);vec4 p=modelViewMatrix*vec4(position,1.);gl_PointSize=3.;gl_Position=projectionMatrix*p;}`, fragmentShader: `uniform float uNight;varying float f;void main(){gl_FragColor=vec4(vec3(1.,.65,.3)*f*uNight*1.1,1.);}` }); const pt = new THREE.Points(g, pm); pt.frustumCulled = false; scene.add(pt);
 }
 function streetProps() {
   const r = rng(321), nearCross = (v, arr) => arr.some(a => Math.abs(v - a) < 17);
@@ -321,7 +321,7 @@ function streetProps() {
   XS.forEach((xx, i) => { const h = hwX(i); for (let z = -340, k = 0; z < 325; z += 14, k++) { if (nearCross(z, ZS)) continue; for (const s of [-1, 1]) { if (k % 2 === (s > 0 ? 0 : 1)) lamp(xx + s * (h + .8), z, s > 0 ? -Math.PI / 2 : Math.PI / 2); else deco(xx + s * (h + .9), z, s > 0 ? -Math.PI / 2 : Math.PI / 2, s, 0); } } });
 }
 function lightDecals() { // lamba altı ışık havuzları ve haleler
-  const b = new GeoB(), e = [0, 0, 0, 0], uv = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (const l of lamps) b.quad([l.x - l.r, .2, l.z + l.r], [l.x + l.r, .2, l.z + l.r], [l.x + l.r, .2, l.z - l.r], [l.x - l.r, .2, l.z - l.r], [1, .55, .22], e, uv);
+  const b = new GeoB(), e = [0, 0, 0, 0], uv = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (const l of lamps) l.g || b.quad([l.x - l.r, .2, l.z + l.r], [l.x + l.r, .2, l.z + l.r], [l.x + l.r, .2, l.z - l.r], [l.x - l.r, .2, l.z - l.r], [1, .55, .22], e, uv);
   const mt = (f, x) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: U.uNight, uRain: U.uRain, uSky: U.uSky }, ...f, ...x });
   const m = new THREE.Mesh(b.build(), mt({ vertexShader: `varying vec2 v;varying vec3 c;varying float d;attribute vec3 color;void main(){v=uv;c=color;vec4 p=modelViewMatrix*vec4(position,1.);d=-p.z;gl_Position=projectionMatrix*p;}`, fragmentShader: `varying vec2 v;varying vec3 c;varying float d;uniform float uNight;void main(){float r=length(v);float a=pow(max(1.-r,0.),2.2);gl_FragColor=vec4(c*a*.30*uNight*exp(-pow(d*.0035,2.)),1.);}` }, { polygonOffset: true, polygonOffsetFactor: -2 })); m.frustumCulled = false; scene.add(m); noReflect(m); G.lampZemin = m;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(lamps.flatMap(l => [l.x, l.y + .1, l.z]), 3));
@@ -339,13 +339,16 @@ function trafficLights() {
 let tA = 0, near = [];
 const kapiYakin = (k, p) => { const r = rooms[k]; return r && Math.abs(p.x - r.dc) < 9 && p.z > r.z1 - 1 && p.z < r.z1 + 13; };
 export function updateCity(dt, p) {
-  uFir.value = G.firtina || 0; deniz0.visible = !G.dalis; updateKnocks(dt); binaGuncelle(); cimGuncelle(); agacGuncelle(); if ((tA -= dt) < 0) { tA = .25; for (const u of ufak) { const b = u.o.boundingSphere, c = camera.position; if (b) { u.d = Math.hypot(b.center.x - c.x, b.center.z - c.z) - b.radius; u.o.visible = u.d < u.h * (u.h > 100 ? G.q?.es || 1 : 1); } } const a = trafMesh.geometry.attributes; tl.forEach((l, k) => { const f = (phase(l.i, l.j) + (l.ax ? 2 : 0)) % 4, c = f === 0 ? [.1, 1, .4] : f === 1 ? [1, .6, .05] : [1, .08, .04], y = f === 0 ? 3.17 : f === 1 ? 3.5 : 3.82; a.position.setXYZ(k, l.x, y, l.z); a.color.setXYZ(k, ...c); }); a.position.needsUpdate = a.color.needsUpdate = true; near = G.inside || G.deniz || G.tren ? inLamps.filter(l => !l.off && l.in === (G.deniz ? 'vapur' : G.tren ? 'tren' : G.inside)).sort((a, b) => dist2(a, p) - dist2(b, p)) : lamps.filter(l => !l.off && Math.abs(l.x - p.x) < 45 && Math.abs(l.z - p.z) < 45).concat(['salon', 'banka', 'atolye'].filter(k => sites[k === 'atolye' ? 'garaj' : k] && kapiYakin(k, p)).flatMap(k => inLamps.filter(l => !l.off && l.in === k).sort((a, b) => dist2(a, p) - dist2(b, p)).slice(0, 3))).sort((a, b) => dist2(a, p) - dist2(b, p)); }
+  uFir.value = G.firtina || 0; deniz0.visible = !G.dalis; updateKnocks(dt); binaGuncelle(); cimGuncelle(); kirGuncelle(dt); agacGuncelle(); if ((tA -= dt) < 0) { tA = .25; for (const u of ufak) { const b = u.o.boundingSphere, c = camera.position; if (b) { u.d = Math.hypot(b.center.x - c.x, b.center.z - c.z) - b.radius; u.o.visible = u.d < u.h * (u.h > 100 ? G.q?.es || 1 : 1); } } const a = trafMesh.geometry.attributes; tl.forEach((l, k) => { const f = (phase(l.i, l.j) + (l.ax ? 2 : 0)) % 4, c = f === 0 ? [.1, 1, .4] : f === 1 ? [1, .6, .05] : [1, .08, .04], y = f === 0 ? 3.17 : f === 1 ? 3.5 : 3.82; a.position.setXYZ(k, l.x, y, l.z); a.color.setXYZ(k, ...c); }); a.position.needsUpdate = a.color.needsUpdate = true; near = G.inside || G.deniz || G.tren ? inLamps.filter(l => !l.off && l.in === (G.deniz ? 'vapur' : G.tren ? 'tren' : G.inside)).sort((a, b) => dist2(a, p) - dist2(b, p)) : lamps.filter(l => !l.off && Math.abs(l.x - p.x) < 45 && Math.abs(l.z - p.z) < 45).concat(['salon', 'banka', 'atolye'].filter(k => sites[k === 'atolye' ? 'garaj' : k] && kapiYakin(k, p)).flatMap(k => inLamps.filter(l => !l.off && l.in === k).sort((a, b) => dist2(a, p) - dist2(b, p)).slice(0, 3))).sort((a, b) => dist2(a, p) - dist2(b, p)); }
   post.glow = G.inside ? [] : near.slice(0, 14).map(l => { const k = G.night * 2.6 * smooth(46, 26, dist2(l, p)); return { x: l.x, y: l.y, z: l.z, r: 9, c: [k, k * .52, k * .2] }; }); if (G.player?.car && G.night > .3) { const c = G.player.car; for (const s of [-1, 1]) { const q = c.point(s * c.d.w * .7, c.d.L / 2 + .5, .7); post.glow.push({ x: q.x, y: q.y, z: q.z, r: 3, c: [1.2, .95, .6] }); } }
   lampLights.forEach((l, i) => { const n = near[i]; if (!n) { l.intensity = 0; return; } l.position.set(n.x, n.y - .3, n.z); if (n.c) { l.color.setRGB(...n.c); l.intensity = 62 * n.k; return; } l.color.setHex(0xffb469); l.intensity = 95 * G.night * clamp((42 - dist2(n, p)) / 14, 0, 1); });
 }
 // ---------- Yol bulma ----------
 export function nearestNode(p) { let b = null, bd = 1e9; for (let i = 0; i < 12; i++) for (let j = 0; j < 9; j++) { const d = Math.abs(XS[i] - p.x) + Math.abs(ZS[j] - p.z); if (d < bd) { bd = d; b = [i, j]; } } return b; }
-export function findPath(a, b) { // düğümler arası A* (ızgara üzerinde)
+export function findPath(a, b) { // şehir dışındaysa ada yollarıyla kapıya, içeride ızgara
+  if (kirda(a.x, a.z) || kirda(b.x, b.z)) { const k = kirYol(a, b); return [...(k.g0 ? sokakYol(a, k.g0) : []), ...k.yol, ...(k.g1 ? sokakYol(k.g1, b) : [])]; } return sokakYol(a, b);
+}
+function sokakYol(a, b) { // düğümler arası A* (ızgara üzerinde)
   const s = nearestNode(a), e = nearestNode(b), K = (i, j) => i * 9 + j, open = [[0, s[0], s[1]]], g = { [K(...s)]: 0 }, from = {}; const hh = (i, j) => Math.abs(XS[i] - XS[e[0]]) + Math.abs(ZS[j] - ZS[e[1]]);
   while (open.length) { open.sort((x, y) => x[0] - y[0]); const [, i, j] = open.shift(); if (i === e[0] && j === e[1]) break; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = i + di, m = j + dj; if (n < 0 || m < 0 || n > 11 || m > 8) continue; const c = g[K(i, j)] + Math.abs(XS[n] - XS[i]) + Math.abs(ZS[m] - ZS[j]), k = K(n, m); if (g[k] === undefined || c < g[k]) { g[k] = c; from[k] = [i, j]; open.push([c + hh(n, m), n, m]); } } }
   const out = []; let c = e; while (c) { out.unshift({ x: XS[c[0]], z: ZS[c[1]], i: c[0], j: c[1] }); if (c[0] === s[0] && c[1] === s[1]) break; c = from[K(...c)]; }

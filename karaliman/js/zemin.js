@@ -2,13 +2,14 @@
 import { THREE, G, NOISE } from './util.js';
 import { U, renderer } from './render.js';
 import { XS, ZS } from './city.js';
+import { uKiyi, KX0, KZ0, KN, KM, KC } from './kiyi.js';
 const SS = 'float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}\n'; // iki yönde de tanımlı smoothstep
-const duz = L => { const d = new Uint8Array(24); L.forEach((c, i) => d.set([...c, 255], i * 4)); const t = new THREE.DataArrayTexture(d, 1, 1, 6); t.needsUpdate = true; return t; }; // doku inmezse düz renk
+const duz = L => { const d = new Uint8Array(28); L.forEach((c, i) => d.set([...c, 255], i * 4)); const t = new THREE.DataArrayTexture(d, 1, 1, 7); t.needsUpdate = true; return t; }; // doku inmezse düz renk
 export const uSade = { value: 0 }; // 1: sade çizim (düşük kalite)
-const tZ = { value: duz([[27, 26, 27], [74, 70, 63], [32, 40, 9], [82, 76, 27], [69, 67, 61], [20, 20, 20]]) }, tN = { value: duz(Array(6).fill([128, 128, 128])) };
+export const tZ = { value: duz([[27, 26, 27], [74, 70, 63], [32, 40, 9], [82, 76, 27], [69, 67, 61], [20, 20, 20], [150, 140, 124]]) }, tN = { value: duz(Array(7).fill([128, 128, 128])) };
 
 export async function zeminYukle(say) {
-  const gl = renderer.getContext(), N = G.tel ? 512 : 1024, L = 6, H = gl.TEXTURE_2D_ARRAY; let bit = 0;
+  const gl = renderer.getContext(), N = G.tel ? 512 : 1024, L = 7, H = gl.TEXTURE_2D_ARRAY; let bit = 0;
   const dizi = async (ad, ic, u) => {
     const tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(H, tex); gl.texStorage3D(H, Math.log2(N) + 1, ic, N, N, L); renderer.state.reset();
     await Promise.all(Array.from({ length: L }, async (_, i) => {
@@ -100,22 +101,24 @@ groundMat.onBeforeCompile = s => {
 
 // ---------- Deniz ----------  kameranın çevresinde sıklaşan ağ; yükseklik ada.js dalga() ile aynı
 export const denizAgi = () => { const A = 84, N = 46, p = [0, 0, 0], ix = []; for (let i = 1; i <= N; i++) { const r = i < 24 ? i * 2.6 : 62.4 * Math.pow(1.163, i - 24); for (let j = 0; j < A; j++) { const a = (j + (i & 1) * .5) / A * 6.28319; p.push(Math.sin(a) * r, 0, Math.cos(a) * r); } } for (let j = 0; j < A; j++) ix.push(0, 1 + j, 1 + (j + 1) % A); for (let i = 0; i < N - 1; i++) for (let j = 0; j < A; j++) { const a = 1 + i * A + j, b = 1 + i * A + (j + 1) % A, c = a + A, d = b + A; ix.push(a, c, b, b, c, d); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); return g; };
+const KARA = `uniform sampler2D kY;float dogal(vec2 p){return -texture(kY,(p-vec2(${KX0}.,${KZ0}.))/vec2(${KN * KC}.,${KM * KC}.)).r;}
+  float kara(vec2 p){vec2 b=vec2(abs(p.x+260.)-210.,p.y-450.),s=abs(p-vec2(0.,-14.))-vec2(520.,370.);float a=min(length(max(s,0.))+min(max(s.x,s.y),0.),length(max(b,0.))+min(max(b.x,b.y),0.));vec2 i=p-vec2(40.,1260.);float t=atan(i.x,i.y);a=min(a,length(i)-(150.+13.*sin(2.*t+1.2)+7.*sin(5.*t)+3.*sin(9.*t+2.)));return p.y<700.?min(a,dogal(p)):a;}`;
 export const uFir = { value: 0 };
 export const dalgaMat = () => new THREE.ShaderMaterial({
-  side: THREE.DoubleSide, uniforms: { uTime: U.uTime, uNight: U.uNight, tRef: U.tRef, uRefM: U.uRefM, uRefOn: U.uRefOn, sunD: U.uSun, sunC: U.uSunC, sky: U.uSky, skyT: U.uSkyT, sea: U.uSea, uRain: U.uRain, uFir, tZ, tN },
-  vertexShader: `varying vec3 w;varying vec4 r;varying vec2 eT;uniform mat4 uRefM;uniform float uTime,uRain,uFir;void main(){vec2 c=floor(cameraPosition.xz/2.)*2.;vec2 p=position.xz+c;p.y=clamp(p.y,352.,1900.);p.x=clamp(p.x,-1700.,1700.);float d=distance(p,cameraPosition.xz),f=smoothstep(230.,110.,d)*smoothstep(352.,366.,p.y);
+  side: THREE.DoubleSide, uniforms: { uTime: U.uTime, uNight: U.uNight, tRef: U.tRef, uRefM: U.uRefM, uRefOn: U.uRefOn, sunD: U.uSun, sunC: U.uSunC, sky: U.uSky, skyT: U.uSkyT, sea: U.uSea, kY: uKiyi, uRain: U.uRain, uFir, tZ, tN },
+  vertexShader: `varying vec3 w;varying vec4 r;varying vec2 eT;uniform mat4 uRefM;uniform float uTime,uRain,uFir;${KARA}void main(){vec2 c=floor(cameraPosition.xz/2.)*2.;vec2 p=position.xz+c;p.y=clamp(p.y,-1700.,1900.);p.x=clamp(p.x,-1700.,1700.);float d=distance(p,cameraPosition.xz),f=smoothstep(230.,110.,d)*smoothstep(1.,14.,kara(p));
     float a1=p.x*.11+uTime*1.1,a2=p.y*.17-uTime*1.35+p.x*.05,k=1.+uRain*1.1,b1=p.x*.09+p.y*.13-uTime*1.2,b2=p.y*.21-p.x*.07+uTime*1.7;float h=(sin(a1)*.13+sin(a2)*.11)*k+uFir*(sin(b1)*.7+sin(b2)*.3);
     eT=f*(k*vec2(cos(a1)*.0143+cos(a2)*.0055,cos(a2)*.0187)+uFir*vec2(cos(b1)*.063-cos(b2)*.021,cos(b1)*.091+cos(b2)*.063));w=vec3(p.x,-1.5+h*f,p.y);r=uRefM*vec4(w.x,-1.5,w.z,1.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
   fragmentShader: `varying vec3 w;varying vec4 r;varying vec2 eT;uniform float uTime,uNight,uRefOn,uRain,uFir;uniform sampler2D tRef;uniform highp sampler2DArray tZ,tN;uniform vec3 sunD,sunC,sky,skyT;uniform vec2 sea;${SS}${NOISE}
   const mat2 R=mat2(.8,.6,-.6,.8),Q=mat2(.29,.957,-.957,.29);
   vec3 D(vec2 p){vec3 q=texture(tN,vec3(p,5.)).rgb;return vec3(q.xy*2.-1.,q.z);}
-  float kara(vec2 p){vec2 b=vec2(abs(p.x+260.)-210.,p.y-450.);float a=min(p.y-356.,length(max(b,0.))+min(max(b.x,b.y),0.));vec2 i=p-vec2(40.,1260.);float t=atan(i.x,i.y);return min(a,length(i)-(150.+13.*sin(2.*t+1.2)+7.*sin(5.*t)+3.*sin(9.*t+2.)));}
+  ${KARA}
   void main(){vec2 p=w.xz+sea;float d=distance(cameraPosition,w),t=uTime,uz=ss(40.,600.,d),sert=1.+uRain*.5+uFir*1.2;
     vec3 a=D(p/41.+vec2(t*.022,t*.013)),b=D(R*p/15.+vec2(-t*.05,t*.034)),c=D(Q*p/5.1+vec2(t*.09,-t*.06)),e=D(R*Q*p/1.7+vec2(-t*.16,t*.13));
     float yuk=a.z*.6+b.z*.4;vec2 g=a.xy*.42+(b.xy*R)*.40+(c.xy*Q)*.30+(e.xy*(R*Q))*.20*(1.-ss(15.,60.,d));g*=.62*sert;g*=1.-.55*uz;
     if(uRain>.05&&d<40.){vec2 q=p*2.2,ci=floor(q);float h=h21(ci),ft=fract(t*1.1+h*7.);vec2 o=fract(q)-.5-(vec2(h21(ci+3.),h21(ci+5.))-.5)*.5;float l=length(o),hl=sin((l-ft*.45)*45.)*ss(.09,.0,abs(l-ft*.45))*(1.-ft);g+=o/max(l,.01)*hl*uRain*.5*(1.-d/40.);}
     vec3 n=normalize(vec3(g.x-eT.x*1.2,1.,g.y-eT.y*1.2)),v=normalize(cameraPosition-w);
-    float ks=min(kara(w.xz),200.),sg=ss(900.,1000.,w.z)*(1.-ss(0.,30.,ks)),nv=max(dot(n,v),0.);
+    float ks=min(kara(w.xz),200.),sg=max(ss(900.,1000.,w.z),w.z<700.?ss(4.,1.,dogal(w.xz)-ks):0.)*(1.-ss(0.,30.,ks)),nv=max(dot(n,v),0.);
     float f=.02+.98*pow(1.-max(nv,.04),5.)/(1.+uz*.9);
     vec3 dip=mix(vec3(.030,.105,.095),vec3(.008,.052,.075),ss(0.,70.,ks));dip=mix(dip,vec3(.13,.30,.25),sg*.85);dip*=.8+.4*vn(p*.012);
     float gun=1.-uNight;vec2 vh=normalize(v.xz+1e-4);float arka=pow(max(dot(-vh,normalize(sunD.xz+1e-4)),0.),3.)*.8+.35;dip+=vec3(.012,.085,.070)*ss(.52,.95,yuk+length(g)*.25)*arka*gun*(1.-uz);dip*=mix(1.,.07,uNight);

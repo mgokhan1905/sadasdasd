@@ -19,7 +19,7 @@ import { dukkanAct, updateDukkan, sacEk } from './dukkan.js';
 import { S, RACKETS, MISSIONS, guards, active, shop, pageText } from './missions.js';
 
 const P = () => G.player, near = (o, d) => dist2(P(), o) < d;
-export const busy = () => active() || G.yaris || G.gece || G.kacak || P().z > 465 || P().z < -1000; // şehir dışında sokak olayı olmaz
+export const busy = () => active() || G.yaris || G.gece || G.kacak || P().z > 465 || P().z < -1000 || G.kirda(P().x, P().z); // şehir dışında sokak olayı olmaz
 
 // ---------- Ortaklar ----------
 export const ORT = {
