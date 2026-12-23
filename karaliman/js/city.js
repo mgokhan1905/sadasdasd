@@ -89,7 +89,7 @@ cityMat.onBeforeCompile = s => {
     .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=em;`);
 };
 
-const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
+export const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
 groundMat.onBeforeCompile = s => {
   Object.assign(s.uniforms, { uNight: U.uNight, uTime: U.uTime, uWet: U.uWet, uRain: U.uRain, tRef: U.tRef, uRefM: U.uRefM, uRefOn: U.uRefOn, xs: { value: XS }, zs: { value: ZS } });
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 ext;varying float vT;varying vec3 vW;varying vec4 vR;uniform mat4 uRefM;`)
@@ -97,7 +97,7 @@ groundMat.onBeforeCompile = s => {
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vT;varying vec3 vW;varying vec4 vR;uniform sampler2D tRef;uniform float uNight,uTime,uWet,uRain,uRefOn,xs[12],zs[9];${NOISE}
   float ln(float d,float h){float w=fwidth(d);return 1.-smoothstep(h-w,h+w,abs(d));}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-    vec2 P=vW.xz;float n1=fbm(P*.12),n2=fbm(P*2.3),n3=vn(P*14.);float rgh=.95,pud=0.,hG=0.,cdG=distance(vW,cameraPosition);float fd=1.-smoothstep(40.,130.,distance(vW,cameraPosition));
+    vec2 P=vW.xz;if(P.y>900.)P-=vec2(40.,1260.);float n1=fbm(P*.12),n2=fbm(P*2.3),n3=vn(P*14.);float rgh=.95,pud=0.,hG=0.,cdG=distance(vW,cameraPosition);float fd=1.-smoothstep(40.,130.,distance(vW,cameraPosition));
     if(vT<.5){
       float dx=1e3,dz=1e3,hx=8.,hz=8.;for(int i=0;i<12;i++){float d=P.x-xs[i];if(abs(d)<abs(dx)){dx=d;hx=i==5?11.:8.;}}for(int j=0;j<9;j++){float d=P.y-zs[j];if(abs(d)<abs(dz)){dz=d;hz=(j==4||j==8)?11.:8.;}}
       vec3 as=vec3(.052,.052,.056)*(.75+.5*n1)*(.8+.4*mix(.5,n3,fd));
@@ -415,7 +415,7 @@ function trafficLights() {
 let tA = 0, near = [];
 const kapiYakin = (k, p) => { const r = rooms[k]; return r && Math.abs(p.x - r.dc) < 9 && p.z > r.z1 - 1 && p.z < r.z1 + 13; };
 export function updateCity(dt, p) {
-  updateKnocks(dt); if ((tA -= dt) < 0) { tA = .25; for (const u of ufak) { const b = u.o.boundingSphere, c = camera.position; if (b) { u.d = Math.hypot(b.center.x - c.x, b.center.z - c.z) - b.radius; u.o.visible = u.d < u.h; } } const a = trafMesh.geometry.attributes; tl.forEach((l, k) => { const f = (phase(l.i, l.j) + (l.ax ? 2 : 0)) % 4, c = f === 0 ? [.1, 1, .4] : f === 1 ? [1, .6, .05] : [1, .08, .04], y = f === 0 ? 3.17 : f === 1 ? 3.5 : 3.82; a.position.setXYZ(k, l.x, y, l.z); a.color.setXYZ(k, ...c); }); a.position.needsUpdate = a.color.needsUpdate = true; near = G.inside || G.deniz ? inLamps.filter(l => l.in === (G.deniz ? 'vapur' : G.inside)).sort((a, b) => dist2(a, p) - dist2(b, p)) : lamps.filter(l => !l.off && Math.abs(l.x - p.x) < 45 && Math.abs(l.z - p.z) < 45).concat(['salon', 'banka', 'atolye'].filter(k => sites[k === 'atolye' ? 'garaj' : k] && kapiYakin(k, p)).flatMap(k => inLamps.filter(l => l.in === k).sort((a, b) => dist2(a, p) - dist2(b, p)).slice(0, 3))).sort((a, b) => dist2(a, p) - dist2(b, p)); }
+  updateKnocks(dt); if ((tA -= dt) < 0) { tA = .25; for (const u of ufak) { const b = u.o.boundingSphere, c = camera.position; if (b) { u.d = Math.hypot(b.center.x - c.x, b.center.z - c.z) - b.radius; u.o.visible = u.d < u.h; } } const a = trafMesh.geometry.attributes; tl.forEach((l, k) => { const f = (phase(l.i, l.j) + (l.ax ? 2 : 0)) % 4, c = f === 0 ? [.1, 1, .4] : f === 1 ? [1, .6, .05] : [1, .08, .04], y = f === 0 ? 3.17 : f === 1 ? 3.5 : 3.82; a.position.setXYZ(k, l.x, y, l.z); a.color.setXYZ(k, ...c); }); a.position.needsUpdate = a.color.needsUpdate = true; near = G.inside || G.deniz || G.tren ? inLamps.filter(l => l.in === (G.deniz ? 'vapur' : G.tren ? 'tren' : G.inside)).sort((a, b) => dist2(a, p) - dist2(b, p)) : lamps.filter(l => !l.off && Math.abs(l.x - p.x) < 45 && Math.abs(l.z - p.z) < 45).concat(['salon', 'banka', 'atolye'].filter(k => sites[k === 'atolye' ? 'garaj' : k] && kapiYakin(k, p)).flatMap(k => inLamps.filter(l => l.in === k).sort((a, b) => dist2(a, p) - dist2(b, p)).slice(0, 3))).sort((a, b) => dist2(a, p) - dist2(b, p)); }
   post.glow = G.inside ? [] : near.slice(0, 14).map(l => { const k = G.night * 2.6 * smooth(46, 26, dist2(l, p)); return { x: l.x, y: l.y, z: l.z, r: 9, c: [k, k * .52, k * .2] }; }); if (G.player?.car && G.night > .3) { const c = G.player.car; for (const s of [-1, 1]) { const q = c.point(s * c.d.w * .7, c.d.L / 2 + .5, .7); post.glow.push({ x: q.x, y: q.y, z: q.z, r: 3, c: [1.2, .95, .6] }); } }
   lampLights.forEach((l, i) => { const n = near[i]; if (!n) { l.intensity = 0; return; } l.position.set(n.x, n.y - .3, n.z); if (n.c) { l.color.setRGB(...n.c); l.intensity = 62 * n.k; return; } l.color.setHex(0xffb469); l.intensity = 95 * G.night * clamp((42 - dist2(n, p)) / 14, 0, 1); });
 }

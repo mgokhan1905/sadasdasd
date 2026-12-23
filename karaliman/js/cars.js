@@ -70,7 +70,7 @@ const baseMat = () => {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(vE.y,.8,ds);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vE.z*(1.-ds);').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance+=em;'); };
   m.customProgramCacheKey = () => 'car'; m.u = u; return m;
 };
-let beamMat, wMat; const geos = {}, wg = {};
+let beamMat, wMat; export const geos = {}; const wg = {};
 export const PAINT = [0x9c2f22, 0x2f5a52, 0xc9a24a, 0x3c5878, 0xd9cfb6, 0x6b3f2a, 0x4a5a34, 0x8a8d8c, 0x1c2026, 0xb5622c].map(c => c);
 let blobMat;
 export class Car {
@@ -102,14 +102,14 @@ export class Car {
     const ra = clamp(-this.w * f * .0088, -.13, .13) + tr + (this.pt[1] + this.pt[3] - this.pt[0] - this.pt[2]) * .022, pa = clamp(-acc * .0052, -.062, .1) + tp + (this.pt[0] + this.pt[1] - this.pt[2] - this.pt[3]) * .014; this.rv += ((ra - this.roll) * ky - this.rv * ks) * dt; this.pv += ((pa - this.pitch) * ky - this.pv * ks) * dt; this.roll = clamp(this.roll + this.rv * dt, -.2, .2); this.pitch = clamp(this.pitch + this.pv * dt, -.16, .16); this.hv += (-this.hy * ky * 1.3 - this.hv * ks) * dt; this.hy = clamp(this.hy + this.hv * dt, -.13, .16); if (nl && af > 7 && R() < dt * 30) { const i = this.pt.findIndex((q, i) => q && R() < .6); if (i >= 0) { const p = this.point((i % 2 ? -1 : 1) * d.w, (i < 2 ? 1 : -1) * d.wb); G.fx?.sparks(p.x, .06, p.z, 2); } } this.spin += (C.h ? 0 : f) / d.r * dt;
     // sabit engeller
     const r = d.w + .08; for (const q of [d.L / 2 - r, 0, -d.L / 2 + r]) { const p = this.point(0, q), ox = p.x, oz = p.z; for (const b of Solid.near(p.x, p.z, r, _n)) if (b.knock && af > 4) { knock(b, this.vx, this.vz); this.vx *= .93; this.vz *= .93; this.hurt(1.5, b.x0, b.z0); }
-      const h = Solid.push(p, r, 0, .3); if (h) { this.x += p.x - ox; this.z += p.z - oz; const vn = this.vx * h.nx + this.vz * h.nz; if (vn < 0) { const J = -vn * 1.25; this.vx += h.nx * J; this.vz += h.nz * J; const tx = -h.nz, tz = h.nx, vt = this.vx * tx + this.vz * tz; this.vx -= tx * vt * .06; this.vz -= tz * vt * .06; this.w += (q * (s * h.nz * 0 + (c * h.nx - s * h.nz))) * J * .05; if (vn < -3) this.crash(-vn, p.x - h.nx * r, p.z - h.nz * r); } } }
+      const h = Solid.push(p, r, this.y > 1 ? this.y : 0, .3); if (h) { this.x += p.x - ox; this.z += p.z - oz; const vn = this.vx * h.nx + this.vz * h.nz; if (vn < 0) { const J = -vn * 1.25; this.vx += h.nx * J; this.vz += h.nz * J; const tx = -h.nz, tz = h.nx, vt = this.vx * tx + this.vz * tz; this.vx -= tx * vt * .06; this.vz -= tz * vt * .06; this.w += (q * (s * h.nz * 0 + (c * h.nx - s * h.nz))) * J * .05; if (vn < -3) this.crash(-vn, p.x - h.nx * r, p.z - h.nz * r); } } }
     // zemin yüksekliği (kaldırım)
     const gy = (this.x, G.groundY(this.x, this.z)); this.y = damp(this.y, gy, 16, dt); this.sync(dt);
     if (this.hp < this.max * .35 && !this.gone) { if ((this.sm = (this.sm || 0) - dt) < 0) { this.sm = .09; const p = this.point(0, d.L / 2 - .7, .9); G.fx?.smoke(p.x, p.y, p.z, this.dead ? .05 : .25, 1.4); if (this.hp < this.max * .15) G.fx?.fire(p.x, p.y, p.z, .5); } if (this.hp > 0 && this.hp < this.max * .15) this.hp -= dt * 5; if (this.dead && !this.boom) { this.boom = 1; this.bt = .1; } }
     if (this.boom === 1 && (this.bt -= dt) < 0) { this.boom = 2; this.mat.u.uDirt.value = 1; this.lights = 0; this.siren = 0; G.explode?.(this.x, .8, this.z, 6.5, 120, this.killer, this); this.dagil(); this.vx += R.range(-2, 2); this.vz += R.range(-2, 2); this.w += R.range(-2, 2); this.burn = 9; }
     if (this.burn > 0) { this.burn -= dt; if (R() < dt * 26) { const p = this.point(R.range(-.5, .5), R.range(-1, 1.4), .9); G.fx?.fire(p.x, p.y, p.z, 1.1); } }
   }
-  crash(v, x, z) { G.fx?.sparks(x, .6, z, Math.min(14, v)); G.sfx?.crash(clamp(v / 18, .15, 1), x, z); this.hurt(v * v * .045 * (this.armor || 1), x, z, v); if (this === G.player?.car) G.shake = Math.max(G.shake || 0, clamp(v / 22, 0, 1)); this.hitAt = G.t; }
+  crash(v, x, z) { G.fx?.sparks(x, this.y + .6, z, Math.min(14, v)); G.sfx?.crash(clamp(v / 18, .15, 1), x, z); this.hurt(v * v * .045 * (this.armor || 1), x, z, v); if (this === G.player?.car) G.shake = Math.max(G.shake || 0, clamp(v / 22, 0, 1)); this.hitAt = G.t; }
   hurt(n, x, z, v = n * .3) { if (this.god) return; this.hp -= n; if (x !== undefined && v > 2 && this.dents < 14) this.dent(x, z, clamp(v * .018, .05, .32)); if (x !== undefined && v > 4.5) this.hasar(v, x, z); }
   // ---------- Parça parça hasar ----------
   sahip() { if (!this.own) { this.own = 1; this.mesh.geometry = this.mesh.geometry.clone(); this.mesh.geometry.userData = geos[this.type].userData; } return this.mesh.geometry; }

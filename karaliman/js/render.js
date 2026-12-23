@@ -205,7 +205,7 @@ function reflect() {
   e[2] = cp.x; e[6] = cp.y; e[10] = cp.z + 1; e[14] = cp.w; refCam.projectionMatrixInverse.copy(pm).invert();
   const vis = hide.map(o => o.visible); hide.forEach(o => o.visible = false); const uz = ufak.filter(u => u.o.visible && !(u.d < (u.l ? 90 : 12))); uz.forEach(u => u.o.visible = false); const rv = rain.visible; rain.visible = false;
   const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
-  renderer.setRenderTarget(rtRef); renderer.clear(); renderer.render(scene, refCam);
+  renderer.setRenderTarget(rtRef); renderer.clear(); G.yans?.forEach(o => o.visible = true); renderer.render(scene, refCam); G.yans?.forEach(o => o.visible = false);
   renderer.shadowMap.autoUpdate = au; hide.forEach((o, i) => o.visible = vis[i]); uz.forEach(u => u.o.visible = true); rain.visible = rv;
 }
 function extra() { // ortam gölgesi + havadaki ışık + mercek

@@ -77,7 +77,7 @@ export const Solid = {
       p.x += nx * dep; p.z += nz * dep;
       if (!hit || dep > hit.d) hit = { nx, nz, d: dep, b };
     }
-    return hit;
+    if (p.z > 900 || p.z < -1000) G.kiyi?.(p, r); return hit;
   },
   topAt(x, z, y) { // ayağın altındaki en yüksek kutu
     let h = 0; for (const b of this.near(x, z, 0.2, _near2)) if (b.top <= y + 0.36 && b.top > h) h = b.top; return h;

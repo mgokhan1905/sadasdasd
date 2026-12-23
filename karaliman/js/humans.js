@@ -189,6 +189,10 @@ export const LOOKS = {
   deniz3: { top: 0x15151a, bottom: 0x22242c, shirt: 0x8a2a24, hair: HAIR[0], skin: SKINS[0], seventies: 1, flare: 1.15, shoes: 0x101012 },
   deniz4: { top: 0x1c2744, bottom: 0x1c2744, shirt: 0xe6e0d2, tie: 0x8a1c2a, hair: HAIR[0], skin: SKINS[0], shoes: 0x17110d },
   deniz5: { top: 0xe9e2d0, bottom: 0xe9e2d0, shirt: 0x1f1c1a, hair: HAIR[0], skin: SKINS[0], seventies: 1, flare: 1.15, shoes: 0xd8d0bc },
+  zuhre: { fem: 1, top: 0x2a4a5e, bottom: 0x2c2f38, shirt: 0xe6dcc4, hair: HAIR[0], skin: SKINS[1], coat: 1, flare: 1.1, shoes: 0x1c1714 },
+  tahir: { top: 0x2c2018, bottom: 0x1d1c20, shirt: 0x8a1c22, hair: HAIR[3], beard: 1, skin: SKINS[1], hat: 'kasket', hatC: 0x17130f, bulk: 1.24, scale: 1.06, coat: 1 },
+  makinist: { top: 0x2c3a52, bottom: 0x2c3a52, open: false, jacket: false, belt: 1, hair: HAIR[1], stache: 1, skin: SKINS[2], hat: 'kasket', hatC: 0x1c2434 },
+  ismet: { top: 0x5a5648, bottom: 0x3a3832, shirt: 0xd0c6ae, hair: HAIR[3], beard: 1, skin: SKINS[1], coat: 1, hat: 'kasket', hatC: 0x33312c },
   polis: { top: 0x24324c, bottom: 0x1b253a, shirt: 0xb9c4d0, tie: 0x141a26, hat: 'polis', skin: SKINS[0], belt: 1 },
 };
 const THUG = { rihtim: [[0x2e3b46, 0x23282e], [0x4b4a3f, 0x2c2b26], [0x5b3a2a, 0x23282e]], dumanli: [[0x5c5548, 0x3a352c], [0x46503c, 0x2c2f26], [0x6a4a30, 0x2e2a26]], neonluk: [[0x5a1f33, 0x201a22], [0x2a2434, 0x1c1a24], [0x6b5426, 0x241d14]], camlitepe: [[0x1c1d22, 0x1c1d22], [0x26282c, 0x26282c], [0x2c2a28, 0x1e1d1c]] };

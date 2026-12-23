@@ -8,17 +8,17 @@ export const $ = s => document.querySelector(s); const el = (h, c) => { const d 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const input = { k: {}, mx: 0, my: 0, jx: 0, jy: 0, fire: 0, aim: 0, tch: matchMedia('(pointer:coarse)').matches && !matchMedia('(pointer:fine)').matches };
 let base, T0 = {}, subQ = [], subT = 0, barks = [], rt = [], rtT = 0, lastD = '';
-const MX = 560, MZ = 420, MW = 1120, MH = 900;
+const MX = 560, MZ = 420, MW = 1120, MH = 1920;
 function drawBase() { // haritanın durağan katmanı
   base = document.createElement('canvas'); base.width = MW; base.height = MH; const c = base.getContext('2d'), X = x => x + MX, Z = z => z + MZ; c.fillStyle = '#0f3440'; c.fillRect(0, 0, MW, MH); c.fillStyle = '#2b3836'; c.fillRect(X(-520), Z(-400), 1040, 756); c.fillRect(X(-470), Z(341), 420, 109); c.fillStyle = '#9b9682'; c.fillRect(X(-486), Z(-358), 972, 699);
   for (const b of blocks) { c.fillStyle = b.id === '7,4' ? '#3f5a38' : { rihtim: '#2c474c', dumanli: '#4b4032', neonluk: '#4c3340', camlitepe: '#3b4a34', eskicarsi: '#574a2e' }[b.d]; c.fillRect(X(b.x0), Z(b.z0), b.x1 - b.x0, b.z1 - b.z0); }
-  c.fillStyle = '#c9c2a8'; c.fillRect(X(-486), Z(ZS[4] - 11), 972, 22); c.fillRect(X(-486), Z(ZS[8] - 11), 972, 22); c.fillRect(X(XS[5] - 11), Z(-358), 22, 699); c.fillStyle = '#17282b66'; for (const s of Object.values(sites)) c.fillRect(X(s.x0), Z(s.z0), s.x1 - s.x0, s.z1 - s.z0);
+  c.fillStyle = '#c9c2a8'; c.fillRect(X(-486), Z(ZS[4] - 11), 972, 22); c.fillRect(X(-486), Z(ZS[8] - 11), 972, 22); c.fillRect(X(XS[5] - 11), Z(-358), 22, 699); c.fillStyle = '#17282b66'; for (const s of Object.values(sites)) s.z0 < 500 && s.z0 > -500 && c.fillRect(X(s.x0), Z(s.z0), s.x1 - s.x0, s.z1 - s.z0); G.adaHarita?.(c, X, Z);
 }
 const IC = { gorev: '#e9ab3a', haraç: '#d23b2b', dukkan: '#8fd0c6', yaris: '#7fb0ff', nokta: '#ffffff', sayfa: '#f2e2b0' };
 export const icons = () => G.icons ? G.icons() : [];
 function dia(c, x, y, r, col) { c.save(); c.translate(x, y); c.rotate(Math.PI / 4); c.fillStyle = col; c.strokeStyle = '#0d0f0e'; c.lineWidth = r * .3; c.fillRect(-r, -r, r * 2, r * 2); c.strokeRect(-r, -r, r * 2, r * 2); c.restore(); }
 export function gpsTo(t) { G.gps = t; rtT = 0; }
-function route() { const t = G.gps || G.marker; if (!t) { rt = []; return; } const P = G.player, p = findPath(P, t); rt = [{ x: P.x, z: P.z }, ...p, { x: t.x, z: t.z }]; if (dist2(P, t) < 45) rt = []; if (G.gps && !G.marker && dist2(P, G.gps) < 18) G.gps = null; else if (G.gps && dist2(P, G.gps) < 18) G.gps = null; }
+function route() { const t = G.gps || G.marker; if (!t) { rt = []; return; } const P = G.player, p = P.z > 460 || t.z > 460 || P.car?.tekne ? [] : findPath(P, t); rt = [{ x: P.x, z: P.z }, ...p, { x: t.x, z: t.z }]; if (dist2(P, t) < 45) rt = []; if (G.gps && !G.marker && dist2(P, G.gps) < 18) G.gps = null; else if (G.gps && dist2(P, G.gps) < 18) G.gps = null; }
 function mini(dt) {
   const cv = $('#mm'), c = cv.getContext('2d'), P = G.player, S = 220, y = G.camYaw || 0, z = P.inCar ? clamp(1.15 - Math.abs(P.car.speed) * .012, .7, 1.15) : 1.5; if ((rtT -= dt) < 0) { rtT = .5; route(); }
   c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0f3440'; c.fillRect(0, 0, S, S); c.save(); c.translate(S / 2, S / 2 + 18); c.scale(z, z); c.rotate(y + Math.PI); c.translate(-P.x, -P.z); c.drawImage(base, -MX, -MZ);
@@ -53,7 +53,7 @@ export const ui = {
     if (car) { set('sp', Math.round(Math.abs(car.speed) * 3.6), v => { $('#spd b').textContent = v; }); set('ch', Math.round(clamp(car.hp / car.max, 0, 1) * 50), v => { $('#spd u').style.width = v * 2 + '%'; $('#spd u').style.background = v < 17 ? '#d23b2b' : ''; }); set('ra', station + car.d.ad, () => { $('#spd span').textContent = car.d.ad + ' · ' + STATIONS[station].ad; }); }
     set('st', G.wanted.level + (G.wanted.hide > 2 ? 'h' : ''), () => { $('#stars').innerHTML = G.wanted.level ? [1, 2, 3, 4, 5].map(i => `<i class="${i <= G.wanted.level ? 'on' : ''}"></i>`).join('') : ''; $('#stars').classList.toggle('fl', G.wanted.hide > 2); });
     const aim = P.aiming || car && input.aim; $('#cross').style.opacity = aim && !G.cut ? 1 : 0; $('#cross').style.setProperty('--g', 4 + (P.bloom || 0) * 260 + 'px'); $('#cross').classList.toggle('hot', !!P.onFoe);
-    const d = districtAt(P.x, P.z); if (d !== lastD) { lastD = d; const w = $('#where'); w.textContent = DIST[d].ad; w.style.opacity = 1; clearTimeout(this.wt); this.wt = setTimeout(() => w.style.opacity = 0, 3500); }
+    const d = G.yerAd?.(P) || districtAt(P.x, P.z); if (d !== lastD) { lastD = d; const w = $('#where'); w.textContent = DIST[d]?.ad ?? d; w.style.opacity = 1; clearTimeout(this.wt); this.wt = setTimeout(() => w.style.opacity = 0, 3500); }
     const m = G.marker, wp = $('#wp'); if (m && !G.cut) { const s = toScreen(m.x, (m.y || 0) + 2.6, m.z), x = clamp(s.back ? innerWidth - s.x : s.x, 40, innerWidth - 40), y = s.back ? innerHeight - 60 : clamp(s.y, 60, innerHeight - 60); wp.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`; wp.style.display = ''; set('wd', Math.round(dist2(P, m)), v => { wp.lastChild ? wp.lastChild.textContent = v + ' m' : wp.append(v + ' m'); }); } else wp.style.display = 'none';
     let su = 0; for (const p of G.people) if (p.kind === 'thug' && p.st === 'idle' && !p.dead && !p.ally) su = Math.max(su, p.sus); $('#sus').style.opacity = su > .03 ? 1 : 0; $('#sus i').style.width = su * 100 + '%';
     for (let i = barks.length - 1; i >= 0; i--) { const b = barks[i]; b.t -= dt; const s = toScreen(b.p.x, b.p.y + 2.05, b.p.z); b.s.style.left = s.x + 'px'; b.s.style.top = s.y + 'px'; b.s.style.display = s.back ? 'none' : ''; if (b.t < 0 || b.p.dead) { b.s.remove(); barks.splice(i, 1); } }
