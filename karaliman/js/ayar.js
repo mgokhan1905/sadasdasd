@@ -1,15 +1,15 @@
 // Ayarlar ekranı ve kayıt taşıma pencereleri
 import { G } from './util.js';
-import { setQuality, fps, cozunurluk } from './render.js';
+import { setQuality, fps, boyut } from './render.js';
 import { ui, input, $, esc } from './ui.js';
 import { kodla, coz, bulut, bulutYaz, tara, ne } from './kayit.js';
 import { dokDuzen } from './dokunma.js';
-const AD = { dusuk: 'Düşük', orta: 'Orta', yuksek: 'Yüksek' };
+const AD = { dusuk: 'Düşük', orta: 'Orta', yuksek: 'Yüksek', '4k': '4K' };
 const sat = (ad, alt, ic) => `<div class="row"><span>${ad}${alt ? `<small>${alt}</small>` : ''}</span>${ic}</div>`, anah = (id, v) => `<button id="${id}" aria-pressed="${!!v}">${v ? 'Açık' : 'Kapalı'}</button>`, kay = (k, t, a, b, d = '') => sat(t, d, `<input type="range" id="s${k}" aria-label="${t}" min="${a}" max="${b}" step=".05" value="${G.settings[k]}">`);
 export const ekAyar = []; // başka modüllerin satırları: [html(), bağla()]
 export function settings(h, pack) {
   const s = G.settings, oto = s.oto !== 0;
-  h.innerHTML = sat('Grafik kalitesi', 'Otomatik: cihazına göre kendisi yükselir ya da düşer', `<select id="sq"><option value="oto">Otomatik (${AD[s.quality]})</option><option value="dusuk">Düşük</option><option value="orta">Orta</option><option value="yuksek">Yüksek</option></select>`) + sat('Kare hızını göster', 'Saniyedeki kare, kalite ve çözünürlük', anah('sf', s.fps)) + sat('Pil tasarrufu', 'Saniyede 30 kareyle sınırlar, telefonu serin tutar', anah('sp', s.tas))
+  h.innerHTML = sat('Grafik kalitesi', 'Otomatik: cihazına göre kendisi yükselir ya da düşer', `<select id="sq"><option value="oto">Otomatik (${AD[s.quality]})</option><option value="dusuk">Düşük</option><option value="orta">Orta</option><option value="yuksek">Yüksek</option>${input.tch ? '' : '<option value="4k">4K (güçlü ekran kartı)</option>'}</select>`) + sat('Kare hızını göster', 'Saniyedeki kare, kalite ve çözünürlük', anah('sf', s.fps)) + sat('Pil tasarrufu', 'Saniyede 30 kareyle sınırlar, telefonu serin tutar', anah('sp', s.tas))
     + (input.tch ? sat('Dokunmatik düğmeler', 'Yerlerini, boylarını ve görünürlüğünü ayarla', '<button id="sk">Düzenle</button>') : '')
     + sat('Zorluk', '', '<select id="sd"><option value="0">Sakin</option><option value="1">Dengeli</option><option value="2">Sert</option></select>') + kay('sens', 'Bakış hassasiyeti', .3, 2.5) + kay('vol', 'Ana ses', 0, 1) + kay('music', 'Müzik', 0, 1) + ekAyar.map(e => e[0]()).join('') + sat('Dikey bakışı ters çevir', '', anah('si', s.invert))
     + sat('Kaydı taşı', bulut.acik ? 'Kaydın hesabına özel alanda duruyor, öbür cihazında ana menüde çıkar' : 'Kodu kopyala, öbür cihazda yapıştır', '<button id="sx">Aç</button>');
@@ -19,7 +19,7 @@ export function settings(h, pack) {
   if ($('#sk')) $('#sk').onclick = () => { const gz = ['menu', 'pause', 'modal'].map(q => $('#' + q)).filter(q => !q.classList.contains('hid')); gz.forEach(q => q.classList.add('hid')); dokDuzen(() => { gz.forEach(q => q.classList.remove('hid')); }); };
   $('#sx').onclick = () => tasi(pack, h); ekAyar.forEach(e => e[1]());
 }
-let el, t0 = 0; export function fpsKare(ms) { if (!G.settings.fps) { if (el) { el.remove(); el = null; } return; } if (ms - t0 < 400) return; t0 = ms; if (!el) { el = document.createElement('div'); el.id = 'fps'; document.body.append(el); } const v = Math.round(fps.v); el.textContent = `${v} kare · ${AD[G.settings.quality]} · %${Math.round(cozunurluk() * 100)}`; el.className = v >= 50 ? '' : v >= 28 ? 'o' : 'k'; }
+let el, t0 = 0; export function fpsKare(ms) { if (!G.settings.fps) { if (el) { el.remove(); el = null; } return; } if (ms - t0 < 400) return; t0 = ms; if (!el) { el = document.createElement('div'); el.id = 'fps'; document.body.append(el); } const v = Math.round(fps.v); el.textContent = `${v} kare · ${AD[G.settings.quality]} · ${boyut()}`; el.className = v >= 50 ? '' : v >= 28 ? 'o' : 'k'; }
 // Pencere duraklatma ekranının içinde de açılabilir: kendi kutusunda durur
 function tasi(pack, h) {
   const p = pack(), kap = document.createElement('div'); kap.className = 'tasi'; const bitir = m => { kap.remove(); if (m) G.kayitAl(m); };

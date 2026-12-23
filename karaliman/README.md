@@ -37,6 +37,10 @@ Teknede aynı tuşlar geçer: W gaz, S tornistan, A ve D dümen, Boşluk sert d�
 
 Oyun kolu ve dokunmatik ekran da desteklenir.
 
+## Grafik
+
+Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: görüntü 3840x2160 piksel (başka oranlı ekranda aynı piksel sayısı) çizilir, kare hızı düşerse çözünürlük kendiliğinden azalır. Otomatik ayar, ekran kartı yetişiyorsa 4K'ya kadar çıkar.
+
 ## Modlar
 
 - **Hikâye**: üç bölüm, 17 görev. İkinci bölüm ortakların sadakatine, üçüncü bölüm soygun planına ve kararlarına göre değişir.

@@ -149,21 +149,22 @@ export const uFir = { value: 0 }; const dalgaMat = () => { const m = new THREE.S
 
 // Dükkân bantlarındaki elle boyanmış yazılar (kırmızı: harf, yeşil: gölge ve çerçeve)
 const SHOP = ['BAKKAL NURİ', 'MANAV', 'KASAP HALİL', 'TERZİ AGOP', 'ECZANE', 'KIRTASİYE', 'BERBER SAİM', 'SAATÇİ', 'TUHAFİYE', 'KURU KAHVECİ', 'LOKANTA', 'MUHALLEBİCİ', 'PLAK EVİ', 'FOTO İPEK', 'KUNDURACI', 'NALBUR', 'ÇİÇEKÇİ', 'SAHAF', 'TERLİKÇİ', 'KURU TEMİZLEME', 'ELEKTRİKÇİ', 'RADYO TAMİRİ', 'ŞEKERCİ', 'FIRIN', 'TURŞUCU', 'BALIKÇI', 'ZÜCCACİYE', 'HALICI', 'OYUNCAKÇI', 'PİYANGO', 'YORGANCI', 'ANAHTARCI'];
-function shopAtlas() { const c = document.createElement('canvas'); c.width = 1024; c.height = 2048; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 2048); x.textAlign = 'center'; x.textBaseline = 'middle'; SHOP.forEach((t, i) => { const X = (i % 2) * 512, Y = (15 - (i >> 1)) * 128, ff = ['Shrikhand', 'Anton', 'Barlow Condensed'][i % 3]; let fs = 74; const set = () => x.font = `${i % 3 === 2 ? 700 : 400} ${fs}px "${ff}",Impact,sans-serif`; set(); while (x.measureText(t).width > 440) { fs--; set(); } x.strokeStyle = '#0f0'; x.lineWidth = 4; x.strokeRect(X + 12, Y + 12, 488, 104); x.fillStyle = '#0f0'; x.fillText(t, X + 260, Y + 71); x.globalCompositeOperation = 'lighter'; x.fillStyle = '#f00'; x.fillText(t, X + 256, Y + 66); x.globalCompositeOperation = 'source-over'; }); const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; }
+const TK = () => G.tel ? 1 : 2; // yazı dokusu: bilgisayarda iki kat keskin
+function shopAtlas() { const c = document.createElement('canvas'); c.width = 1024 * TK(); c.height = 2048 * TK(); const x = c.getContext('2d'); x.scale(TK(), TK()); x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 2048); x.textAlign = 'center'; x.textBaseline = 'middle'; SHOP.forEach((t, i) => { const X = (i % 2) * 512, Y = (15 - (i >> 1)) * 128, ff = ['Shrikhand', 'Anton', 'Barlow Condensed'][i % 3]; let fs = 74; const set = () => x.font = `${i % 3 === 2 ? 700 : 400} ${fs}px "${ff}",Impact,sans-serif`; set(); while (x.measureText(t).width > 440) { fs--; set(); } x.strokeStyle = '#0f0'; x.lineWidth = 4; x.strokeRect(X + 12, Y + 12, 488, 104); x.fillStyle = '#0f0'; x.fillText(t, X + 260, Y + 71); x.globalCompositeOperation = 'lighter'; x.fillStyle = '#f00'; x.fillText(t, X + 256, Y + 66); x.globalCompositeOperation = 'source-over'; }); const t = new THREE.CanvasTexture(c); t.anisotropy = G.tel ? 4 : 16; return t; }
 // ---------- Tabela atlası ----------
 const SIGNS = ['YAKAMOZ', 'OTEL', 'SİNEMA', 'LOKANTA', 'ECZANE', 'KIRAATHANE', 'BERBER', 'PLAKÇI', 'MEYHANE', 'TERZİ', 'BİLARDO', 'PASTANE', 'FOTO İPEK', 'KUYUMCU', 'OTO TAMİR', 'BÜFE',
   'MAVİ AY BAR', 'TİYATRO', 'SAATÇİ', 'SAHAF', 'HAMAM', 'GECE KULÜBÜ', 'BALIKÇI', 'KARALİMAN POSTASI', 'NAKLİYAT', 'DEPO 7', 'LİMAN İŞLETMESİ', 'HAGOP USTA', 'KARAKOL', 'HASTANE', 'DEMİR DÖKÜM', 'İKTİSAT BANKASI'];
 const SC = ['#ff3d6e', '#38e0ff', '#ffb52e', '#ff6a3d', '#42ff9a', '#ffd98a', '#ff4a4a', '#c56bff'];
 function signAtlas() {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 2048; const x = c.getContext('2d'); x.fillStyle = '#050507'; x.fillRect(0, 0, 1024, 2048);
+  const c = document.createElement('canvas'); c.width = 1024 * TK(); c.height = 2048 * TK(); const x = c.getContext('2d'); x.scale(TK(), TK()); x.fillStyle = '#050507'; x.fillRect(0, 0, 1024, 2048);
   SIGNS.forEach((t, i) => {
     const X = (i % 2) * 512, Y = (i >> 1) * 128, col = SC[(i * 5 + (i >> 2)) % 8]; x.save(); x.beginPath(); x.rect(X, Y, 512, 128); x.clip();
     const pl = i >= 23; x.fillStyle = pl ? ['#23303a', '#3a1f1a', '#1d2f27'][i % 3] : '#0b0a10'; x.fillRect(X, Y, 512, 128);
-    x.strokeStyle = pl ? '#d8c9a0' : col; x.lineWidth = 5; if (!pl) { x.shadowColor = col; x.shadowBlur = 16; } x.strokeRect(X + 12, Y + 12, 488, 104);
+    x.strokeStyle = pl ? '#d8c9a0' : col; x.lineWidth = 5; if (!pl) { x.shadowColor = col; x.shadowBlur = 16 * TK(); } x.strokeRect(X + 12, Y + 12, 488, 104);
     let fs = 72; const ff = i % 3 === 1 || pl ? 'Anton' : 'Shrikhand'; x.font = `400 ${fs}px ${ff},Impact,sans-serif`; while (x.measureText(t).width > 430) x.font = `400 ${--fs}px ${ff},Impact,sans-serif`;
-    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = pl ? '#eadfbd' : col; x.fillText(t, X + 256, Y + 68); if (!pl) { x.shadowBlur = 5; x.fillStyle = '#fff6ea'; x.globalAlpha = .55; x.fillText(t, X + 256, Y + 68); } x.restore();
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = pl ? '#eadfbd' : col; x.fillText(t, X + 256, Y + 68); if (!pl) { x.shadowBlur = 5 * TK(); x.fillStyle = '#fff6ea'; x.globalAlpha = .55; x.fillText(t, X + 256, Y + 68); } x.restore();
   });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = G.tel ? 4 : 16; return t;
 }
 let signMat; sign.mat = () => signMat;
 function makeSignMat() {
@@ -253,7 +254,7 @@ function leafTex(k) {
   if (k === 'palm') { x.strokeStyle = tone(.9); x.lineWidth = 5; x.beginPath(); x.moveTo(128, 256); x.lineTo(128, 6); x.stroke(); for (let i = 0; i < 58; i++) { const y = 250 - i * 4.2, l = 118 * Math.sin(Math.min(1, (i + 6) / 26) * 1.57) * (1 - i / 74); for (const s of [-1, 1]) L(128, y, s * (1.15 - i * .008), l, 5.5, tone(r.range(.65, 1.05))); } }
   else if (k === 'cam') { for (let i = 0; i < 26; i++) { const a = r.range(-1.5, 1.5), d = r.range(0, 90), px = 128 + Math.sin(a) * d, py = 200 - Math.cos(a) * d; x.strokeStyle = '#5a4a34'; x.lineWidth = 2; x.beginPath(); x.moveTo(128, 210); x.lineTo(px, py); x.stroke(); for (let q = 0; q < 34; q++) L(px + r.range(-4, 4), py + r.range(-4, 4), r.range(-3.1, 3.1), r.range(18, 36), 1.7, tone(r.range(.5, 1.05))); } }
   else for (let i = 0; i < 95; i++) { const a = r.range(-3.14, 3.14), d = 104 * Math.sqrt(r()); L(128 + Math.sin(a) * d, 128 + Math.cos(a) * d, r.range(-3.1, 3.1), r.range(26, 44), r.range(9, 15), tone(lerp(.45, 1.05, i / 95) * r.range(.85, 1.1))); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = G.tel ? 4 : 16; return t;
 }
 class LeafB { constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; } card(c, r, up, w, h, ctr, col) { const k = this.p.length / 3; for (const [a, b] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const q = c.clone().addScaledVector(r, a * w / 2).addScaledVector(up, (b - .5) * h), n = q.clone().sub(ctr); n.y += .35 * n.length(); n.normalize(); this.p.push(q.x, q.y, q.z); this.n.push(n.x, n.y, n.z); this.u.push((a + 1) / 2, b); this.c.push(...col); } this.i.push(k, k + 1, k + 2, k, k + 2, k + 3); } done() { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(this.i); return g; } }
 function leafGeo(k) {

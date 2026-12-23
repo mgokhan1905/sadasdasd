@@ -11,6 +11,7 @@ const Q = {
   dusuk: { dpr: .7, shadow: 0, ref: 0, msaa: 0, lamps: 2, far: 420, es: .6 },
   orta: { dpr: 1, shadow: 2048, far2: 1536, ref: .33, msaa: 2, lamps: 4, far: 700, ao: 8, vol: 1, es: 1, yar: 1 },
   yuksek: { dpr: 1.5, shadow: 4096, far2: 3072, ref: .5, msaa: 4, lamps: 6, far: 1100, ao: 14, vol: 1, ray: 14, lens: 1, es: 1.7 },
+  '4k': { dpr: 2, uhd: 1, shadow: 4096, far2: 4096, ref: .4, msaa: 2, lamps: 8, far: 1300, ao: 14, vol: 1, ray: 14, lens: 1, es: 2 }, // uhd: ekran küçük olsa da 3840x2160 piksel çizilir
 };
 export let sun, sun2, hemi, lampLights = [], spot, flash;
 let sky, rtMain, rtRef, bl = [], fsq, fsCam, fsScene, mDown, mUp, mComp, refCam, rain, pmrem, envScene, envSky, envRT, envT = 0;
@@ -43,6 +44,7 @@ export function initRender(canvas) {
   addEventListener('resize', resize); resize();
 }
 export function setQuality(n) {
+  if (n === '4k' && G.tel) n = 'yuksek'; // telefonda bellek yetmez
   q = Q[n] || Q.orta; G.settings.quality = n; G.q = q;
   renderer.shadowMap.enabled = !!q.shadow; sun.castShadow = !!q.shadow;
   sun2.visible = sun2.castShadow = !!q.far2; if (q.far2) { sun2.shadow.mapSize.set(q.far2, q.far2); sun2.shadow.map?.dispose(); sun2.shadow.map = null; s2x = 1e9; }
@@ -50,19 +52,18 @@ export function setQuality(n) {
   while (lampLights.length) scene.remove(lampLights.pop());
   for (let i = 0; i < q.lamps; i++) { const l = new THREE.PointLight(0xffb469, 0, 26, 1.5); scene.add(l); lampLights.push(l); }
   scene.traverse(o => { if (o.material) o.material.needsUpdate = true; });
-  camera.far = q.far; dynScale = 1; bekle = 150; iyi = 0; resize();
+  camera.far = q.far; rain.material.uniforms.kal.value = q.uhd ? 1.8 : 1; dynScale = 1; bekle = 150; iyi = 0; resize();
 }
 export function resize() {
   const w = innerWidth, h = innerHeight; if (!w || !h) return;
-  const pr = Math.min(devicePixelRatio || 1, 2) * (q.dpr / 1.5 * 1) * dynScale;
-  renderer.setPixelRatio(Math.max(.4, q.dpr >= 1.5 ? Math.min(devicePixelRatio || 1, 1.6) * dynScale : q.dpr * dynScale)); renderer.setSize(w, h, false);
+  renderer.setPixelRatio(q.uhd ? Math.sqrt(8294400 / (w * h)) * dynScale + 1e-6 : Math.max(.4, q.dpr >= 1.5 ? Math.min(devicePixelRatio || 1, 1.6) * dynScale : q.dpr * dynScale)); renderer.setSize(w, h, false);
   const W = renderer.domElement.width, H = renderer.domElement.height;
   camera.aspect = w / h; camera.updateProjectionMatrix();
   rtMain?.dispose(); rtMain = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: q.msaa });
   for (const r of [rtA, rtB, rtH, rtH2]) r?.dispose(); rtA = rtB = rtH = rtH2 = null; if (q.ao) { rtMain.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); const f = { type: THREE.HalfFloatType, depthBuffer: false }; rtA = new THREE.WebGLRenderTarget(W, H, f); if (q.lens) rtB = new THREE.WebGLRenderTarget(W, H, f); rtH = new THREE.WebGLRenderTarget(W >> 1, H >> 1, f); rtH2 = new THREE.WebGLRenderTarget(W >> 1, H >> 1, f); }
   rtRef?.dispose(); rtRef = new THREE.WebGLRenderTarget(Math.max(2, W * (q.ref || .01) | 0), Math.max(2, H * (q.ref || .01) | 0), { type: THREE.HalfFloatType }); U.tRef.value = rtRef.texture;
   bl.forEach(b => b.dispose()); bl = [];
-  let bw = W >> 1, bh = H >> 1; for (let i = 0; i < 5; i++) { bl.push(new THREE.WebGLRenderTarget(Math.max(1, bw), Math.max(1, bh), { type: THREE.HalfFloatType, depthBuffer: false })); bw >>= 1; bh >>= 1; }
+  const bk = q.uhd ? 2 : 1; let bw = W >> bk, bh = H >> bk; for (let i = 0; i < 5; i++) { bl.push(new THREE.WebGLRenderTarget(Math.max(1, bw), Math.max(1, bh), { type: THREE.HalfFloatType, depthBuffer: false })); bw >>= 1; bh >>= 1; }
 }
 
 function makeSky(share) {
@@ -151,9 +152,9 @@ function makeRain() {
   for (let i = 0; i < n; i++) { const x = Math.random() * 40, y = Math.random() * 20, z = Math.random() * 40; p.set([x, y, z, x, y, z], i * 6); e[i * 2 + 1] = 1; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1));
   rain = new THREE.LineSegments(g, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, cam: { value: V() }, uRain: U.uRain, inB: { value: rainBox }, col: { value: new THREE.Color() } },
+    transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, cam: { value: V() }, uRain: U.uRain, kal: { value: 1 }, inB: { value: rainBox }, col: { value: new THREE.Color() } },
     vertexShader: `attribute float e;uniform float uTime;uniform vec3 cam;uniform vec4 inB[8];varying float a;void main(){vec3 p=position;p.y-=uTime*17.;p.x+=uTime*1.5;p=mod(p-cam,vec3(40.,20.,40.))-vec3(20.,8.,20.)+cam;for(int i=0;i<8;i++)if(p.x>inB[i].x&&p.x<inB[i].z&&p.z>inB[i].y&&p.z<inB[i].w&&p.y<9.)p.y=-60.;p.y+=e*.55;p.x-=e*.05;a=e;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fragmentShader: `uniform float uRain;uniform vec3 col;varying float a;void main(){gl_FragColor=vec4(col,uRain*(.10+.26*a));}`,
+    fragmentShader: `uniform float uRain,kal;uniform vec3 col;varying float a;void main(){gl_FragColor=vec4(col,uRain*kal*(.10+.26*a));}`,
   })); rain.frustumCulled = false; rain.renderOrder = 20; scene.add(rain);
 }
 
@@ -219,14 +220,14 @@ function extra() { // ortam gölgesi + havadaki ışık + mercek
   if (q.lens && (dof > .0005 || post.blur > .02)) { const m = mLens.uniforms; m.t.value = rtA.texture; m.iP.value.copy(camera.projectionMatrixInverse); m.re.value.copy(cvp).invert().premultiply(pvp); m.asp.value = camera.aspect; m.foc.value = Math.max(.3, post.focus); m.dof.value = dof; m.mb.value = post.blur; pass(mLens, rtB); out = rtB.texture; } pvp.copy(cvp); return out;
 }
 // Kare süresine göre çözünürlük, sonra kalite basamağı. Çıkış denenir; tutmazsa geri inilir ve bir daha zorlanmaz
-let slow = 0, bekle = 150, iyi = 0, tut = 8, sonCik = -1e9, cik = 0; const BAS = ['dusuk', 'orta', 'yuksek']; export const fps = { v: 60, ek: 0 }; export const cozunurluk = () => dynScale;
+let slow = 0, bekle = 150, iyi = 0, tut = 8, sonCik = -1e9, cik = 0; const BAS = ['dusuk', 'orta', 'yuksek', '4k']; export const fps = { v: 60, ek: 0 }; export const cozunurluk = () => dynScale, boyut = () => renderer.domElement.width + '×' + renderer.domElement.height;
 export function uyarla(ms) {
   ftAvg = lerp(ftAvg, clamp(ms, 4, 100), .03); fps.v = 1000 / ftAvg; if (G.noDyn || document.hidden) return; if (bekle > 0) { bekle--; if (!bekle) ftAvg = clamp(ms, 4, 100); return; }
   const S = G.settings, oto = S.oto !== 0, T = S.tas ? 33.4 : 16.7, i = BAS.indexOf(S.quality), sn = performance.now() / 1000;
   if (cik && oto && (G.paused || G.modal || G.menu || post.fade > .9)) { cik = 0; sonCik = sn; setQuality(BAS[i + 1]); return; }
   if ((G.frame = (G.frame || 0) + 1) % 90) return; const o = dynScale;
   if (ftAvg > T * 1.42) { if (sn - sonCik < 25) { tut = Math.min(240, tut * 2); if (sn - sonCik < 25 && dynScale === 1 && i > 0 && oto) { S.tavan = i - 1; setQuality(BAS[i - 1]); return; } } iyi = 0; cik = 0; dynScale = Math.max(.6, dynScale - .1); slow = dynScale < .65 ? slow + 1 : 0; if (slow > 2 && i > 0 && oto) { slow = 0; S.tavan = i - 1; setQuality(BAS[i - 1]); G.ui?.toast('Akıcılık için grafik düşürüldü', 'Ayarlar’dan sabitleyebilirsin'); return; } }
-  else if (ftAvg < T * 1.14) { slow = 0; iyi += 1.5; if (dynScale < 1 && iyi > tut) { dynScale = Math.min(1, dynScale + .1); iyi = 0; sonCik = sn; } else if (dynScale === 1 && iyi > 30 && oto && i < Math.min(S.tavan ?? 2, G.tel ? 1 : 2)) { iyi = 0; cik = 1; } }
+  else if (ftAvg < T * 1.14) { slow = 0; iyi += 1.5; if (dynScale < 1 && iyi > tut) { dynScale = Math.min(1, dynScale + .1); iyi = 0; sonCik = sn; } else if (dynScale === 1 && iyi > 30 && oto && i < Math.min(S.tavan ?? 3, G.tel ? 1 : 3)) { iyi = 0; cik = 1; } }
   if (o !== dynScale) resize();
 }
 export function draw(ms) {
@@ -235,7 +236,7 @@ export function draw(ms) {
   U.uRefOn.value = 0; reflect();
   renderer.setRenderTarget(rtMain); renderer.clear(); renderer.render(scene, camera);
   let full = rtMain.texture; if (q.ao) full = extra(); let src = full, w = rtMain.width, h = rtMain.height;
-  for (let i = 0; i < 5; i++) { mDown.uniforms.t.value = src; mDown.uniforms.px.value.set(1 / w, 1 / h); mDown.uniforms.first.value = i ? 0 : 1; pass(mDown, bl[i]); src = bl[i].texture; w = bl[i].width; h = bl[i].height; }
+  for (let i = 0; i < 5; i++) { mDown.uniforms.t.value = src; { const k = q.uhd && !i ? 2 : 1; mDown.uniforms.px.value.set(k / w, k / h); } mDown.uniforms.first.value = i ? 0 : 1; pass(mDown, bl[i]); src = bl[i].texture; w = bl[i].width; h = bl[i].height; }
   renderer.autoClear = false; for (let i = 4; i > 0; i--) { mUp.uniforms.t.value = bl[i].texture; mUp.uniforms.px.value.set(1 / bl[i].width, 1 / bl[i].height); pass(mUp, bl[i - 1]); } renderer.autoClear = true;
   const w0 = rtMain.width, h0 = rtMain.height, c = mComp.uniforms; c.px.value.set(1 / w0, 1 / h0); c.t.value = full; c.b.value = bl[0].texture; c.exp.value = lerp(1.0, 1.55, G.night); c.hurt.value = post.hurt; c.fade.value = post.fade; c.bw.value = post.bw; c.flt.value = post.flt; pass(mComp, null);
 }
