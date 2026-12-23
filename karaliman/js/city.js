@@ -1,6 +1,7 @@
 // Karaliman şehri: yol ızgarası, ilçeler, binalar, zemin, deniz, sokak eşyaları
 import { THREE, G, GeoB, Solid, NOISE, rng, lin, clamp, V, dist2, lerp, smooth } from './util.js';
 import { scene, U, noReflect, lampLights, post, camera, ufak } from './render.js';
+import { uKep } from './hafiza.js';
 import { rooms, salon, banka, atolye } from './mekan.js';
 import { geos, dress, buildLife } from './sokak.js';
 
@@ -19,10 +20,10 @@ export const blocks = [], sites = {}, lamps = [], chimneys = [], places = {}, kn
 const shopTex = { value: null };
 export const cityMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
 cityMat.onBeforeCompile = s => {
-  Object.assign(s.uniforms, { uNight: U.uNight, uTime: U.uTime, uWet: U.uWet, uSky: U.uSky, uSkyT: U.uSkyT, uSunC: U.uSunC, uSun: U.uSun, tShop: shopTex });
-  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 ext;flat varying vec4 vE;varying vec2 vQ;varying vec3 vW;`)
+  Object.assign(s.uniforms, { uNight: U.uNight, uTime: U.uTime, uWet: U.uWet, uSky: U.uSky, uSkyT: U.uSkyT, uSunC: U.uSunC, uSun: U.uSun, tShop: shopTex, uKep });
+  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 ext;flat varying vec4 vE;flat varying float vKp;varying vec2 vQ;varying vec3 vW;uniform float uKep[88];const float KX[12]=float[12](${XS.map(v => v + '.').join(',')});const float KZ[9]=float[9](${ZS.map(v => v + '.').join(',')});`)
     .replace('#include <begin_vertex>', `#include <begin_vertex>\nvE=ext;vQ=uv;vec4 wq=vec4(position,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvW=(modelMatrix*wq).xyz;`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nflat varying vec4 vE;varying vec2 vQ;varying vec3 vW;uniform float uNight,uTime,uWet;uniform vec3 uSky,uSkyT,uSunC,uSun;uniform sampler2D tShop;${NOISE}
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nflat varying vec4 vE;flat varying float vKp;varying vec2 vQ;varying vec3 vW;uniform float uNight,uTime,uWet;uniform vec3 uSky,uSkyT,uSunC,uSun;uniform sampler2D tShop;${NOISE}
   // Camda yansıyan gökyüzü ve karşı binaların silueti
   vec3 yansi(vec3 rd,vec3 n,float h,out float fr){vec3 m=normalize(n+vec3(h-.5,(fract(h*7.)-.5)*.6,fract(h*13.)-.5)*.045);fr=.10+.75*pow(1.-max(-dot(rd,m),0.),3.2);vec3 r=reflect(rd,m);float a=atan(r.x,r.z)*9.,b=floor(a);float e=.10+.30*h21(vec2(b,3.))+.05*step(.5,fract(a*2.));
     vec3 s=mix(uSky,uSkyT,smoothstep(0.,.7,r.y))*1.25+uSky*.35*smoothstep(.45,.75,fbm(r.xz/(abs(r.y)+.25)*1.6));vec3 d=uSky*(.20+.16*h21(vec2(b,9.)))*(.8+.35*step(.5,fract(r.y*26.))*step(.5,fract(a*5.)));vec3 c=mix(d,s,smoothstep(e-.012,e+.012,r.y));c+=uSunC*pow(max(dot(r,uSun),0.),240.)*10.*(1.-uNight);return c*(1.-.8*uNight);}
@@ -67,7 +68,7 @@ cityMat.onBeforeCompile = s => {
       vec3 aw=.5+.5*cos(6.28*(hh+vec3(0.,.33,.6)));aw=mix(vec3(dot(aw,vec3(.33))),aw,.55)*.42;
       float band=bx(f,vec2(.02,.72),vec2(.98,.93),w);
       vec3 b=mix(diffuseColor.rgb*.8,aw,band);b=mix(b,vec3(.03,.035,.04),g);diffuseColor.rgb=b;rgh=mix(rgh,.08,g);
-      float sh=step(.30,h);float shelf=.55+.45*step(.35,fract(f.y*7.))*vn(vec2(f.x*26.+h*50.,floor(f.y*7.)*3.));
+      float sh=step(.30+.7*vKp,h);float shelf=.55+.45*step(.35,fract(f.y*7.))*vn(vec2(f.x*26.+h*50.,floor(f.y*7.)*3.));
       vec3 lc=mix(vec3(1.,.72,.38),vec3(.75,.95,1.),step(.75,hh));
       em=lc*g*sh*uNight*shelf*(1.1+1.0*f.y)*.95;if(nr>0.&&g>.1){em=mix(em,oda(vec2((f.x-.06)/.88,clamp((f.y-.1)/.6,0.,1.)),vec2(3.8,2.6),4.5,Tg,Ng,Rv,h,hh,lc,1.,sh*uNight)*g*1.15,nr);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.015),g*nr*.8);}em+=band*aw*uNight*sh*.55;{float fr;vec3 yr=yansi(Rv,Ng,h,fr);em+=yr*fr*g*step(.5,sh)*.9;}if(band>.01){vec2 bq=vec2((f.x-.02)/.96,(f.y-.72)/.21),ix=vec2(floor(fract(hh*37.)*2.),floor(fract(hh*91.)*16.));vec2 tu=(ix+vec2(clamp(bq.x,.01,.99),clamp(bq.y,.02,.98)))/vec2(2.,16.);vec4 tx=textureGrad(tShop,tu,dFdx(vQ)*vec2(.52,.30),dFdy(vQ)*vec2(.52,.30));vec3 yc=mix(vec3(.80,.70,.48),vec3(.07,.05,.04),step(.27,dot(aw,vec3(.4,.5,.1))));diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.6*tx.g),yc,tx.r*band);em+=yc*tx.r*band*uNight*sh*.9;}
       if(sh<.5&&g>.2){diffuseColor.rgb=vec3(.23,.24,.25)*(.7+.3*smoothstep(.3,.5,abs(fract(f.y*22.)-.5)));rgh=.6;em*=0.;}

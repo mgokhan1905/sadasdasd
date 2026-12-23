@@ -44,7 +44,7 @@ export const fx = {
   jet(x, z) { ad.add(x + r(-.1, .1), .3, z + r(-.1, .1), r(-.7, .7), r(7, 9), r(-.7, .7), 1.1, .3, .9, [.3, .36, .4].map(v => v * lerp(1, .4, G.night)), .5, 11); },
   petals(x, y, z) { for (let i = 0; i < 26; i++) sm.add(x, y, z, r(-2, 2), r(2, 5), r(-2, 2), r(1.5, 3), .12, .1, [.8, .74, .58].map(v => v * lerp(1, .5, G.night)), 1, 3, 1.5); },
 };
-export function explode(x, y, z, rad, dmg, by, self) {
+export function explode(x, y, z, rad, dmg, by, self) { if (by && by === G.player) G.iz?.('patlama', x, z);
   for (let i = 0; i < 34; i++) { const a = r(0, 6.28), s = r(1, 9); ad.add(x, y, z, Math.sin(a) * s, r(1, 9), Math.cos(a) * s, r(.4, .9), 2.6, .5, [4.5, 1.7, .4], .8, 2, 2.5); } for (let i = 0; i < 22; i++) sm.add(x + r(-1, 1), y + r(0, 1), z + r(-1, 1), r(-3, 3), r(2, 6), r(-3, 3), r(2, 4), 2, 7, [.05, .045, .04], .75, 0, 1.1); fx.sparks(x, y, z, 34); fx.light(V(x, y + 1.5, z), 900, .5); G.sfx?.boom(x, z);
   const pd = G.player ? dist2(G.player, { x, z }) : 99; G.shake = Math.max(G.shake || 0, clamp(1.6 - pd / 30, 0, 1.4));
   for (const p of G.people) if (p.dead && p.h.rag) { const d = dist2(p, { x, z }); if (d < rad) { const k = 1 - d / rad * .7; p.h.kick((p.x - x) / (d || 1) * 6 * k, 5.5 * k, (p.z - z) / (d || 1) * 6 * k); } }
