@@ -192,6 +192,7 @@ export const LOOKS = {
   zuhre: { fem: 1, top: 0x2a4a5e, bottom: 0x2c2f38, shirt: 0xe6dcc4, hair: HAIR[0], skin: SKINS[1], coat: 1, flare: 1.1, shoes: 0x1c1714 },
   tahir: { top: 0x2c2018, bottom: 0x1d1c20, shirt: 0x8a1c22, hair: HAIR[3], beard: 1, skin: SKINS[1], hat: 'kasket', hatC: 0x17130f, bulk: 1.24, scale: 1.06, coat: 1 },
   kaptan: { top: 0x23304a, bottom: 0x2a2c34, shirt: 0xe6e0d2, hair: HAIR[3], beard: 1, stache: 1, skin: SKINS[1], hat: 'kasket', hatC: 0x1a2236, bulk: 1.12 },
+  zirhli: { top: 0x4a4436, bottom: 0x33322c, shirt: 0x3a3a3e, open: false, hat: 'polis', hatC: 0x26282c, stache: 1, skin: SKINS[1], hair: HAIR[0], bulk: 1.3, belt: 1 },
   coban: { top: 0x7a5a34, bottom: 0x4a4438, shirt: 0xc9b58c, open: false, hair: HAIR[1], stache: 1, skin: SKINS[1], hat: 'kasket', hatC: 0x5a4a34 },
   muhtar: { top: 0x5a5a50, bottom: 0x3c3c36, shirt: 0xf0eade, tie: 0x3a4a3a, hair: HAIR[3], glasses: 1, skin: SKINS[2], bulk: 1.2 },
   makinist: { top: 0x2c3a52, bottom: 0x2c3a52, open: false, jacket: false, belt: 1, hair: HAIR[1], stache: 1, skin: SKINS[2], hat: 'kasket', hatC: 0x1c2434 },

@@ -12,6 +12,7 @@ import { booths } from './sokak.js';
 import { dostOl, semtDostu, hafizaAct, updateHafiza, dostIkon, dostSil, sevgi, korku } from './hafiza.js';
 import { updateTren } from './tren.js';
 import { adaAct, adaIkon, adaSil, updateAda } from './ada.js';
+import { gizliAct, updateGizli } from './gizli.js';
 import { denizAct, denizIkon, denizSil, updateDeniz } from './deniz.js';
 import { durakAct, durakIkon, durakSil, updateDurak } from './durak.js';
 import { S, RACKETS, MISSIONS, guards, active, shop, pageText } from './missions.js';
@@ -131,7 +132,7 @@ export function hayatAct() {
 G.sokOlay = k => { if (olay || G.gece) return; olay = OLAY[k]?.() || null; };
 export const olayIkon = () => { const o = []; if (olay && !olay.ic.gone) o.push({ x: olay.ic.x, z: olay.ic.z, t: 'olay', c: '#ff8a4a' }); if (tan) o.push({ x: tan.w.x, z: tan.w.z, t: 'tanik', c: '#ff4a3a', far: 1 }); if (!active() && !G.gece) { if (S.m > 1) o.push({ x: places.gazino.x, z: places.gazino.z - 16, t: 'gazino', c: '#d85a9a' }); } return o.concat(dostIkon(), durakIkon(), adaIkon()); };
 let sT = 0; export function updateHayat(dt) {
-  updateHafiza(dt); updateDurak(dt); updateAda(dt); updateDeniz(dt); updateTren(dt); kadrolar(dt); baskin(dt); for (let i = adamlar.length - 1; i >= 0; i--) { const n = adamlar[i]; if (n.dead || n.gone || G.t > n.bit) { if (!n.dead && !n.gone) { if (dist2(n, P()) < 45 && G.combatHeat) { n.bit = G.t + 6; continue; } n.remove(); } adamlar.splice(i, 1); } }
+  updateHafiza(dt); updateDurak(dt); updateAda(dt); updateDeniz(dt); updateGizli(dt); updateTren(dt); kadrolar(dt); baskin(dt); for (let i = adamlar.length - 1; i >= 0; i--) { const n = adamlar[i]; if (n.dead || n.gone || G.t > n.bit) { if (!n.dead && !n.gone) { if (dist2(n, P()) < 45 && G.combatHeat) { n.bit = G.t + 6; continue; } n.remove(); } adamlar.splice(i, 1); } }
   if (tan && (tan.w.dead || tan.w.gone)) tan = null; if (olay) { olay.t -= dt; if (olay.tick(dt) || olay.t < 0 || dist2(P(), olay.ic) > 150 || busy()) bitir(); } else if (!busy() && S.m > 1 && !bas && !G.inside && !G.fare && !G.wanted.level && (oT -= dt) < 0) { oT = 20; G.sokOlay(R.pick(['kapkac', 'ariza', 'kapkac', 'pusu'])); }
   if ((sT += dt) > 240) { sT = 0; if (Object.keys(S.taken).length > 1) for (const k in ORT) if (acik(k) && !kac(k)) sad(k, -3); }
   const h = rooms.atolye.hatira; if (h) h.forEach((m, i) => m.visible = S.m > [3, 5, 7, 8][i]); G.suc = (1 - .15 * kac('nermin')) * (S.dosya ? .8 : 1);

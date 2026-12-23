@@ -51,18 +51,18 @@ export const P2 = {
   },
   swing(W, i) {
     const fx = Math.sin(this.speed > .5 ? this.ma ?? this.a : G.camYaw), fz = Math.cos(this.speed > .5 ? this.ma ?? this.a : G.camYaw); let T = null, bs = 1e9; for (const p of G.people) { if (p.dead || p.ally || p.gone) continue; const d = dist2(p, this); if (d > 2.7 || Math.abs(p.y - this.y) > 1) continue; const c = ((p.x - this.x) * fx + (p.z - this.z) * fz) / (d || 1), s = d - c * 1.1 + (p.kind === 'ped' ? 1.5 : 0); if (c > -.4 && s < bs) { bs = s; T = p; } }
-    if (T && T.kind === 'thug' && T.st === 'idle' && Math.abs(wrap(T.a - Math.atan2(T.x - this.x, T.z - this.z))) < 1.35 && !T.boss) return this.takedown(T);
+    if (T && T.kind === 'thug' && T.st === 'idle' && !T.kopek && Math.abs(wrap(T.a - Math.atan2(T.x - this.x, T.z - this.z))) < 1.35 && !T.boss) return this.takedown(T);
     const gun = !W.melee; i = gun ? 2 : i % 4; const K = [['sol', .32, 17, .42], ['sag', .34, 21, .42], ['kroşe', .42, 28, .5], [T && T.hp < 45 ? 'tekme' : 'aparkat', .52, 42, .46]][i]; this.mk = { i, t: 0, k: K[0], d: K[1], dmg: K[2] + (gun ? 8 : 0), at: K[3], T }; this.cmI = i; this.cd = .05; this.h.strike(K[0], K[1] + .08); sfx.whiz(); if (gun) this.cd = .5; noiseSoft(this);
   },
   land(M) {
     const T = M.T; if (!T || T.dead || dist2(T, this) > 1.75) return; const d = { x: Math.sin(this.a), z: Math.cos(this.a) }, ctr = T.open > G.t; if (T.guard > G.t && !ctr && M.i < 3) { sfx.at('metal', T.x, T.z); T.h.hit(d.x, d.z, 'kol', .4); return; }
-    sfx.at('punch', T.x, T.z); G.fx.sweat?.(T.x, T.y + 1.6, T.z, d); G.shake = Math.max(G.shake || 0, M.i > 2 ? .5 : .22); T.stun = Math.max(T.stun || 0, M.i > 2 ? 1 : .5); T.x += d.x * .16; T.z += d.z * .16; damage(T, M.dmg * (ctr ? 1.8 : 1), this, 0, d, 0, M.k === 'tekme' ? 'govde' : 'kafa', M.i > 2 ? 4.2 : 2.6); if (T.dead) this.finisher(T);
+    sfx.at('punch', T.x, T.z); G.fx.sweat?.(T.x, T.y + 1.6, T.z, d); G.shake = Math.max(G.shake || 0, M.i > 2 ? .5 : .22); T.stun = Math.max(T.stun || 0, M.i > 2 ? 1 : .5); T.x += d.x * .16; T.z += d.z * .16; damage(T, M.dmg * (ctr ? 1.8 : 1) * (G.yt?.('ciger') ? 1.25 : 1), this, 0, d, 0, M.k === 'tekme' ? 'govde' : 'kafa', M.i > 2 ? 4.2 : 2.6); if (T.dead) this.finisher(T);
   },
   finisher() { if (!G.people.some(p => p.kind !== 'ped' && !p.ally && !p.dead && p.st === 'combat' && dist2(p, this) < 45)) G.slow = .55; },
   takedown(T) { this.td = { T, t: 0 }; T.stun = 3; T.held = 1; this.mk = null; this.leaveCover(); noiseSoft(this); },
   taking(dt) {
     const D = this.td, T = D.T; D.t += dt; if (T.gone || T.dead && D.t < .7) { this.td = null; return {}; } const fx = Math.sin(T.a), fz = Math.cos(T.a); this.x = damp(this.x, T.x - fx * .42, 12, dt); this.z = damp(this.z, T.z - fz * .42, 12, dt); this.a = dampAng(this.a, T.a, 14, dt); this.speed = 0; if (!D.a && D.t > .28) { D.a = 1; sfx.at('punch', T.x, T.z); T.h.hit(-fx, -fz, 'kafa', 1.2); }
-    if (D.t > .85 && !T.dead) { T.quiet = 1; T.held = 0; damage(T, 9999, this, 0, { x: -fx, z: -fz }, 0, 'govde', .7); ui.toast('Sessizce halledildi', ''); } if (D.t > 1.1) this.td = null; return { reach: 1, guard: 1, crouch: D.t > .85 };
+    if (D.t > .85 && !T.dead) { T.quiet = 1; T.held = 0; damage(T, 9999, this, 0, { x: -fx, z: -fz }, 0, 'govde', .7); ui.toast('Sessizce halledildi', ''); G.sessizSay?.(); } if (D.t > 1.1) this.td = null; return { reach: 1, guard: 1, crouch: D.t > .85 };
   },
 
   // ---------- Araca biniş ve iniş ----------
