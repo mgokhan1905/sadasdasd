@@ -23,6 +23,7 @@ Sonra `http://localhost:8000` adresini aç. Derleme adımı yok. Yazı tipleri G
 | Shift / C | Koş, siperden çık / siper al, siper yoksa çömel | |
 | F | Vur, arkadan sessizce alt et | |
 | R, 1-6, tekerlek | Şarjör, silah seç | |
+| X / Z | Islık çal / taş at (ses çıkarır, ampul kırar) | |
 | Q / T / H / X / V | | Radyo / taksimetre / korna / arkaya bak / kamera |
 | G | Kemal’in adamlarını çağır | |
 | B / N | Foto modu / son 12 saniyenin tekrarı | Foto modu / tekrar |
@@ -40,13 +41,19 @@ Oyun kolu ve dokunmatik ekran da desteklenir.
 - **Hikâye**: üç bölüm, 17 görev. İkinci bölüm ortakların sadakatine, üçüncü bölüm soygun planına ve kararlarına göre değişir.
 - **Uzun Gece**: ana menüden girilen, rastgele işlerden kurulu dayanma modu. Hikâye kaydına dokunmaz.
 - **Serbest şehir**: haraç noktaları, ortaklar, karşı baskınlar, sokak olayları, tanıklar, hikâyeli taksi müşterileri, gazino, tramvay, yarışlar, kendi taksi durağın, semtlerin hafızası ve gazete.
-- **Ada ve deniz**: üçüncü bölümde açılır. Tekne, dört çeşit kaçak sefer, hikâye bitince yeni planla tekrarlanabilen tren soygunu.
+- **İki kişi**: ana menüden, dört harfli oda koduyla. Gece trenini birlikte soyma ya da taksi yarışı. Yayındaki sayfada claude.ai canlı odasını, yerelde aynı tarayıcının iki sekmesini kullanır. Hikâye kaydına dokunmaz.
+- **Ada ve deniz**: üçüncü bölümde açılır. Balıkçılık, dalış ve batıklar, tekne geliştirme, tekne yarışları, köylülerin işleri, fırtına, dört çeşit kaçak sefer, hikâye bitince yeni planla tekrarlanabilen tren soygunu.
 
 ## Dosyalar
 
 - `js/main.js`: döngü, oyuncu, kamera, girdi
 - `js/missions.js`: birinci bölüm, mekân ele geçirme, yarış, taksi, dükkân
 - `js/bolum2.js`, `js/gece.js`: ikinci bölüm, Uzun Gece
+- `js/deniz.js`: balık, dalış, batıklar, tekne geliştirme ve yarışları, köylü işleri
+- `js/gizli.js`: yetenekler, silah parçaları, ışık söndürme, ıslık ve taş, beden saklama, kılık, zırhlı, nişancı ve köpek
+- `js/ses.js`: seslendirme (cihazın Türkçe sesi, istenirse Claude sesi)
+- `js/ortak.js`: iki kişilik oyun, oda ve durum eşitleme
+- `js/kayit.js`, `js/ayar.js`, `js/dokunma.js`: bulut kaydı, ayarlar, dokunmatik
 - `js/bolum3.js`, `js/ada.js`, `js/tren.js`: üçüncü bölüm; Sarnıç Adası, tekneler ve kaçak seferler; gece treni
 - `js/hafiza.js`, `js/durak.js`: semtlerin hafızası ve gazete; taksi durağı işletmesi
 - `js/hayat.js`: ortaklar, tanıklar, sokak olayları, mekân kadroları, kumar, hikâyeli yolcular

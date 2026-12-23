@@ -45,6 +45,7 @@ export function bolum3(H) {
 
   const sonuc = { halka: b => `Zarflar sahiplerine döndü. Adada o kış kimse borç yazdırmadı${b.yuk === 'ilac' ? ', sağlık ocağının dolabı da ilk kez doldu' : ''}.`, reis: () => 'Zarflar Tahir’e satıldı. Tahir parayı sayamadan öldü. Adalı bunu biliyor ve selamını kısa kesiyor.', tek: () => 'Zarflar taksinin bagajında, çantanın yanında duruyor. Deniz geceleri sesini duyduğunu söylüyor.' };
 
+  G.trende = trende; G.trenOrtak = () => ({ ad: 'Gece Treni', alt: 'İki kişi', ozel: 2, at: () => P(), hour: 23.6, rain: 0, odul: 0, phases: [function* () { S.bol3 = { giris: 'istasyon', ekip: 'yok', acma: 'dinamit' }; yield; }, soygunBas, kasaBas, kamyonBas, function* () { G.ortakBitti(null, 'Gece treni sizin', 'Zarfları birlikte indirdiniz'); while (true) yield; }] });
   G.trenTekrar = () => ({ ad: 'Gece Treni', alt: 'Yeni plan', tekrar: 1, at: () => ({ x: AD.x, z: iskeleZ() - 8, a: 0 }), hour: 23.6, rain: 0, odul: 5000, phases: [function* () { B().kesif = { anahtar: 1, tarife: 1, tunel: 1 }; yield* planla(); }, soygunBas, kasaBas, kamyonBas, function* () { G.iz('tren', P().x, P().z); G.karart?.(); yield* wait(.5); }] });
   return [
     { ad: 'Ada Postası', alt: 'Üçüncü bölüm. Sahil iskelesi', at: iskele, hour: 16.5, rain: .1, odul: 3000, phases: [
