@@ -73,6 +73,7 @@ Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: g
 - `js/anim.js`: yürüyüş ve el IK'sı, yüz ifadesi, isabet tepkisi, fizikli düşme, silah modelleri
 - `js/city.js`, `js/cars.js`: prosedürel şehir ve araçlar
 - `js/insan.js`, `insan/`: gerçekçi insan modelleri (yüz, saç, kıyafet parçaları ve dokular); `js/humans.js`: kişilerin görünüşü ve dosyalar inmezse kullanılan yedek modeller
+- `js/bina.js`: binalar (cumba, balkon, silme, çatı, köşk, depo) ve yalnız yakında çizilen kabartma parçalar
 - `arac/`: insan dosyalarını MakeHuman verisinden üreten betikler (oyun için gerekmez)
 - `js/render.js`, `js/fx.js`: çizim, gökyüzü, yansıma, efektler
 - `js/audio.js`: WebAudio ile üretilen radyo ve sesler
