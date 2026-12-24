@@ -13,6 +13,8 @@ import { dostOl, semtDostu, hafizaAct, updateHafiza, dostIkon, dostSil, sevgi, k
 import { updateTren } from './tren.js';
 import { adaAct, adaIkon, adaSil, updateAda } from './ada.js';
 import { gizliAct, updateGizli } from './gizli.js';
+import { yasayanAct, yasayanIkon, yasayanKare } from './yasayan.js';
+import { evAct, evIkon, evKare } from './evim.js';
 import { kirisAct, kirisIkon, kirisKare } from './kiris.js';
 import { denizAct, denizIkon, denizSil, updateDeniz } from './deniz.js';
 import { durakAct, durakIkon, durakSil, updateDurak } from './durak.js';
@@ -109,7 +111,7 @@ export async function bar() { const L = [...Array(12).keys()].filter(i => !S.pag
 // ---------- Kıyafet ----------
 export const KIYAFET = [['Kahverengi ceket', 'deniz', () => 1], ['Taksici yeleği', 'deniz2', () => S.fares > 2], ['Siyah deri', 'deniz3', () => S.m > 3], ['Lacivert takım', 'deniz4', () => S.m > 6], ['Beyaz takım', 'deniz5', () => !!S.son]];
 export function giy(i) { const p = P(), [, k] = KIYAFET[i] || KIYAFET[0]; S.kiyafet = i; const v = p.h.root.visible; p.h.dispose(); const e = sacEk(); p.h = new Human({ ...LOOKS[k], ...e }, k + ':' + (S.sac || 0)); p.h.setGun(p.weapon); p.h.root.visible = v; }
-async function yatak() { const L = KIYAFET.map((k, i) => [k, i]).filter(([k, i]) => k[2]() && i !== (S.kiyafet || 0)); const i = await ui.modal('<h2>Garajın üst köşesi</h2><p>Dar bir yatak, eski bir radyo, bir dolap.</p>', ['Vazgeç', { t: 'Sabaha kadar uyu', alt: 1 }, { t: 'Geceyi bekle', alt: 1 }, ...L.map(([k]) => ({ t: 'Giy: ' + k[0], alt: 1 }))]); if (!i) return; if (i < 3) { G.hour = i === 1 ? 7.5 : 21.5; if (i === 1) G.uyandi = 1; G.rainTarget = R() < .35 ? 1 : 0; P().hp = P().maxHp; ui.toast(i === 1 ? 'Günaydın' : 'Akşam oldu', 'Oyun kaydedildi'); } else giy(L[i - 3][1]); G.save(); }
+export async function yatak(baslik = 'Garajın üst köşesi', yazi = 'Dar bir yatak, eski bir radyo, bir dolap.') { const L = KIYAFET.map((k, i) => [k, i]).filter(([k, i]) => k[2]() && i !== (S.kiyafet || 0)); const i = await ui.modal(`<h2>${baslik}</h2><p>${yazi}</p>`, ['Vazgeç', { t: 'Sabaha kadar uyu', alt: 1 }, { t: 'Geceyi bekle', alt: 1 }, ...L.map(([k]) => ({ t: 'Giy: ' + k[0], alt: 1 }))]); if (!i) return; if (i < 3) { G.hour = i === 1 ? 7.5 : 21.5; if (i === 1) G.uyandi = 1; G.rainTarget = R() < .35 ? 1 : 0; P().hp = P().maxHp; ui.toast(i === 1 ? 'Günaydın' : 'Akşam oldu', 'Oyun kaydedildi'); } else giy(L[i - 3][1]); G.save(); }
 
 // ---------- Hikâyeli yolcular ----------
 export const YOLCU = [
@@ -127,13 +129,13 @@ export async function yolcuSor(y) { const i = await ui.modal(`<h2>${y.ad}</h2><p
 
 // ---------- Etkileşim ve güncelleme ----------
 export function hayatAct() {
-  const p = P(); if (olay?.act) return olay.act; { const h = denizAct() || kirisAct(); if (h) return h; } if (p.car) return null; { const h = dukkanAct(); if (h) return h; } { const h = adaAct() || hafizaAct() || durakAct(); if (h) return h; } if (tan && near(tan.w, 2.8) && !tan.tel) return { k: 'E', t: 'Tanığı sustur (₺40)', fn() { if (G.money < 40) return ui.toast('Para yetmedi', ''); G.money -= 40; ui.bark(tan.w, 'Ben bir şey görmedim.'); birak(); } };
+  const p = P(); if (olay?.act) return olay.act; { const h = denizAct() || evAct() || yasayanAct() || kirisAct(); if (h) return h; } if (p.car) return null; { const h = dukkanAct(); if (h) return h; } { const h = adaAct() || hafizaAct() || durakAct(); if (h) return h; } if (tan && near(tan.w, 2.8) && !tan.tel) return { k: 'E', t: 'Tanığı sustur (₺40)', fn() { if (G.money < 40) return ui.toast('Para yetmedi', ''); G.money -= 40; ui.bark(tan.w, 'Ben bir şey görmedim.'); birak(); } };
   if (active() || G.gece) return null; const s = rooms.salon, a = rooms.atolye; if (kur.salon && near(s.masa, 2.2)) return { k: 'E', t: 'Yirmi bir oyna', fn: yirmibir }; if (kur.salon && near(s.bar, 2.4)) return { k: 'E', t: 'Bara yanaş', fn: bar };
-  if (S.m > 1) { if (near(a.pano, 1.8)) return { k: 'E', t: 'Panoya bak', fn: pano }; if (near(a.yatak, 1.8)) return { k: 'E', t: 'Dinlen, üstünü değiştir', fn: yatak }; if (kur.atolye && near({ x: a.x0 + 4, z: a.z0 + 2.6 }, 2.3)) return { k: 'E', t: S.bol2?.hain === 'hagop' ? 'Çırakla konuş' : 'Hagop Usta’yla konuş', fn: shop }; } return null;
+  if (S.m > 1) { if (near(a.pano, 1.8)) return { k: 'E', t: 'Panoya bak', fn: pano }; if (near(a.yatak, 1.8)) return { k: 'E', t: 'Dinlen, üstünü değiştir', fn: () => yatak() }; if (kur.atolye && near({ x: a.x0 + 4, z: a.z0 + 2.6 }, 2.3)) return { k: 'E', t: S.bol2?.hain === 'hagop' ? 'Çırakla konuş' : 'Hagop Usta’yla konuş', fn: shop }; } return null;
 }
 G.sokOlay = k => { if (olay || G.gece) return; olay = OLAY[k]?.() || null; };
-export const olayIkon = () => { const o = []; if (olay && !olay.ic.gone) o.push({ x: olay.ic.x, z: olay.ic.z, t: 'olay', c: '#ff8a4a' }); if (tan) o.push({ x: tan.w.x, z: tan.w.z, t: 'tanik', c: '#ff4a3a', far: 1 }); if (!active() && !G.gece) { if (S.m > 1) o.push({ x: places.gazino.x, z: places.gazino.z - 16, t: 'gazino', c: '#d85a9a' }); } return o.concat(dostIkon(), durakIkon(), adaIkon(), kirisIkon()); };
-let sT = 0; export function updateHayat(dt) { kirisKare(dt);
+export const olayIkon = () => { const o = []; if (olay && !olay.ic.gone) o.push({ x: olay.ic.x, z: olay.ic.z, t: 'olay', c: '#ff8a4a' }); if (tan) o.push({ x: tan.w.x, z: tan.w.z, t: 'tanik', c: '#ff4a3a', far: 1 }); if (!active() && !G.gece) { if (S.m > 1) o.push({ x: places.gazino.x, z: places.gazino.z - 16, t: 'gazino', c: '#d85a9a' }); } return o.concat(dostIkon(), durakIkon(), adaIkon(), kirisIkon(), evIkon(), yasayanIkon()); };
+let sT = 0; export function updateHayat(dt) { kirisKare(dt); evKare(dt); yasayanKare(dt);
   updateHafiza(dt); updateDurak(dt); updateAda(dt); updateDeniz(dt); updateGizli(dt); updateTren(dt); kadrolar(dt); baskin(dt); for (let i = adamlar.length - 1; i >= 0; i--) { const n = adamlar[i]; if (n.dead || n.gone || G.t > n.bit) { if (!n.dead && !n.gone) { if (dist2(n, P()) < 45 && G.combatHeat) { n.bit = G.t + 6; continue; } n.remove(); } adamlar.splice(i, 1); } }
   if (tan && (tan.w.dead || tan.w.gone)) tan = null; if (olay) { olay.t -= dt; if (olay.tick(dt) || olay.t < 0 || dist2(P(), olay.ic) > 150 || busy()) bitir(); } else if (!busy() && S.m > 1 && !bas && !G.inside && !G.fare && !G.wanted.level && (oT -= dt) < 0) { oT = 20; G.sokOlay(R.pick(['kapkac', 'ariza', 'kapkac', 'pusu'])); }
   if ((sT += dt) > 240) { sT = 0; if (Object.keys(S.taken).length > 1) for (const k in ORT) if (acik(k) && !kac(k)) sad(k, -3); }

@@ -8,19 +8,19 @@ import { ui } from './ui.js';
 import { sfx } from './audio.js';
 import { kirYer } from './kir.js';
 import { YOL, araziY, kiyiD, kirda, yolYak } from './kiyi.js';
-import { S, active, startMission, kit } from './missions.js';
+import { S, active, startMission, kit, MISSIONS } from './missions.js';
 import { KADRO, dur, otur } from './hayat.js';
 import { yanS } from './dukkan.js';
 import { son } from './yan.js';
 
 const P = () => G.player, tl = n => '₺' + Math.round(n).toLocaleString('tr-TR'), ky = () => S.kir ||= { can: [], harita: 0, dost: 0 };
 // yolun i. noktasının sağına (+) ya da soluna (−) düşen yer; a: yola bakış
-const nk = (yi, i, of = 0) => { const s = YOL[yi].s, n = s.length; i = clamp(i < 0 ? n + i : i, 0, n - 2); const q = s[i], t = s[i + 1], dx = t[0] - q[0], dz = t[2] - q[2], l = Math.hypot(dx, dz) || 1; return { x: q[0] - dz / l * of, z: q[2] + dx / l * of, a: Math.atan2(dz / l * Math.sign(of || 1), -dx / l * Math.sign(of || 1)), yon: Math.atan2(dx, dz) }; };
+export const nk = (yi, i, of = 0) => { const s = YOL[yi].s, n = s.length; i = clamp(i < 0 ? n + i : i, 0, n - 2); const q = s[i], t = s[i + 1], dx = t[0] - q[0], dz = t[2] - q[2], l = Math.hypot(dx, dz) || 1; return { x: q[0] - dz / l * of, z: q[2] + dx / l * of, a: Math.atan2(dz / l * Math.sign(of || 1), -dx / l * Math.sign(of || 1)), yon: Math.atan2(dx, dz) }; };
 const yakYol = p => { let b = 1e9, o = null; YOL.forEach((Y, yi) => Y.s.forEach((q, i) => { const d = (q[0] - p.x) ** 2 + (q[2] - p.z) ** 2; if (d < b && kirda(q[0], q[2])) { b = d; o = [yi, i]; } })); return o; };
 // verilen yere en yakın düz, kuru, boş nokta
-function bosYer(x, z, m = 8) { for (let k = 0; k < 400; k++) { const r = Math.sqrt(k) * 2.6, a = k * 2.4, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (!kirda(X, Z) || kiyiD(X, Z) < m) continue; const y = yolYak(X, Z, 9); if (y && y.d < y.w + 2.4) continue; if (Math.hypot(araziY(X + 1.5, Z) - araziY(X - 1.5, Z), araziY(X, Z + 1.5) - araziY(X, Z - 1.5)) / 3 > .5 || Solid.near(X, Z, 1.4).length) continue; return { x: X, z: Z }; } return { x, z }; }
+export function bosYer(x, z, m = 8) { for (let k = 0; k < 400; k++) { const r = Math.sqrt(k) * 2.6, a = k * 2.4, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r; if (!kirda(X, Z) || kiyiD(X, Z) < m) continue; const y = yolYak(X, Z, 9); if (y && y.d < y.w + 2.4) continue; if (Math.hypot(araziY(X + 1.5, Z) - araziY(X - 1.5, Z), araziY(X, Z + 1.5) - araziY(X, Z - 1.5)) / 3 > .5 || Solid.near(X, Z, 1.4).length) continue; return { x: X, z: Z }; } return { x, z }; }
 
-const Y = {}; let mesh = null; // hikâyecilerin durduğu yerler
+const Y = {}; export const kirNokta = () => Y; let mesh = null; // hikâyecilerin durduğu yerler
 const kisiler = { zeytin: ['Zehra', 'zehra'], fener: ['Halil', 'fenerci'], film: ['Ayla', 'ayla'], yayin: ['Kadir', 'kadir'] };
 const HIK = ['zeytin', 'fener', 'film', 'yayin'];
 const kisi = id => G.people.find(n => n.kimlik === id && !n.dead && !n.gone);
@@ -60,11 +60,11 @@ const bul = (H, id) => { let n = kisi(id); if (!n) { n = H.E(koy(id)); } return 
 const sahne = (H, id, L) => H.cut({ [kisiler[id][0]]: bul(H, id) }, L);
 function* don(H, id, t) { yield* H.goTo(Y[id], 3.4, t, { foot: 1 }); return bul(H, id); }
 function* sor(H, h, b) { const o = H.await_(ui.modal(h, b)); while (o.v === undefined) yield; return o.v; }
-const biten = (id, n, a, b) => { son(id, n, a, b); if (HIK.every(k => yanS()[k] === 2) && !ky().dost) { ky().dost = 1; setTimeout(() => ui.card('Kırın dostu', 'Artık herkes taksini tanıyor', 'Benzinlikte her şey yarı fiyat'), 5200); G.save(); } };
+const biten = (id, n, a, b) => { (ky().sec ||= {})[id] = n === 3 ? 0 : 1; son(id, n, a, b); if (HIK.every(k => yanS()[k] === 2) && !ky().dost) { ky().dost = 1; setTimeout(() => ui.card('Kırın dostu', 'Artık herkes taksini tanıyor', 'Benzinlikte her şey yarı fiyat'), 5200); G.save(); } };
 const cete = (H, p, n, o = {}) => { const W = ['tabanca', 'yumruk', 'tabanca', 'pompali', 'tabanca']; return Array.from({ length: n }, (_, i) => { const a = i / n * 6.28 + .4, q = bosYer(p.x + Math.sin(a) * 8, p.z + Math.cos(a) * 8, 4); return H.thug(q.x, q.z, { weapon: W[i % 5], d: 'rihtim', ...o }); }); };
 const uyar = L => { if (L.some(q => q.st === 'combat' && !q.dead)) for (const q of L) if (!q.dead && q.st !== 'combat') q.alert(1); };
-const ev = m => { const g = new GeoB(); m(g); const q = new THREE.Mesh(g.build(), cityMat); q.castShadow = true; scene.add(q); return Object.assign(q, { remove() { if (this.gone) return; this.gone = 1; scene.remove(q); q.geometry.dispose(); } }); };
-function* al(H, p, t, k) { let v = 0; while (!v) { const d = dist2(P(), p); H.mark(k ? p : null); G.mAct = d < 2.3 && !P().car ? { k: 'E', t, fn: () => { v = 1; } } : null; yield d; } G.mAct = null; H.mark(null); }
+export const ev = m => { const g = new GeoB(); m(g); const q = new THREE.Mesh(g.build(), cityMat); q.castShadow = true; scene.add(q); return Object.assign(q, { remove() { if (this.gone) return; this.gone = 1; scene.remove(q); q.geometry.dispose(); } }); };
+export function* al(H, p, t, k) { let v = 0; while (!v) { const d = dist2(P(), p); H.mark(k ? p : null); G.mAct = d < 2.3 && !P().car ? { k: 'E', t, fn: () => { v = 1; } } : null; yield d; } G.mAct = null; H.mark(null); }
 
 const kamyon = H => { if (!G.yanA || G.yanA.gone || G.yanA.dead || G.yanA.d !== G.yanA.kmD) { const q = nk(4, -14, 0), t = H.E(new Car('kamyon', q.x, q.z, q.yon + Math.PI, 0x5d6b3c)); t.kmD = t.d; t.keep = 1; G.yanA = t; } return G.yanA; };
 const HIKAYE = {
@@ -99,7 +99,7 @@ export const zirveYol = () => { const L = []; for (let i = 14; i < YOL[1].s.leng
 export function kirisAct() {
   const p = P(); if (!mesh || !kirda(p.x, p.z) || active() || G.gece || G.ortak || G.yaris || S.m < 2) return null; const b = kirYer.benzin;
   if (p.car) return !p.car.tekne && dist2(p, b) < 8.5 && Math.abs(p.car.speed) < 2 ? { k: 'E', t: `Aracı onart (${tl(ucuz(60))})`, fn: tamir } : null; const f = kisi('ferit'); if (f && dist2(f, p) < 2.6) return { k: 'E', t: 'Ferit’ten alışveriş yap', fn: market };
-  for (const id of HIK) { const n = kisi(id); if (n && dist2(n, p) < 3) { const h = HIKAYE[id]; return yanS()[id] === 2 ? { k: 'E', t: `${kisiler[id][0]} ile konuş`, fn: () => { ui.clearSay(); ui.say([h.sonra]); } } : { k: 'E', t: `${kisiler[id][0]}: ${h.ad}`, fn: h.basla }; } }
+  for (const id of HIK) { const n = kisi(id); if (n && dist2(n, p) < 3) { const h = HIKAYE[id], sg = MISSIONS[S.m]?.at(); if (yanS()[id] === 2 && sg && dist2(sg, n) < 2) return null; return yanS()[id] === 2 ? { k: 'E', t: `${kisiler[id][0]} ile konuş`, fn: () => { ui.clearSay(); ui.say([h.sonra]); } } : { k: 'E', t: `${kisiler[id][0]}: ${h.ad}`, fn: h.basla }; } }
   for (const [i, c] of canlar.entries()) if (!ky().can.includes(i) && dist2(c, p) < 2.6) return { k: 'E', t: 'Çanı rüzgâra bırak', fn: () => canCal(i) }; return null;
 }
 export const kirisIkon = () => { if (!mesh || S.m < 2 || active() || G.gece) return []; const o = [{ x: kirYer.benzin.x, z: kirYer.benzin.z, t: 'benzin', c: '#e0563a' }]; for (const id of HIK) if (yanS()[id] !== 2) o.push({ x: Y[id].x, z: Y[id].z, t: 'kir', c: '#a6d86a' }); const D = ky(); canlar.forEach((c, i) => { if (!D.can.includes(i) && (D.harita || dist2(c, P()) < 60)) o.push({ x: c.x, z: c.z, t: 'can', c: '#d98a4a' }); }); return o; };

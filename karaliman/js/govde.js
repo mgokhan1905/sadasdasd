@@ -6,7 +6,7 @@ const KR = [0, .12, 1, 0], BY = [0, .3, .12, 1], MT = [0, .8, 0, 0], CM = [7, .0
 const smoothk = t => t * t * (3 - 2 * t), v3 = (a, b, k) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const egri = (L, z) => { let i = 0; while (i < L.length - 2 && z > L[i + 1][0]) i++; const a = L[i], b = L[i + 1], p = L[i - 1] || a, n = L[i + 2] || b, h = b[0] - a[0], t = clamp((z - a[0]) / h, 0, 1), s = (b[1] - a[1]) / h, sa = i ? (a[1] - p[1]) / (a[0] - p[0]) : s, sb = i < L.length - 2 ? (n[1] - b[1]) / (n[0] - b[0]) : s, m0 = sa * s <= 0 ? 0 : 2 * sa * s / (sa + s), m1 = sb * s <= 0 ? 0 : 2 * sb * s / (sb + s), t2 = t * t, t3 = t2 * t; return a[1] * (2 * t3 - 3 * t2 + 1) + m0 * h * (t3 - 2 * t2 + t) + b[1] * (3 * t2 - 2 * t3) + m1 * h * (t3 - t2); }; // taşmayan yumuşak eğri
 
-class Oto extends GeoB {
+export class Oto extends GeoB {
   y(a, b, c, d, dis, col, e) { // dışa bakan dörtgen: yön kendiliğinden düzelir
     const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], w = [d[0] - b[0], d[1] - b[1], d[2] - b[2]], n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; n[0] * dis[0] + n[1] * dis[1] + n[2] * dis[2] < 0 ? this.quad(d, c, b, a, col, e) : this.quad(a, b, c, d, col, e); }
   yuz(f, nu, nv, dis, col, e) { for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) this.y(f(i / nu, j / nv), f((i + 1) / nu, j / nv), f((i + 1) / nu, (j + 1) / nv), f(i / nu, (j + 1) / nv), typeof dis === 'function' ? dis(i / nu, j / nv) : dis, col, e); }
@@ -110,8 +110,8 @@ export function kabinIci(d, type, P) {
 }
 
 // Tekerlek: yuvarlak omuzlu lastik, çelik jant, krom kapak; kilitli yüz iki yanda da aynı
-export function teker(r, type, az) {
-  const b = new Oto(), spor = type === 'coupe', luks = type === 'luks', W = r > .4 ? .15 : .098, jr = r * (r > .4 ? .6 : .655), jc = lin(spor ? 0x8d9096 : 0xa9abac), JM = [0, .32, .75, 0], yan = lin(luks ? 0xd8d2c2 : 0x161618);
+export function teker(r, type, az, renk) {
+  const b = new Oto(), spor = type === 'coupe', luks = type === 'luks', W = r > .4 ? .15 : .098, jr = r * (r > .4 ? .6 : .655), jc = lin(renk ?? (spor ? 0x8d9096 : 0xa9abac)), JM = [0, .32, .75, 0], yan = lin(luks ? 0xd8d2c2 : 0x161618);
   for (const s of [-1, 1]) {
     b.torna([[0, r], [W * .62, r], [W * .86, r * .985], [W, r * .945], [W * 1.05, r * .88, luks ? yan : null, luks ? PL : null], [W * 1.05, r * .77], [W * .96, jr * 1.03], [W * .93, jr * 1.02, krom, KR], [W * .99, jr * .985, krom, KR], [W * .93, jr * .94, jc, JM], [W * .5, jr * .88, jc, JM], [W * .42, jr * .8, jc, JM], [W * .62, jr * .56, jc, JM], [W * .66, jr * .46, jc, JM], [W * .6, jr * .44, krom, KR], [W * .98, jr * .4, krom, KR], [W * 1.12, jr * .26, krom, KR], [W * 1.16, jr * .1, krom, KR], [W * 1.16, 0]].map(p => p[2] ? p : [p[0], p[1]]).filter((_, i) => !az || ![1, 3, 5, 7, 9, 11, 13, 16].includes(i)), 0, 0, 0, az ? 12 : 26, lastikR, MT, 0, s);
     const n = spor ? 5 : 10; for (let i = 0; i < n; i++) { const a = (i + .5) / n * 6.28319, q = (t, k) => [s * (W * lerp(.44, .6, (k - .58) / .22) + .006), Math.cos(t) * jr * k, Math.sin(t) * jr * k], g = spor ? .36 : .15; b.y(q(a - g, .8), q(a + g, .8), q(a + g * (spor ? .75 : .8), .6), q(a - g * (spor ? .75 : .8), .6), [s, 0, 0], kara, MT); }

@@ -212,6 +212,7 @@ export const LOOKS = {
   coban: { top: 0x7a5a34, bottom: 0x4a4438, shirt: 0xc9b58c, open: false, hair: HAIR[1], stache: 1, skin: SKINS[1], hat: 'kasket', hatC: 0x5a4a34 },
   muhtar: { top: 0x5a5a50, bottom: 0x3c3c36, shirt: 0xf0eade, tie: 0x3a4a3a, hair: HAIR[3], glasses: 1, skin: SKINS[2], bulk: 1.2 },
   zehra: { yuz: 1, sacM: 'hb', fem: 1, top: 0x6a7a3a, bottom: 0x4a3a30, shirt: 0xe8dcc0, hair: HAIR[1], skin: SKINS[1], flare: 1.2, shoes: 0x2a1c14 },
+  nurettin: { yuz: 3, top: 0xe9e2d0, bottom: 0xe4dcc8, shirt: 0x23262c, tie: 0x8a6a2a, hair: HAIR[3], stache: 1, skin: SKINS[0], hat: 'fedora', hatC: 0xe9e2d0, bulk: 1.12, shoes: 0xf0eade },
   fenerci: { yuz: 3, top: 0x2f3d4a, bottom: 0x3a3832, shirt: 0xd8d0ba, coat: 1, hair: HAIR[3], beard: 1, skin: SKINS[1], hat: 'kasket', hatC: 0x22303c, shoes: 0x1c1714 },
   ayla: { yuz: 2, sacM: 'hl', fem: 1, top: 0xb5642e, bottom: 0x33405a, shirt: 0xf0e4cc, hair: HAIR[0], skin: SKINS[0], flare: 1.35, shoes: 0x3a2417 },
   kadir: { yuz: 1, top: 0x4e5a3a, bottom: 0x4a3c30, shirt: 0xc97a3a, hair: HAIR[1], glasses: 1, stache: 1, skin: SKINS[2], seventies: 1, flare: 1.3 },

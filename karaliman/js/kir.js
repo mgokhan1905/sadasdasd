@@ -81,7 +81,7 @@ const PB = {}; const parti = (x, z) => PB[Math.floor(x / 200) + ',' + Math.floor
 // ---------- Yerler ----------
 export const kirYer = {};
 const duzle = (x, z, r, y) => { for (let j = Math.floor((z - r - 14 - HZ0) / HC); j <= (z + r + 14 - HZ0) / HC; j++) for (let i = Math.floor((x - r - 14 - HX0) / HC); i <= (x + r + 14 - HX0) / HC; i++) { const q = j * N1 + i, d = Math.hypot(HX0 + i * HC - x, HZ0 + j * HC - z); if (d < r + 14 && YU[q] > 3) H[q] = lerp(y, H[q], smooth(r, r + 14, d)); } };
-const evler = []; let zirve, fnr, gaz;
+export const evler = []; let zirve, fnr, gaz;
 function yerSec() { // yapıların oturacağı düzlükler: arazi ağı kurulmadan önce
   const r = rng(63), K = YOL[5], kon = (Y, i, k, of) => { const q = Y.s[i], t = Y.s[Math.min(Y.s.length - 1, i + 1)], dx = t[0] - q[0], dz = t[2] - q[2], l = Math.hypot(dx, dz), nx = dz / l * k, nz = -dx / l * k; return { x: q[0] + nx * of, z: q[2] + nz * of, y: q[1], nx, nz }; };
   const dene = (Y, i, k, of, rad) => { const e = kon(Y, i, k, of); if (kiyiD(e.x, e.z) < 26 || sehirD(e.x, e.z) < rad + 6 || Math.abs(araziY(e.x, e.z) - e.y) > 5.5 || digerYol(-1, e.x, e.z) < rad - 1.5 || evler.some(o => Math.hypot(o.x - e.x, o.z - e.z) < rad + o.r + 3)) return; e.r = rad; duzle(e.x, e.z, rad + 1, e.y - .05); evler.push(e); return e; };

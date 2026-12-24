@@ -195,7 +195,7 @@ export function updateSky(dt, focus) {
   // şimşek
   if (G.rain > .6 && (nextBolt -= dt) < 0) { nextBolt = 7 + Math.random() * 16; bolt = 1; onThunder.f?.(); }
   bolt = Math.max(0, bolt - dt * 2.2); const bf = bolt * (.5 + .5 * Math.sin(bolt * 40)); u.bolt.value = bf; hemi.intensity += bf * 2.5;
-  scene.environmentIntensity = .75 * (1 - .6 * inn); scene.fog.color.copy(u.hor.value).multiplyScalar(.92); scene.fog.density = lerp(.0019, .0052, G.rain) + G.night * .0006; U.uSky.value.copy(u.hor.value);
+  scene.environmentIntensity = .75 * (1 - .6 * inn); scene.fog.color.copy(u.hor.value).multiplyScalar(.92); scene.fog.density = lerp(.0019, .0052, G.rain) + G.night * .0006 + (G.sis || 0) * .0062; U.uSky.value.copy(u.hor.value);
   if (G.dalis) { const d = clamp((27 - focus.y) / 27, 0, 1), k = lerp(1, .32, G.night); scene.fog.color.setRGB(lerp(.045, .008, d) * k, lerp(.17, .06, d) * k, lerp(.2, .085, d) * k); scene.background = scene.fog.color; scene.fog.density = lerp(.03, .042, d); sky.visible = false; hemi.color.setRGB(.25, .7, .75); hemi.groundColor.setRGB(.05, .16, .17); hemi.intensity = lerp(2.6, 1.1, d) * k; sun.intensity *= .35; if (sun2.visible) sun2.intensity *= .35; scene.environmentIntensity = .12; } else sky.visible = true;
   rain.visible = G.rain > .03 && !G.dalis; rain.material.uniforms.col.value.copy(u.hor.value).multiplyScalar(1.4).addScalar(.12);
   if ((envT -= dt) < 0) { envT = 6; const o = envRT; envRT = pmrem.fromScene(envScene, 0, .1, 100); scene.environment = envRT.texture; o?.dispose(); }

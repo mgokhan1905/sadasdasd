@@ -43,10 +43,13 @@ Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: g
 
 ## Modlar
 
-- **Hikâye**: üç bölüm, 17 görev. İkinci bölüm ortakların sadakatine, üçüncü bölüm soygun planına ve kararlarına göre değişir.
+- **Hikâye**: dört bölüm, 22 görev. İkinci bölüm ortakların sadakatine, üçüncü bölüm soygun planına, köyde geçen dördüncü bölüm kırdaki eski kararlarına göre değişir.
 - **Uzun Gece**: ana menüden girilen, rastgele işlerden kurulu dayanma modu. Hikâye kaydına dokunmaz.
 - **Serbest şehir**: haraç noktaları, ortaklar, karşı baskınlar, sokak olayları, tanıklar, hikâyeli taksi müşterileri, gazino, tramvay, yarışlar, kendi taksi durağın, semtlerin hafızası ve gazete.
 - **Ada**: şehrin dört yanından çıkan yollarla Kartal Tepesi'ne, göle, Zeytinli Köyü'ne, fenere ve plajlara gidilir. Mini harita ve tam harita bütün adayı gösterir; haritada tıklanan yere kır yollarından da rota çizilir.
+- **Yaşayan kır**: koyun ve keçi sürüleri, leylekler, yağmursuz akşamlarda köy düğünü (16.30'dan sonra), sabahları plajda balık pazarı (5.30 ile 10.30 arası) ve sabah sisi.
+- **Ev ve garaj**: ikinci görevden sonra şehirde bir daire ve köyde bir taş ev satılıktır; dördüncü bölüm köy evini kazandırır. Eve dokuz eşya alınır, garajına araba ya da motosiklet konur. Garajın önünde her arabaya boya, jant ve motor işi yapılır.
+- **Motosiklet**: Rüzgâr 350 ve Kurye 125. Virajda yatar, sert çarpmada sürücüsünü düşürür; dağdan kıyıya kendi iniş yarışı vardır.
 - **Esnaf**: kıraathane, berber, lokanta, terzi ve sahafa girilir. Her birinin kendi hizmeti, sohbeti ve kalıcı sonucu olan iki küçük hikâyesi vardır; ikincisi ilki bitince açılır ve oradaki seçimi hatırlar. İkinci görevden sonra haritada görünürler.
 - **İki kişi**: ana menüden, dört harfli oda koduyla. Gece trenini birlikte soyma ya da taksi yarışı. Yayındaki sayfada claude.ai canlı odasını, yerelde aynı tarayıcının iki sekmesini kullanır. Hikâye kaydına dokunmaz.
 - **Ada ve deniz**: üçüncü bölümde açılır. Balıkçılık, dalış ve batıklar, tekne geliştirme, tekne yarışları, köylülerin işleri, fırtına, dört çeşit kaçak sefer, hikâye bitince yeni planla tekrarlanabilen tren soygunu.
@@ -78,6 +81,8 @@ Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: g
 - `js/agac.js`, `agac/`: ağaç üreticisi ve yaprak, kabuk dokuları (`arac/agac.py`)
 - `js/kiyi.js`: adanın kıyısı, dağları, gölü ve kır yolları (yalnız hesap); `js/kir.js`: arazi, köprü, köy, bitkiler ve kır trafiği
 - `js/kiris.js`: kırın işleri (köy ve kumsal kalabalığı, benzinlik, zirve yarışı, rüzgâr çanları, dört hikâye)
+- `js/bolum4.js`: dördüncü bölüm; `js/evim.js`: evler, eşya, garaj ve atölye; `js/yasayan.js`: sürüler, leylekler, düğün, balık pazarı, sis
+- `js/motor.js`, `js/binici.js`: motosiklet geometrisi ve fiziği; sürücünün duruşu ve düşüşü
 - `js/city.js`: prosedürel şehir; `js/cars.js`: araç sürüşü, boya ve hasar; `js/govde.js`: kaporta, kabin içi ve teker geometrisi
 - `js/insan.js`, `insan/`: gerçekçi insan modelleri (yüz, saç, kıyafet parçaları ve dokular); `js/humans.js`: kişilerin görünüşü ve dosyalar inmezse kullanılan yedek modeller
 - `js/bina.js`: binalar (cumba, balkon, silme, çatı, köşk, depo) ve yalnız yakında çizilen kabartma parçalar

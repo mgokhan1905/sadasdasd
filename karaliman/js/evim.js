@@ -1,0 +1,100 @@
+// Oyuncunun evleri: şehirde bir daire, köyde bir taş ev. Eşya, garaj ve her araba için atölye işleri
+import { THREE, V, G, GeoB, Solid, lin, dist2, clamp } from './util.js';
+import { scene, rainBox } from './render.js';
+import { places, blocks, cityMat, ZS, hwZ } from './city.js';
+import { hollow, roomBitti, roomLamba, sandalye, rooms } from './mekan.js';
+import { S, active } from './missions.js';
+import { WEAPONS } from './world.js';
+import { Car, PAINT } from './cars.js';
+import { evler } from './kir.js';
+import { YOL, araziY } from './kiyi.js';
+import { nk } from './kiris.js';
+import { yatak } from './hayat.js';
+import { sfx, station, setStation } from './audio.js';
+import { ui } from './ui.js';
+
+const O = [0, 0, 0, 0], BR = [0, 0, 0, .55], GL = v => [11, 0, v, 0], wood = lin(0x6b4a2e), dwood = lin(0x3a2416), brass = lin(0xd8a94a), cream = lin(0xe0d3b4), iron = lin(0x2b2d31), white = lin(0xd8d4c8);
+const P = () => G.player, tl = n => '₺' + Math.round(n).toLocaleString('tr-TR');
+const EV = {
+  sehir: { ad: 'Şehirdeki daire', fiyat: 9000, yer: 3, duvar: 0x8fa09a, zemin: 0x7a4e2c, perde: 0x9a4a34, yazi: 'Üç oda, bir salon. Pencereden meydanın saati duyuluyor.' },
+  koy: { ad: 'Köydeki taş ev', fiyat: 7000, yer: 4, duvar: 0xc9bb9a, zemin: 0x6a5238, perde: 0x5a7048, yazi: 'Kalın taş duvar, serin oda. Arkada tarlalar.' },
+};
+const kayit = k => (S.evler ||= {})[k], esya = k => (kayit(k).mob ||= {}), garaj = k => (kayit(k).gar ||= []);
+
+// ---------- Eşya: [ad, fiyat, ne işe yarar, çizim(c, X, Z)] ----------
+const ESYA = {
+  hali: ['El dokuması halı', 350, 'Odanın ortasına serilir', (c, X, Z) => { const k = lin(0x7a2420), n = lin(0x23344a), s = lin(0xd0b27a); c.box(X(5), .18, Z(4.6), 4.2, .025, 2.9, k); c.box(X(5), .19, Z(4.6), 3.8, .025, 2.5, n); c.box(X(5), .2, Z(4.6), 3.4, .025, 2.1, k); for (let i = 0; i < 5; i++) { c.box(X(3.7 + i * .65), .21, Z(4.6), .38, .025, .38, s, O, { rot: .785 }); c.box(X(3.7 + i * .65), .215, Z(4.6), .2, .025, .2, n, O, { rot: .785 }); } }],
+  koltuk: ['Kadife koltuk takımı', 900, 'Salon dolar', (c, X, Z) => { const g = lin(0x35564a); c.box(X(5), .27, Z(7.1), 2.5, .32, .95, g); c.box(X(5), .59, Z(7.45), 2.5, .55, .26, g); for (const s of [-1, 1]) { c.box(X(5) + s * 1.32, .27, Z(7.1), .24, .58, .95, g); for (const q of [-.35, .35]) c.box(X(5) + s * 1.1, .17, Z(7.1) + q, .07, .1, .07, dwood); c.box(X(5) + s * .6, .59, Z(7.02), 1.1, .13, .72, lin(0x3f6656)); } c.box(X(5), .55, Z(5.2), 1.3, .06, .6, wood, [0, 0, 0, .5]); for (const s of [-1, 1]) c.box(X(5) + s * .55, .17, Z(5.2), .06, .38, .5, dwood); c.cyl(X(5.2), .61, Z(5.2), .09, .06, .1, 12, white); }],
+  gramofon: ['Gramofon', 650, 'Evdeyken plak çalar', (c, X, Z) => { c.box(X(8.9), .17, Z(7.2), .8, .75, .6, dwood); c.box(X(8.9), .92, Z(7.2), .5, .16, .46, wood, BR); c.cyl(X(8.9), 1.08, Z(7.2), .19, .19, .015, 20, iron, BR); c.cyl(X(8.9), 1.095, Z(7.2), .06, .06, .006, 12, lin(0xb0302a)); for (let i = 0; i < 5; i++) c.cyl(X(8.72) - i * .03, 1.12 + i * .1, Z(7.05) - i * .05, .03 + i * i * .012, .04 + (i + 1) * (i + 1) * .012, .1, 16, brass, BR); }],
+  kitap: ['Kitaplık ve okuma lambası', 500, 'Leyla’nın sahafından kırk cilt', (c, X, Z) => { c.box(X(.65), .17, Z(6.6), .38, 2.2, 1.9, dwood); for (let s = 0; s < 5; s++) for (let i = 0; i < 19; i++) { const t = (i * 7 + s * 13) % 11; if (t === 4) continue; c.box(X(.76), .3 + s * .42, Z(5.75 + i * .092), .22, .25 + (t % 4) * .025, .07, lin([0x6a2420, 0x2a3a5a, 0x8a6a34, 0x3a5238, 0xb8a888][t % 5])); } c.cyl(X(1.6), .17, Z(8), .16, .14, .04, 14, brass, BR); c.cyl(X(1.6), .2, Z(8), .015, .015, 1.45, 6, brass, BR); c.cyl(X(1.6), 1.6, Z(8), .22, .12, .24, 16, lin(0xf0d090), GL(1.4)); }],
+  mutfak: ['Mutfak dolabı ve ocak', 700, 'Yemek yaparsın, can dolar', (c, X, Z) => { c.box(X(11.1), .17, Z(4.4), .7, .86, 3.2, lin(0x9ab0a4)); c.box(X(11.08), 1.03, Z(4.4), .76, .05, 3.3, white, BR); for (let i = 0; i < 4; i++) c.box(X(10.73), .3, Z(3.2 + i * .8), .03, .62, .7, lin(0x8aa094)); for (const z of [3.4, 3.85]) c.cyl(X(11.1), 1.08, Z(z), .15, .15, .02, 14, iron, BR); c.cyl(X(11.1), 1.1, Z(3.4), .15, .14, .2, 16, lin(0xb06a34), [0, 0, 0, .75]); c.box(X(11.3), 1.75, Z(4.4), .34, .62, 3.2, lin(0x9ab0a4)); c.box(X(11.1), 1.06, Z(5.4), .5, .04, .5, lin(0xb8b8b8), [0, 0, 0, .9]); }],
+  dolap: ['Gardırop', 450, 'Kıyafetlerin burada durur', (c, X, Z) => { c.box(X(6.6), .17, Z(.85), 1.7, 2.15, .66, wood, [0, 0, 0, .3]); for (const s of [-1, 1]) { c.box(X(6.6) + s * .42, .3, Z(1.2), .78, 1.9, .03, lin(0x7a5636), [0, 0, 0, .35]); c.box(X(6.6) + s * .1, 1.15, Z(1.23), .03, .2, .03, brass, BR); } c.box(X(6.6), 2.32, Z(.87), 1.8, .08, .72, dwood); }],
+  silah: ['Kilitli silah dolabı', 1400, 'Günde bir kez bütün mermiler dolar', (c, X, Z) => { c.box(X(9.2), .17, Z(.8), 1.3, 1.95, .5, dwood, [0, 0, 0, .3]); c.box(X(9.2), .4, Z(1.06), 1.1, 1.55, .02, lin(0x23262c), BR); for (let i = 0; i < 4; i++) { c.box(X(8.8 + i * .27), .55, Z(1.1), .05, 1.2, .05, i % 2 ? iron : lin(0x6a4326), BR); c.box(X(8.8 + i * .27), .5, Z(1.1), .08, .35, .06, wood); } c.box(X(9.2), 1.05, Z(1.13), .12, .12, .05, brass, BR); }],
+  tablo: ['Ayla’nın göl fotoğrafları', 300, 'Üç çerçeve, üçü de sana benzemiyor', (c, X, Z) => { for (let i = 0; i < 3; i++) { const z = Z(2.9 + i * 1.05); c.box(X(.49), 1.45, z, .05, .72, .9, dwood); c.box(X(.52), 1.5, z, .02, .62, .8, lin([0x8fb0c0, 0xd0a878, 0x34485c][i])); c.box(X(.535), 1.5, z, .012, .24, .8, lin([0x3f5a44, 0x4a4034, 0x1a2634][i])); c.box(X(.54), 1.78, z + .2 - i * .15, .01, .08, .08, lin(0xf4e8c8)); } }],
+  masa: ['Yemek masası', 400, 'Dört kişilik, ceviz', (c, X, Z) => { c.box(X(8.3), .86, Z(4.4), 1.5, .06, 1, wood, [0, 0, 0, .5]); for (const s of [-1, 1]) for (const q of [-1, 1]) c.box(X(8.3) + s * .65, .17, Z(4.4) + q * .4, .07, .7, .07, dwood); for (const s of [-1, 1]) sandalye(c, X(8.3), Z(4.4) + s * .85, s > 0 ? Math.PI : 0); c.cyl(X(8.3), .92, Z(4.4), .15, .09, .1, 14, lin(0x3f6a8a), BR); for (let i = 0; i < 4; i++) c.cyl(X(8.24 + (i % 2) * .11), 1, Z(4.35 + (i >> 1) * .1), .05, .05, .08, 8, lin(i % 2 ? 0xc07a2a : 0x9a3a24)); }],
+};
+const ENGEL = { koltuk: [5, 7.2, 1.45, .55, .9], gramofon: [8.9, 7.2, .4, .3, 1.1], kitap: [.65, 6.6, .22, .95, 2.4], mutfak: [11.1, 4.4, .38, 1.65, 1.1], dolap: [6.6, .85, .85, .36, 2.4], silah: [9.2, .8, .65, .28, 2.1], masa: [8.3, 4.4, .75, .5, .95] };
+
+// ---------- Kurulum ----------
+const oda = {}; let levha = [], cam = null;
+function odaKur(k, x0) { // iç mekân haritanın dışında durur; kapıdan geçince oraya geçilir
+  const E = EV[k], z0 = -1520, r = hollow('ev_' + k, new GeoB(), { x0, x1: x0 + 12, z0, z1: z0 + 9, h: 3.3, dc: x0 + 10, dw: 1.2, dh: 2.3, col: lin(0), ext: O, wall: lin(E.duvar), wallE: O, floor: lin(E.zemin), floorE: [9, 0, 0, .4], ceil: lin(0xb8b0a0) }), c = r.b, X = v => x0 + v, Z = v => z0 + v;
+  c.box(X(10), .15, Z(8.6), 1.24, 2.3, .1, dwood); c.box(X(10), .3, Z(8.54), .9, 1, .04, wood); c.box(X(10), 1.42, Z(8.54), .9, .85, .04, wood); c.cyl(X(10.45), 1.2, Z(8.5), .035, .035, .08, 8, brass, BR); Solid.add(X(9.3), Z(8.52), X(10.7), Z(9.2), 3);
+  // yatak ve komodin ilk günden vardır
+  c.box(X(2.6), .17, Z(1.6), 2.1, .3, 1.6, dwood); c.box(X(2.6), .47, Z(1.6), 2, .2, 1.5, white); c.box(X(2.95), .6, Z(1.6), 1.35, .1, 1.54, lin(E.perde)); c.box(X(1.85), .67, Z(1.6), .42, .12, 1.1, cream); c.box(X(1.5), .17, Z(1.6), .1, 1.05, 1.65, dwood); Solid.add(X(1.5), Z(.8), X(3.65), Z(2.4), .75); c.box(X(4.2), .17, Z(.8), .5, .5, .45, wood); c.cyl(X(4.2), .67, Z(.8), .05, .07, .2, 10, brass, BR); c.cyl(X(4.2), .86, Z(.8), .15, .1, .18, 14, lin(0xf0d090), GL(1.6));
+  // pencereler: perde, doğrama; cam ayrı ağdadır, saate göre renk değiştirir
+  const g = new GeoB(); for (const [x, w] of [[4.9, 1.7]]) { g.quad([X(x - w / 2), 1.1, Z(.47)], [X(x + w / 2), 1.1, Z(.47)], [X(x + w / 2), 2.6, Z(.47)], [X(x - w / 2), 2.6, Z(.47)], lin(0xffffff), O); for (const s of [-1, 0, 1]) c.box(X(x) + s * w / 2, 1.05, Z(.5), .07, 1.6, .08, white); for (const y of [1.02, 1.95, 2.6]) c.box(X(x), y, Z(.5), w + .1, .07, .08, white); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) c.box(X(x) + s * (w / 2 + .05 + i * .1), .75, Z(.56 + i % 2 * .05), .1, 2.05, .06, lin(E.perde)); c.box(X(x), 2.8, Z(.56), w + 1, .05, .05, brass, BR); }
+  c.cyl(X(5.4), 2.75, Z(4.6), .012, .012, .7, 4, iron); c.cyl(X(5.4), 2.52, Z(4.6), .32, .08, .26, 16, lin(k === 'koy' ? 0x8a5a2a : 0x3f5a48), BR); c.cyl(X(5.4), 2.48, Z(4.6), .1, .1, .06, 10, lin(0xffdca0), GL(6)); roomLamba(r, X(5.4), 2.4, Z(4.6), [1, .78, .5], .3); roomLamba(r, X(9.6), 2.5, Z(5.6), [1, .8, .55], .18); roomLamba(r, X(3), 2.3, Z(2.2), [1, .8, .6], .16);
+  c.box(X(11.2), .17, Z(7.3), .5, .75, .7, wood); c.box(X(11.2), .92, Z(7.3), .3, .05, .4, lin(0x5a2a22)); c.box(X(11.2), .97, Z(7.3), .26, .02, .36, cream); r.defter = { x: X(10.5), z: Z(6.9) }; Solid.add(X(10.95), Z(6.95), X(11.5), Z(7.65), 1);
+  roomBitti(r); const M = new THREE.Mesh(g.build(), cam ||= new THREE.MeshBasicMaterial({ color: 0xffffff })); r.mesh.add(M); r.mob = {}; for (const id in ESYA) { const b = new GeoB(); ESYA[id][3](b, X, Z); const m = new THREE.Mesh(b.build(), cityMat); m.receiveShadow = true; m.visible = false; r.mesh.add(m); r.mob[id] = m; }
+  r.engel = {}; r.kapi = { x: X(9.8), z: Z(7.95) }; r.yatak = { x: X(2.6), z: Z(2.9) }; r.nokta = { dolap: { x: X(6.6), z: Z(1.8) }, silah: { x: X(9.2), z: Z(1.7) }, mutfak: { x: X(10.3), z: Z(4.4) }, gramofon: { x: X(8.9), z: Z(6.5) } }; r.x0_ = x0; r.z0_ = z0; oda[k] = r;
+}
+function mobilya(k) { const r = oda[k], M = kayit(k)?.mob || {}; for (const id in ESYA) { r.mob[id].visible = !!M[id]; const e = ENGEL[id]; if (e && !!M[id] !== !!r.engel[id]) { if (M[id]) r.engel[id] = Solid.add(r.x0_ + e[0] - e[2], r.z0_ + e[1] - e[3], r.x0_ + e[0] + e[2], r.z0_ + e[1] + e[3], e[4]); else { Solid.remove(r.engel[id]); r.engel[id] = null; } } } }
+export function evimKur() {
+  const B = blocks.find(b => b.id === '5,3') || blocks[30], j = ZS.findIndex(z => z > B.z1); EV.sehir.kapi = { x: B.x0 + 12.6, z: B.z1 - 3.1, a: 0 }; EV.sehir.arac = { x: B.x0 + 21, z: ZS[j] - hwZ(j) + 1.7, a: Math.PI / 2 };
+  // köydeki ev: yola bakan, hikâye noktasına yakın bir taş ev
+  const h = nk(5, 146, 0), e = evler.slice().sort((a, b) => dist2(a, h) - dist2(b, h))[0]; EV.koy.kapi = { x: e.x - e.nx * 7.4, z: e.z - e.nz * 7.4, a: Math.atan2(-e.nx, -e.nz) }; let bi = 0, bd = 1e9; YOL[5].s.forEach((q, i) => { const d = Math.hypot(q[0] - EV.koy.kapi.x, q[2] - EV.koy.kapi.z); if (d < bd) { bd = d; bi = i; } }); { const q = nk(5, bi + 4, 2); EV.koy.arac = { x: q.x, z: q.z, a: q.yon }; }
+  odaKur('sehir', 0); odaKur('koy', 60);
+  for (const k in EV) { const q = EV[k].kapi, b = new GeoB(), y = k === 'koy' ? araziY(q.x, q.z) : .15, yaz = lin(0xe8dfc6); b.box(-.9, -.3, 0, .1, 1.7, .1, dwood); b.box(-.9, 1.4, 0, .5, .34, .34, lin(k === 'koy' ? 0x4a6a3a : 0x8a2a22), BR); b.box(-.9, 1.5, .18, .34, .04, .02, iron); b.box(-.9, .85, .06, .62, .4, .03, yaz); b.box(-.9, .85, .08, .5, .06, .02, lin(0xa5241c)); b.box(-.9, 1, .08, .4, .04, .02, iron); b.box(0, .01, -.2, 1.1, .04, .6, lin(0x5a4a34)); const m = new THREE.Mesh(b.build(), cityMat); m.position.set(q.x, y, q.z); m.rotation.y = q.a; m.castShadow = true; scene.add(m); levha.push([m, q]); if (k === 'koy') { const d = V(-Math.sin(q.a), 0, -Math.cos(q.a)), h = Solid.ray(V(q.x, y + 1.2, q.z), d, 8), t = h ? h.t : 2, g = new GeoB(), ks = Math.abs(d.x) > Math.abs(d.z) ? Math.atan2(-Math.sign(d.x), 0) : Math.atan2(0, -Math.sign(d.z)), tas = lin(0xa89a80); g.box(0, -.6, .12, 1.75, 3.1, .22, tas); g.box(0, -.1, .22, 1.25, 2.35, .08, lin(0x4a6a3a), BR); for (const v of [.2, 1.25]) g.box(0, v, .27, .9, .85, .03, lin(0x3a5530)); g.cyl(.48, 1.1, .3, .035, .035, .08, 8, brass, BR); g.box(0, -.7, .6, 1.7, .72, .9, tas); g.box(0, 2.55, .3, 2, .14, .6, tas); const u = new THREE.Mesh(g.build(), cityMat); u.position.set(q.x + d.x * t, y + .05, q.z + d.z * t); u.rotation.y = ks; u.castShadow = true; scene.add(u); levha.push([u, q]); } places['ev_' + k] = q; }
+}
+
+// ---------- Girip çıkma ----------
+let rk = null; const icerde = () => { const k = G.inside; return k?.startsWith('ev_') ? k.slice(3) : null; };
+const git = (x, z, a) => { const p = P(); if (p.car) p.exit(true); p.x = x; p.z = z; p.a = G.camYaw = a; G.camPitch = -.05; p.y = G.groundY(x, z); p.vy = 0; G.karart?.(); };
+function gir(k) { mobilya(k); const r = oda[k]; sfx.at('door', P().x, P().z); git(r.kapi.x, r.kapi.z - .3, Math.PI); if (!kayit(k).gor) { kayit(k).gor = 1; ui.toast(EV[k].ad, 'Kapının yanındaki defterden eşya alabilirsin'); } }
+function cik(k) { const q = EV[k].kapi; sfx.at('door', P().x, P().z); git(q.x + Math.sin(q.a) * 1, q.z + Math.cos(q.a) * 1, q.a); }
+async function satinAl(k) { const E = EV[k], i = await ui.modal(`<h2>${E.ad}</h2><p>${E.yazi}</p><p>${E.yer} arabalık garajı var. Kasanda ${tl(G.money)} duruyor.</p>`, ['Vazgeç', { t: `Satın al (${tl(E.fiyat)})`, alt: 1 }]); if (!i) return; if (G.money < E.fiyat) return ui.toast('Para yetmedi', tl(E.fiyat)); G.money -= E.fiyat; (S.evler ||= {})[k] = {}; sfx.ui('para'); ui.card('Anahtar sende', E.ad, `${E.yer} arabalık garajıyla`); G.save(); }
+async function defter(k) { for (; ;) { const M = esya(k), L = Object.entries(ESYA).filter(([id]) => !M[id]), i = await ui.modal(`<h2>Ev defteri</h2><p>Kasanda ${tl(G.money)} var.${L.length ? '' : ' Evin eksiği kalmadı.'}</p>` + L.map(([, e]) => `<div class="row"><span>${e[0]}<small>${e[2]}</small></span><span>${tl(e[1])}</span></div>`).join(''), [L.length ? 'Kapat' : 'Güzel oldu', ...L.map(([, e]) => ({ t: e[0], alt: 1 }))]); if (!i) return G.save(); const [id, e] = L[i - 1]; if (G.money < e[1]) { ui.toast('Para yetmedi', e[0]); continue; } G.money -= e[1]; M[id] = 1; mobilya(k); sfx.ui('para'); if (Object.keys(ESYA).every(q => M[q])) ui.card('Yuva', EV[k].ad, 'Evin bütün eşyası tamam'); } }
+
+// ---------- Garaj ----------
+const ADI = { taksi: 'Taksi', sedan: 'Sedan', coupe: 'Spor kupe', luks: 'Uzun sedan', kamyon: 'Kamyon', ruzgar: 'Rüzgâr 350', kurye: 'Kurye 125' }, adi = t => ADI[t] || t[0].toUpperCase() + t.slice(1);
+function koy(k) { const c = P().car, L = garaj(k); L.push({ t: c.type, c: c.mat.u.uPaint.value.getHex(), j: c.jant || 0, m: c.tune || 0, h: Math.round(clamp(c.hp / c.max, .3, 1) * 100) / 100 }); P().exit(true); c.remove(); sfx.at('door', P().x, P().z); ui.toast('Garaja kondu', `${adi(c.type)}. ${L.length}/${EV[k].yer} yer dolu`); G.save(); }
+async function garajAc(k) { const L = garaj(k), i = await ui.modal(`<h2>Garaj</h2><p>${L.length ? 'Hangisiyle çıkıyorsun?' : 'Garaj boş. Bir arabayı kapının önüne getirip buraya koyabilirsin.'}</p>` + L.map(q => `<div class="row"><span>${adi(q.t)}<small>${q.m ? `Motor kademe ${q.m}` : 'Fabrika motoru'}${q.h < .7 ? ', hasarlı' : ''}</small></span><i style="width:26px;height:16px;border-radius:3px;background:#${q.c.toString(16).padStart(6, '0')}"></i></div>`).join(''), ['Vazgeç', ...L.map(q => ({ t: adi(q.t), alt: 1 }))]); if (!i) return; const q = L.splice(i - 1, 1)[0], a = EV[k].arac; for (const c of [...G.cars]) if (dist2(c, a) < 5 && c !== G.taxi && !c.mine) c.remove(); const o = G.cars.some(c => dist2(c, a) < 5) ? 6 : 0, c = new Car(q.t, a.x - Math.sin(a.a) * o, a.z - Math.cos(a.a) * o, a.a, q.c); c.keep = 1; c.tune = q.m; if (q.j) c.jantTak(q.j); c.hp = c.max * q.h; P().enter(c, true); G.camYaw = a.a; sfx.ui('ok'); G.save(); }
+
+// ---------- Atölye: her araba için ----------
+const RENK = [['Kiremit', 0x9c2f22], ['Çam yeşili', 0x2f5a52], ['Hardal', 0xc9a24a], ['Liman mavisi', 0x3c5878], ['Kemik', 0xd9cfb6], ['Gece', 0x15171c], ['Vişne', 0x5a1424], ['Zeytin', 0x4a5a34]], JANT = ['Fabrika jantı', 'Beş kollu krom', 'Beyaz yanaklı lastik', 'Altın beş kollu'], MF = [900, 1900, 3600];
+export async function atolyeIs() {
+  for (; ;) { const c = P().car; if (!c) return; const tk = c === G.taxi, m = tk ? S.tune : c.tune || 0, I = [['Onarım', 60, () => c.onar()]]; if (m < 3) I.push([`Motor, kademe ${m + 1}`, MF[m], () => { c.tune = m + 1; if (tk) S.tune = m + 1; }]); I.push(['Boya', 150, 'boya']); if (!c.d.motor && c.d.r <= .4) I.push(['Jant', 400, 'jant']);
+    const i = await ui.modal(`<h2>Atölye</h2><p>${adi(c.type)} lifte çıktı. Kasanda ${tl(G.money)} var.</p>` + I.map(([a, f]) => `<div class="row"><span>${a}</span><span>${tl(f)}</span></div>`).join(''), ['Çık', ...I.map(q => ({ t: q[0], alt: 1 }))]); if (!i) return G.save(); const [, f, fn] = I[i - 1]; if (G.money < f) { ui.toast('Para yetmedi', tl(f)); continue; }
+    if (fn === 'boya') { const r = await ui.modal('<h2>Boya</h2><p>Kat kat, zımparalı.</p>', ['Vazgeç', ...RENK.map(([a]) => ({ t: a, alt: 1 }))]); if (!r) continue; const h = RENK[r - 1][1]; c.color = h; c.mat.u.uPaint.value.setHex(h); if (tk) S.taxiCol = h; } else if (fn === 'jant') { const L = JANT.map((a, n) => [a, n]).filter(q => q[1] !== (c.jant || 0)), r = await ui.modal('<h2>Jant</h2><p>Dört teker birden değişir.</p>', ['Vazgeç', ...L.map(([a]) => ({ t: a, alt: 1 }))]); if (!r) continue; c.jantTak(L[r - 1][1]); if (tk) S.taxiJant = L[r - 1][1]; } else fn();
+    G.money -= f; sfx.ui('para'); sfx.at('metal', c.x, c.z); }
+}
+
+// ---------- Oyunla bağ ----------
+export function evAct() {
+  const p = P(), k = icerde(); if (k && (active() || !kayit(k))) return dist2(p, oda[k].kapi) < 1.6 ? { k: 'E', t: 'Dışarı çık', fn: () => cik(k) } : null; if (!EV.koy.kapi || active() || G.gece || G.ortak || G.yaris || S.m < 2) return null;
+  if (k) { // en yakın eşya
+    const r = oda[k], M = esya(k), g = kayit(k), N = r.nokta, L = [[r.kapi, 1.4, 'Dışarı çık', () => cik(k)], [r.defter, 1.4, 'Ev defterine bak', () => defter(k)], [r.yatak, 1.6, 'Dinlen', () => yatak(EV[k].ad, 'Çarşaf temiz, perde kapalı.')]];
+    if (M.dolap) L.push([N.dolap, 1.3, 'Üstünü değiştir', () => yatak('Gardırop', 'Hepsi ütülü, hepsi askıda.')]); if (M.mutfak && p.hp < p.maxHp) L.push([N.mutfak, 1.4, 'Bir tencere yemek yap', () => { p.hp = p.maxHp; sfx.ui('al'); ui.toast('Afiyet olsun', 'Can doldu'); }]);
+    if (M.gramofon) L.push([N.gramofon, 1.3, G.plak ? 'Plağı durdur' : 'Plak koy', () => { G.plak = G.plak ? 0 : 1; if (G.plak && station > 2) setStation(0); }]);
+    if (M.silah) { const b = !(g.sil <= G.t && G.t - g.sil < 1480); L.push([N.silah, 1.3, b ? 'Mermileri doldur' : 'Dolap boş, yarın dolar', () => { if (!b) return; g.sil = G.t; for (const w of S.own) if (WEAPONS[w].res && w !== 'dinamit') p.ammo[w] = Math.max(p.ammo[w] || 0, WEAPONS[w].res); sfx.ui('al'); ui.toast('Mermiler dolu', ''); }]); }
+    let e = null, d = 1; for (const q of L) { const u = dist2(p, q[0]) / q[1]; if (u < d) { d = u; e = q; } } return e && { k: 'E', t: e[2], fn: e[3] }; }
+  for (const k in EV) { const E = EV[k]; if (p.car) { if (kayit(k) && !p.car.tekne && dist2(p, E.arac) < 7 && Math.abs(p.car.speed) < 2) { if (p.car === G.taxi || p.car.police) return null; return garaj(k).length < E.yer ? { k: 'E', t: 'Garaja koy', fn: () => koy(k) } : { k: 'E', t: 'Garaj dolu', fn: () => garajAc(k) }; } } else if (dist2(p, E.kapi) < 1.7) return kayit(k) ? { k: 'E', t: 'Eve gir', fn: () => G.wanted.level ? ui.toast('Şimdi olmaz', 'Polis peşindeyken eve dönülmez') : gir(k) } : { k: 'E', t: `${E.ad}: satılık`, fn: () => satinAl(k) }; else if (kayit(k) && dist2(p, E.arac) < 3) return { k: 'E', t: `Garajı aç (${garaj(k).length}/${E.yer})`, fn: () => garajAc(k) }; } return null;
+}
+export const evIkon = () => EV.koy.kapi && S.m > 1 && !G.gece && !active() ? Object.keys(EV).map(k => ({ x: EV[k].kapi.x, z: EV[k].kapi.z, t: 'ev', c: kayit(k) ? '#7fd0c0' : '#c9b48a' })) : [];
+let eT = 0; const b0 = new THREE.Vector4();
+export function evKare(dt) {
+  const k = icerde(); if (!!k !== !!rk) { rk = k; if (k) { const r = rooms['ev_' + k]; b0.copy(rainBox[0]); rainBox[0].set(r.x0 - 2, r.z0 - 2, r.x1 + 2, r.z1 + 2); } else { rainBox[0].copy(b0); G.plak = 0; } }
+  if (cam && k) { const n = G.night; cam.color.setRGB(.62 - n * .57, .74 - n * .66, .84 - n * .7); } if ((eT -= dt) < 0) { eT = .5; for (const [m, q] of levha) m.visible = dist2(P(), q) < 160; }
+}
+export const evTest = { EV, oda, gir, cik, koy, mobilya, ESYA };
