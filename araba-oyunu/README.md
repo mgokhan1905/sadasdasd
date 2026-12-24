@@ -8,6 +8,8 @@ Tarayıcıda çalışan 3D araba yarışı. `index.html` dosyasına çift tıkla
 
 **Tekrar:** yarış sonunda ya da duraklatınca "Tekrarı izle". Boşluk oynat/durdur, C kamera, sol/sağ ok 5 saniye, yukarı/aşağı ok sürücü, Esc kapat.
 
+**4K:** menüde Grafik → 4K. Görüntü her ekranda 3840 piksel genişlikte üretilir; sahne daha düşük çözünürlükte çizilip önceki karelerle 4K'ya tamamlanır (zamansal üst örnekleme). Güçlü ekran kartlarında kendiliğinden seçilir. F tuşu kare hızını ve gerçek çözünürlüğü gösterir.
+
 Oyun yavaşsa menüden Grafik ayarını düşür. Çözünürlük zaten kare hızına göre kendini ayarlar.
 
 ## Dosyalar
@@ -15,7 +17,7 @@ Oyun yavaşsa menüden Grafik ayarını düşür. Çözünürlük zaten kare hı
 | Dosya | İçerik |
 |---|---|
 | `js/core.js` | Yardımcılar, kalite ayarları, ortak gölgelendirici parçaları (sis, gölge, lamba) |
-| `js/sky.js`, `js/post.js` | Gökyüzü ve bulutlar; zamansal kenar yumuşatma, bloom, SSAO, hareket bulanıklığı, pozlama |
+| `js/sky.js`, `js/post.js` | Gökyüzü ve bulutlar; zamansal üst örnekleme (4K), keskinleştirme, bloom, SSAO, hareket bulanıklığı, pozlama |
 | `js/track.js`, `js/terrain.js`, `js/road.js`, `js/props.js` | Pist, arazi, asfalt, köprü, tribün, çevre |
 | `js/flora.js`, `js/water.js`, `js/fx.js` | Ağaç ve çim, deniz, duman, yağmur, lastik izi |
 | `js/car.js`, `js/physics.js` | Araba görseli; sürüş fiziği ve rakip sürücüler |

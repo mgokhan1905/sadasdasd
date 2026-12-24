@@ -24,10 +24,11 @@ function ridged(x, y, o = 5) { let s = 0, a = .5, w = 1; for (let i = 0; i < o; 
 
 // --- Kalite seviyeleri ---
 G.QUALITY = {
-  dusuk: { name: 'Düşük', scale: .75, msaa: 0, shadow: 1024, casc: 2, sky: 2048, grass: 0, treeD: 60, ssao: false, ssr: 0, mb: 6, cube: 128, cubeFaces: 1, steps: 28 },
-  orta: { name: 'Orta', scale: .9, msaa: 2, shadow: 1536, casc: 3, sky: 3072, grass: 14000, treeD: 80, ssao: true, ssr: 12, mb: 8, cube: 192, cubeFaces: 1, steps: 36 },
-  yuksek: { name: 'Yüksek', scale: 1, msaa: 4, shadow: 2048, casc: 3, sky: 4096, grass: 34000, treeD: 105, ssao: true, ssr: 18, mb: 10, cube: 256, cubeFaces: 1, steps: 48 },
-  ultra: { name: 'Ultra', scale: 1.25, msaa: 4, shadow: 3072, casc: 3, sky: 6144, grass: 60000, treeD: 150, ssao: true, ssr: 28, mb: 14, cube: 384, cubeFaces: 2, steps: 64 },
+  dusuk: { name: 'Düşük', scale: .75, msaa: 0, shadow: 1024, casc: 2, sky: 2048, grass: 0, treeD: 60, ssao: false, ssr: 0, mb: 6, cube: 128, cubeFaces: 1, steps: 28, tex: 1024, out: 1600 },
+  orta: { name: 'Orta', scale: .9, msaa: 2, shadow: 1536, casc: 3, sky: 3072, grass: 14000, treeD: 80, ssao: true, ssr: 12, mb: 8, cube: 192, cubeFaces: 1, steps: 36, tex: 1024, out: 1920 },
+  yuksek: { name: 'Yüksek', scale: .9, msaa: 4, shadow: 2048, casc: 3, sky: 4096, grass: 34000, treeD: 105, ssao: true, ssr: 18, mb: 10, cube: 256, cubeFaces: 1, steps: 48, tex: 2048, out: 2560 },
+  ultra: { name: 'Ultra', scale: .85, msaa: 4, shadow: 3072, casc: 3, sky: 6144, grass: 60000, treeD: 150, ssao: true, ssr: 28, mb: 14, cube: 384, cubeFaces: 2, steps: 64, tex: 2048, out: 3840 },
+  '4k': { name: '4K', scale: .8, msaa: 2, shadow: 4096, casc: 3, sky: 8192, grass: 90000, treeD: 170, ssao: true, ssr: 36, mb: 14, cube: 512, cubeFaces: 2, steps: 72, tex: 4096, out: 3840, force: true },
 };
 
 // --- Tüm malzemelerin paylaştığı uniform'lar ---
@@ -35,19 +36,20 @@ const U = G.U = {
   gTime: { value: 0 }, gWorld: { value: null }, gWorldSize: { value: 3072 }, gSky: { value: null }, gNoise: { value: null },
   gSunDir: { value: V3(0, 1, 0) }, gSunCol: { value: new THREE.Color(1, 1, 1) }, gFog: { value: new THREE.Vector4(.0002, 180, 0, 0) },
   gLampCol: { value: new THREE.Color(0, 0, 0) }, gWet: { value: 0 }, gRain: { value: 0 }, gCloudSh: { value: .35 }, gNight: { value: 0 }, gFlash: { value: 0 },
-  gLive: { value: null }, gLiveMix: { value: 1 }, gPrevCol: { value: null }, gPrevDepth: { value: null }, gPrevVP: { value: new THREE.Matrix4() }, gPrevNF: { value: new THREE.Vector2(.3, 9000) }, gFrame: { value: 0 },
+  gLive: { value: null }, gLiveMix: { value: 1 }, gPrevCol: { value: null }, gPrevDepth: { value: null }, gPrevVP: { value: new THREE.Matrix4() }, gPrevNF: { value: new THREE.Vector2(.3, 9000) }, gFrame: { value: 0 }, gBias: { value: 0 },
   gCasc: { value: V3(1, 1, 1) }, gTreeD: { value: 100 }, gWind: { value: 1 },
 };
 const PARS = G.PARS = /* glsl */`
 #ifndef G_PARS
 #define G_PARS
-uniform float gTime, gWorldSize, gWet, gRain, gCloudSh, gNight, gFrame, gFlash;
+uniform float gTime, gWorldSize, gWet, gRain, gCloudSh, gNight, gFrame, gFlash, gBias;
 uniform sampler2D gWorld, gSky, gNoise;
 uniform vec3 gSunDir, gSunCol, gLampCol;
 uniform vec4 gFog;
 vec2 gSkyUV(vec3 d){ float t=(asin(clamp(d.y,-1.,1.))+.1)/1.6707963; return vec2(atan(d.z,d.x)*.15915494+.5, pow(clamp(t,0.,1.),.6)); }
 vec4 gW(vec3 p){ return textureLod(gWorld, p.xz/gWorldSize+.5, 0.); }
 vec4 gNz(vec2 p){ return texture(gNoise,p); }
+#define gT(t,u) texture(t,u,gBias)
 vec3 gFogApply(vec3 c, vec3 wp, vec3 cam){
   vec3 v=wp-cam; float d=length(v); v/=max(d,1e-3); float H=gFog.y;
   float dy=clamp(wp.y-cam.y,-2000.,3000.)/H; float k=abs(dy)<.001?1.:(1.-exp(-dy))/dy;
@@ -126,6 +128,8 @@ gWPos=((vec4(geometryPosition,1.)-viewMatrix[3])*viewMatrix).xyz; gWv=gW(gWPos);
 G.bind = s => { for (const k in U) s.uniforms[k] = U[k]; };
 THREE.Material.prototype.onBeforeCompile = function (s) { for (const k in G.U) s.uniforms[k] = G.U[k]; };
 // malzeme yaması: vert/frag içindeki parçaları değiştir
+// zamansal üst örnekleme için malzeme dokularını bir tık keskin oku
+for (const k of ['map_fragment', 'normal_fragment_maps', 'roughnessmap_fragment']) THREE.ShaderChunk[k] = THREE.ShaderChunk[k].replace(/texture2D\( (map|normalMap|roughnessMap), (v\w+) \)/g, 'texture2D( $1, $2, -.45 )');
 G.patch = (mat, key, fn, uniforms = {}) => { mat.onBeforeCompile = s => { G.bind(s); Object.assign(s.uniforms, uniforms); fn(s); }; mat.customProgramCacheKey = () => key; return mat; };
 G.rep = (src, map) => { for (const [k, v] of map) { if (!src.includes(k)) console.warn('yama bulunamadı', k); src = src.replace(k, v); } return src; };
 
@@ -141,6 +145,8 @@ G.meshopt = async () => { // WebAssembly engelliyse saf JS çözücüye geç
 };
 G.glb = async name => { const D = await (G._mo = G._mo || G.meshopt()), l = new THREE.GLTFLoader(); l.setMeshoptDecoder(D); return new Promise((ok, no) => l.parse(G.b64buf(ASSETS[name]), '', ok, no)); };
 G.canvas = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); return c; };
+// aynı çizimi yüksek kalitede k kat çözünürlükte yap (çizim koordinatları değişmez)
+G.canvasHD = (w, h, fn, k = G.Q.tex >= 4096 ? 4 : G.Q.tex >= 2048 ? 2 : 1) => { const c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const x = c.getContext('2d'); x.scale(k, k); fn(x, w, h); return c; };
 G.ctex = (c, { srgb = true, rep = true } = {}) => { const t = new THREE.CanvasTexture(c); if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = G.maxAniso || 1; return t; };
 
 // --- Tam ekran geçiş yardımcısı ---
