@@ -10,12 +10,12 @@ G.Post = class {
     float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
     vec3 vpos(vec2 u,float d){ vec4 p=invP*vec4(vec3(u,d)*2.-1.,1.); return p.xyz/p.w; }`;
     this.ao = G.pass(H + /* glsl */`
-    void main(){ float d=textureLod(tD,uv,0.).r; if(d>=.99999){ o=vec4(1,1,0,1); return; }
-      vec3 P=vpos(uv,d); float z=-P.z; if(z>160.){ o=vec4(1,z,0,1); return; }
-      vec2 e=px; vec3 r1=vpos(uv+vec2(e.x,0),textureLod(tD,uv+vec2(e.x,0),0.).r)-P, l1=P-vpos(uv-vec2(e.x,0),textureLod(tD,uv-vec2(e.x,0),0.).r), u1=vpos(uv+vec2(0,e.y),textureLod(tD,uv+vec2(0,e.y),0.).r)-P, b1=P-vpos(uv-vec2(0,e.y),textureLod(tD,uv-vec2(0,e.y),0.).r);
+    void main(){ vec2 cu=(floor(uv/px-.25)+.5)*px; float d=textureLod(tD,cu,0.).r; if(d>=.99999){ o=vec4(1,1,0,1); return; }
+      vec3 P=vpos(cu,d); float z=-P.z; if(z>160.){ o=vec4(1,z,0,1); return; }
+      vec2 e=px; vec3 r1=vpos(cu+vec2(e.x,0),textureLod(tD,cu+vec2(e.x,0),0.).r)-P, l1=P-vpos(cu-vec2(e.x,0),textureLod(tD,cu-vec2(e.x,0),0.).r), u1=vpos(cu+vec2(0,e.y),textureLod(tD,cu+vec2(0,e.y),0.).r)-P, b1=P-vpos(cu-vec2(0,e.y),textureLod(tD,cu-vec2(0,e.y),0.).r);
       vec3 N=normalize(cross(abs(r1.z)<abs(l1.z)?r1:l1, abs(u1.z)<abs(b1.z)?u1:b1));
       float R=clamp(z*.12,.55,2.2), sr=min(R*proj[1][1]*.5/z,.16), a=ign(gl_FragCoord.xy)*6.2831, s=0.; float asp=px.y/px.x;
-      const int K=12; for(int i=0;i<K;i++){ float t=(float(i)+.5)/float(K); float g=a+float(i)*2.4; vec2 q=uv+vec2(cos(g)/asp,sin(g))*sr*t; vec3 v=vpos(q,textureLod(tD,q,0.).r)-P; float vv=dot(v,v), vn=dot(v,N)-.012*z*.12-.01; float f=max(R*R-vv,0.)/(R*R); s+=f*f*max(vn/(sqrt(vv)+.03),0.); }
+      const int K=12; for(int i=0;i<K;i++){ float t=(float(i)+.5)/float(K); float g=a+float(i)*2.4; vec2 q=cu+vec2(cos(g)/asp,sin(g))*sr*t; if(q.x<0.||q.x>1.||q.y<0.||q.y>1.) continue; vec3 v=vpos(q,textureLod(tD,q,0.).r)-P; float vv=dot(v,v), vn=dot(v,N)-.012*z*.12-.01; float f=max(R*R-vv,0.)/(R*R); s+=f*f*max(vn/(sqrt(vv)+.03),0.); }
       float ao=max(0.,1.-s*2.6/float(K)*1.6); o=vec4(mix(ao,1.,smoothstep(90.,160.,z)),z,0,1); }`, S);
     this.aoB = G.pass(`uniform sampler2D tA; uniform vec2 dir; void main(){ vec2 c=textureLod(tA,uv,0.).rg; float s=c.r,w=1.; for(int i=-3;i<=3;i++){ if(i==0)continue; vec2 q=textureLod(tA,uv+dir*float(i),0.).rg; float k=exp(-float(i*i)*.12)*max(0.,1.-abs(q.g-c.g)/(.04*c.g+.05)); s+=q.r*k; w+=k; } o=vec4(s/w,c.g,0,1); }`, { tA: N, dir: V2() }); this.aoB.uniforms.tA = { value: null };
     this.ray = G.pass(H + `uniform vec2 sp; uniform float sa; uniform vec3 sc; void main(){ vec2 d=(sp-uv)/28.; vec2 q=uv+d*ign(gl_FragCoord.xy); float s=0.,w=1.; for(int i=0;i<28;i++){ float k=step(.99999,textureLod(tD,q,0.).r)*step(0.,q.x)*step(q.x,1.)*step(0.,q.y)*step(q.y,1.); s+=k*w*min(dot(textureLod(tC,q,0.).rgb,vec3(.33)),6.); w*=.955; q+=d; } vec2 a=(uv-sp)*vec2(px.y/px.x,1.); o=vec4(sc*s/28.*sa*exp(-dot(a,a)*2.2),1.); }`, { ...S, sp: V2(), sa: { value: 0 }, sc: { value: new THREE.Color() } });
