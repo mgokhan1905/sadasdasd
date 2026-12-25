@@ -16,6 +16,7 @@ const Q = {
 export let sun, sun2, hemi, lampLights = [], spot, flash;
 let sky, rtMain, rtRef, bl = [], fsq, fsCam, fsScene, mDown, mUp, mComp, refCam, rain, pmrem, envScene, envSky, envRT, envT = 0;
 export const post = { flt: 0, hurt: 0, fade: 1, bw: 0, bars: 0, focus: 0, dof: 0, blur: 0, glow: [] }; let rtA, rtB, rtH, rtH2, mHalf, mBlur, mMix, mLens; const pvp = new THREE.Matrix4(), cvp = new THREE.Matrix4(); export const isLow = () => !q.ao;
+let mTaa, mKop, rtT = [], tI = 0, tK = 0, tYeni = 1, tNes = null; const cvj = new THREE.Matrix4(), kEski = new THREE.Matrix4(), HLT = Array.from({ length: 8 }, (_, i) => [2, 3].map(b => { let f = 1, r = 0, n = i + 1; while (n) { f /= b; r += f * (n % b); n = Math.floor(n / b); } return r - .5; }));
 let dynScale = 1, ftAvg = 16, q = Q.orta;
 
 // İki kademeli gölge: yakın harita kenarında uzak haritaya yumuşak geçiş
@@ -70,6 +71,7 @@ export function resize() {
   camera.aspect = w / h; camera.updateProjectionMatrix();
   rtMain?.dispose(); rtMain = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: q.msaa });
   for (const r of [rtA, rtB, rtH, rtH2]) r?.dispose(); rtA = rtB = rtH = rtH2 = null; if (q.ao) { rtMain.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); const f = { type: THREE.HalfFloatType, depthBuffer: false }; rtA = new THREE.WebGLRenderTarget(W, H, f); if (q.lens) rtB = new THREE.WebGLRenderTarget(W, H, f); rtH = new THREE.WebGLRenderTarget(W >> 1, H >> 1, f); rtH2 = new THREE.WebGLRenderTarget(W >> 1, H >> 1, f); }
+  rtT.forEach(r => r.dispose()); rtT = q.ao && !G.tel ? [0, 1].map(() => new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false })) : []; tYeni = 1;
   rtRef?.dispose(); rtRef = new THREE.WebGLRenderTarget(Math.max(2, W * (q.ref || .01) | 0), Math.max(2, H * (q.ref || .01) | 0), { type: THREE.HalfFloatType }); U.tRef.value = rtRef.texture;
   bl.forEach(b => b.dispose()); bl = [];
   const bk = q.uhd ? 2 : 1; let bw = W >> bk, bh = H >> bk; for (let i = 0; i < 5; i++) { bl.push(new THREE.WebGLRenderTarget(Math.max(1, bw), Math.max(1, bh), { type: THREE.HalfFloatType, depthBuffer: false })); bw >>= 1; bh >>= 1; }
@@ -131,6 +133,19 @@ function makePost() {
   mMix = o({ t: { value: null }, h: { value: null }, tD: { value: null }, nf: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() } }, `varying vec2 v;uniform sampler2D t,h,tD;uniform vec2 px,nf;float lz(float d){return nf.x*nf.y/(nf.y-d*(nf.y-nf.x));}
     void main(){vec3 c=texture2D(t,v).rgb;float d=lz(texture2D(tD,v).r),W=0.;vec4 a=vec4(0.);for(int i=0;i<4;i++){vec2 u=v+(vec2(float(i&1),float(i>>1))-.5)*px*1.2;float w=1./(.01+abs(lz(texture2D(tD,u).r)-d)/d*20.);a+=texture2D(h,u)*w;W+=w;}a/=W;
     float l=max(c.r,max(c.g,c.b));float k=mix(a.a,1.,smoothstep(.55,2.2,l));vec3 ab=mix(vec3(k),pow(vec3(k),vec3(.86,.96,1.06)),.6);gl_FragColor=vec4(c*ab+a.rgb,1.);}`);
+  // Kare birleştirme: eski kareler kameranın (ve oyuncunun aracının) hareketine göre kaydırılıp yenisiyle harmanlanır; ince ayrıntı yanıp sönmez
+  mTaa = o({ t: { value: null }, e: { value: null }, tD: { value: null }, px: { value: new THREE.Vector2() }, iW: { value: new THREE.Matrix4() }, cV: { value: new THREE.Matrix4() }, pV: { value: new THREE.Matrix4() }, kI: { value: new THREE.Matrix4() }, kP: { value: new THREE.Matrix4() }, kH: { value: V() }, kN: { value: 0 }, yeni: { value: 1 } }, `varying vec2 v;uniform sampler2D t,e,tD;uniform vec2 px;uniform mat4 iW,cV,pV,kI,kP;uniform vec3 kH;uniform float kN,yeni;
+    vec3 K(vec3 c){c=min(c,vec3(60.));c/=1.+max(c.r,max(c.g,c.b));return vec3(dot(c,vec3(.25,.5,.25)),(c.r-c.b)*.5,dot(c,vec3(-.25,.5,-.25)));}
+    vec3 A(vec3 y){vec3 c=max(vec3(y.x+y.y-y.z,y.x+y.z,y.x-y.y-y.z),0.);return c/max(1.-max(c.r,max(c.g,c.b)),.012);}
+    vec3 E(vec2 u){vec2 s=1./px,p=u*s,q=floor(p-.5)+.5,f=p-q,w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w=w1+w2;vec2 a=(q-1.)*px,b=(q+w2/w)*px,c=(q+2.)*px;
+      vec3 r=texture2D(e,b).rgb*w.x*w.y+texture2D(e,vec2(b.x,a.y)).rgb*w.x*w0.y+texture2D(e,vec2(a.x,b.y)).rgb*w0.x*w.y+texture2D(e,vec2(c.x,b.y)).rgb*w3.x*w.y+texture2D(e,vec2(b.x,c.y)).rgb*w.x*w3.y;return max(r/(w.x*w.y+w.x*w0.y+w0.x*w.y+w3.x*w.y+w.x*w3.y),0.);}
+    void main(){vec3 c=K(texture2D(t,v).rgb),m1=vec3(0.),m2=vec3(0.),lo=vec3(9.),hi=vec3(-9.);vec2 bu=v;float bd=2.;
+      for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){vec2 u=v+vec2(float(x),float(y))*px;vec3 q=K(texture2D(t,u).rgb);m1+=q;m2+=q*q;lo=min(lo,q);hi=max(hi,q);float d=texture2D(tD,u).r;if(d<bd){bd=d;bu=u;}}
+      vec4 w=iW*vec4(vec3(bu,bd)*2.-1.,1.);w/=w.w;vec3 wp=w.xyz;if(kN>.5){vec3 l=(kI*w).xyz-vec3(0.,kH.y+.08,0.);if(all(lessThan(abs(l),kH)))wp=(kP*vec4((kI*w).xyz,1.)).xyz;}
+      vec4 a=pV*vec4(wp,1.),b=cV*w;vec2 h=v-(b.xy/b.w-a.xy/a.w)*.5;if(yeni>.5||a.w<=0.||h.x<0.||h.y<0.||h.x>1.||h.y>1.){gl_FragColor=vec4(texture2D(t,v).rgb,1.);return;}
+      m1/=9.;vec3 sg=sqrt(max(m2/9.-m1*m1,0.))*1.25;lo=max(lo,m1-sg);hi=min(hi,m1+sg);vec3 g=K(E(h)),o=(lo+hi)*.5,r=(hi-lo)*.5+1e-4,d=g-o,k=abs(d/r);float mx=max(k.x,max(k.y,k.z));if(mx>1.)g=o+d/mx;
+      gl_FragColor=vec4(A(mix(g,c,mix(.09,.22,smoothstep(2.,14.,length((v-h)/px))))),1.);}`);
+  mKop = o({ t: { value: null } }, 'varying vec2 v;uniform sampler2D t;void main(){gl_FragColor=texture2D(t,v);}');
   // Mercek: alan derinliği ve kamera hareket bulanıklığı
   mLens = o({ t: { value: null }, tD: { value: null }, nf: { value: new THREE.Vector2() }, iP: { value: new THREE.Matrix4() }, re: { value: new THREE.Matrix4() }, asp: { value: 1.7 }, foc: { value: 3 }, dof: { value: 0 }, mb: { value: 0 } }, `varying vec2 v;uniform sampler2D t;${REC}uniform mat4 re;uniform float asp,foc,dof,mb;
     float coc(float z){return clamp(abs(1./foc-1./z)*foc-.03,0.,1.)*dof;}
@@ -138,12 +153,12 @@ function makePost() {
       if(dof>.0005){float W=1.,k0=coc(z),n=ign(gl_FragCoord.xy)*6.283;vec3 s=c;for(int i=1;i<40;i++){float r=sqrt(float(i)/40.),a=float(i)*2.39996+n;vec2 o=vec2(cos(a)/asp,sin(a))*r;vec2 u=v+o*dof;float zz=lz(texture2D(tD,u).r),k=coc(zz);float w=smoothstep(r*dof-.0015,r*dof+.0005,zz<z?k:min(k,k0*1.0+.0005));vec3 q=min(texture2D(t,u).rgb,vec3(12.));w*=1.+max(0.,max(q.r,max(q.g,q.b))-1.)*.35;s+=q*w;W+=w;}c=s/W;}
       else if(mb>.01){vec4 p=re*vec4(vec3(v,dr)*2.-1.,1.);vec2 d=(v-(p.xy/p.w*.5+.5))*mb*smoothstep(6.,16.,z);float l=length(d);d*=min(1.,.035/max(l,1e-5));if(l>.0008){vec3 s=c;float n=ign(gl_FragCoord.xy);for(int i=1;i<9;i++){vec2 u=v-d*((float(i)-n)/8.-.5);float zz=lz(texture2D(tD,u).r);float w=smoothstep(5.,14.,zz);s+=mix(c,texture2D(t,u).rgb,w);}c=s/9.;}}
       gl_FragColor=vec4(c,1.);}`);
-  mComp = o({ t: { value: null }, b: { value: null }, uTime: U.uTime, uNight: U.uNight, exp: { value: 1 }, hurt: { value: 0 }, fade: { value: 0 }, bw: { value: 0 }, flt: { value: 0 }, px: { value: new THREE.Vector2() } }, `varying vec2 v;uniform sampler2D t,b;uniform vec2 px;uniform float uTime,uNight,exp,hurt,fade,bw,flt;
+  mComp = o({ t: { value: null }, b: { value: null }, uTime: U.uTime, uNight: U.uNight, exp: { value: 1 }, hurt: { value: 0 }, fade: { value: 0 }, bw: { value: 0 }, flt: { value: 0 }, kes: { value: .1 }, px: { value: new THREE.Vector2() } }, `varying vec2 v;uniform sampler2D t,b;uniform vec2 px;uniform float uTime,uNight,exp,hurt,fade,bw,flt,kes;
     float r(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
     void main(){vec2 c=v-.5;float d=dot(c,c);vec2 ca=c*d*.0042;
       vec3 a=vec3(texture2D(t,v-ca).r,texture2D(t,v).g,texture2D(t,v+ca).b);
-      vec3 nb=(texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb)*.25;a=max(a+clamp(a-nb,-.25,.25)*.38,0.); // keskinlik
+      vec3 nb=(texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb)*.25;a=max(a+clamp(a-nb,-.25,.25)*kes,0.); // keskinlik
       a+=texture2D(b,v).rgb*.17;a*=exp;a=aces(a);
       float l=dot(a,vec3(.3,.59,.11));
       a=mix(a,a*vec3(1.045,1.0,.93)+vec3(.004,.002,.0),.8*(1.-uNight*.5));           // eski film sıcaklığı
@@ -161,9 +176,9 @@ function makeRain() {
   for (let i = 0; i < n; i++) { const x = Math.random() * 40, y = Math.random() * 20, z = Math.random() * 40; p.set([x, y, z, x, y, z], i * 6); e[i * 2 + 1] = 1; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1));
   rain = new THREE.LineSegments(g, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, cam: { value: V() }, uRain: U.uRain, kal: { value: 1 }, inB: { value: rainBox }, col: { value: new THREE.Color() } },
+    transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, cam: { value: V() }, uRain: U.uRain, kal: { value: 1 }, der: { value: 0 }, tD: { value: null }, inB: { value: rainBox }, col: { value: new THREE.Color() } },
     vertexShader: `attribute float e;uniform float uTime;uniform vec3 cam;uniform vec4 inB[8];varying float a;void main(){vec3 p=position;p.y-=uTime*17.;p.x+=uTime*1.5;p=mod(p-cam,vec3(40.,20.,40.))-vec3(20.,8.,20.)+cam;for(int i=0;i<8;i++)if(p.x>inB[i].x&&p.x<inB[i].z&&p.z>inB[i].y&&p.z<inB[i].w&&p.y<9.)p.y=-60.;p.y+=e*.55;p.x-=e*.05;a=e;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
-    fragmentShader: `uniform float uRain,kal;uniform vec3 col;varying float a;void main(){gl_FragColor=vec4(col,uRain*kal*(.10+.26*a));}`,
+    fragmentShader: `uniform float uRain,kal,der;uniform sampler2D tD;uniform vec3 col;varying float a;void main(){if(der>.5&&gl_FragCoord.z>texelFetch(tD,ivec2(gl_FragCoord.xy),0).r)discard;gl_FragColor=vec4(col,uRain*kal*(.10+.26*a));}`,
   })); rain.frustumCulled = false; rain.renderOrder = 20; scene.add(rain);
 }
 
@@ -225,9 +240,17 @@ function extra() { // ortam gölgesi + havadaki ışık + mercek
   u.iP.value.copy(camera.projectionMatrixInverse); u.iV.value.copy(camera.matrixWorld); u.P.value.copy(camera.projectionMatrix); u.px.value.set(2 / W, 2 / H); u.nA.value = q.ao; const gl = post.glow; u.nL.value = Math.min(16, gl.length); gl.forEach((g, i) => { if (i < 16) { u.L.value[i].set(g.x, g.y, g.z, g.r || 16); u.LC.value[i].set(g.c[0], g.c[1], g.c[2]); } });
   u.dens.value = lerp(.010, .030, G.rain); const day = 1 - G.night, sm = sun.shadow.map; u.nR.value = q.ray && sm && day > .05 && sun.intensity > .1 ? q.ray : 0; if (u.nR.value) { u.tS.value = sm.texture; u.mS.value.copy(sun.shadow.matrix); u.sunC.value.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity * day); }
   pass(mHalf, rtH); mBlur.uniforms.t.value = rtH.texture; mBlur.uniforms.px.value.set(2 / W, 2 / H); pass(mBlur, rtH2); mMix.uniforms.t.value = rtMain.texture; mMix.uniforms.h.value = rtH2.texture; mMix.uniforms.px.value.set(2 / W, 2 / H); pass(mMix, rtA);
-  cvp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); let out = rtA.texture; const dof = q.lens ? post.dof : 0;
-  if (q.lens && (dof > .0005 || post.blur > .02)) { const m = mLens.uniforms; m.t.value = rtA.texture; m.iP.value.copy(camera.projectionMatrixInverse); m.re.value.copy(cvp).invert().premultiply(pvp); m.asp.value = camera.aspect; m.foc.value = Math.max(.3, post.focus); m.dof.value = dof; m.mb.value = post.blur; pass(mLens, rtB); out = rtB.texture; } pvp.copy(cvp); return out;
+  let out = rtA.texture; if (rtT.length) out = birlestir(W, H, D); cvp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const dof = q.lens ? post.dof : 0;
+  if (q.lens && (dof > .0005 || post.blur > .02)) { const m = mLens.uniforms; m.t.value = out; m.iP.value.copy(camera.projectionMatrixInverse); m.re.value.copy(cvp).invert().premultiply(pvp); m.asp.value = camera.aspect; m.foc.value = Math.max(.3, post.focus); m.dof.value = dof; m.mb.value = post.blur; pass(mLens, rtB); out = rtB.texture; } pvp.copy(cvp); return out;
 }
+function birlestir(W, H, D) { // çağrılırken camera.projectionMatrix kaydırılmıştır; sonunda düzeltilir
+  const m = mTaa.uniforms, P = G.player, o = P?.car?.root || P?.h?.root, L = P?.car?.d; m.iW.value.copy(cvj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).invert(); kaydir(-1, W, H); m.cV.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); m.pV.value.copy(pvp);
+  if (tEski.distanceToSquared(camera.position) > 25) tYeni = 1; tEski.copy(camera.position); m.kN.value = 0; if (o && !G.menu) { if (o === tNes) { m.kN.value = 1; m.kI.value.copy(o.matrixWorld).invert(); m.kP.value.copy(kEski); L ? m.kH.value.set(L.w + .3, 1, L.L / 2 + .35) : m.kH.value.set(.7, 1, .7); } tNes = o; kEski.copy(o.matrixWorld); } else tNes = null;
+  m.t.value = rtA.texture; m.e.value = rtT[tI].texture; m.tD.value = D; m.px.value.set(1 / W, 1 / H); m.yeni.value = tYeni; tYeni = 0; tI ^= 1; pass(mTaa, rtT[tI]);
+  if (!rain.visible && !yagmur) return rtT[tI].texture; // yağmur çizgileri birleştirmeden sonra çizilir, yoksa silinir
+  mKop.uniforms.t.value = rtT[tI].texture; pass(mKop, rtA); const u = rain.material.uniforms; u.der.value = 1; u.tD.value = D; rain.visible = true; renderer.autoClear = false; renderer.render(rain, camera); renderer.autoClear = true; u.der.value = 0; return rtA.texture;
+}
+const tEski = new THREE.Vector3(); let yagmur = false; const kaydir = (k, W, H) => { const e = camera.projectionMatrix.elements, j = HLT[tK]; e[8] += k * j[0] * 2 / W; e[9] += k * j[1] * 2 / H; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); };
 // Kare süresine göre çözünürlük, sonra kalite basamağı. Çıkış denenir; tutmazsa geri inilir ve bir daha zorlanmaz
 let slow = 0, bekle = 150, iyi = 0, tut = 8, sonCik = -1e9, cik = 0; const BAS = ['dusuk', 'orta', 'yuksek', '4k']; export const fps = { v: 60, ek: 0 }; export const cozunurluk = () => dynScale, boyut = () => renderer.domElement.width + '×' + renderer.domElement.height;
 export function uyarla(ms) {
@@ -243,9 +266,10 @@ export function draw(ms) {
   uyarla(ms);
   sky.position.copy(camera.position); rain.material.uniforms.cam.value.copy(camera.position);
   U.uRefOn.value = 0; reflect();
+  const taa = rtT.length; yagmur = false; if (taa) { tK = (tK + 1) & 7; kaydir(1, rtMain.width, rtMain.height); yagmur = rain.visible; rain.visible = false; }
   renderer.setRenderTarget(rtMain); renderer.clear(); renderer.render(scene, camera);
   let full = rtMain.texture; if (q.ao) full = extra(); let src = full, w = rtMain.width, h = rtMain.height;
   for (let i = 0; i < 5; i++) { mDown.uniforms.t.value = src; { const k = q.uhd && !i ? 2 : 1; mDown.uniforms.px.value.set(k / w, k / h); } mDown.uniforms.first.value = i ? 0 : 1; pass(mDown, bl[i]); src = bl[i].texture; w = bl[i].width; h = bl[i].height; }
   renderer.autoClear = false; for (let i = 4; i > 0; i--) { mUp.uniforms.t.value = bl[i].texture; mUp.uniforms.px.value.set(1 / bl[i].width, 1 / bl[i].height); pass(mUp, bl[i - 1]); } renderer.autoClear = true;
-  const w0 = rtMain.width, h0 = rtMain.height, c = mComp.uniforms; c.px.value.set(1 / w0, 1 / h0); c.t.value = full; c.b.value = bl[0].texture; c.exp.value = lerp(1.28, 1.6, G.night); c.hurt.value = post.hurt; c.fade.value = post.fade; c.bw.value = post.bw; c.flt.value = post.flt; pass(mComp, null);
+  const w0 = rtMain.width, h0 = rtMain.height, c = mComp.uniforms; c.px.value.set(1 / w0, 1 / h0); c.t.value = full; c.kes.value = rtT.length ? .32 : .12; c.b.value = bl[0].texture; c.exp.value = lerp(1.28, 1.6, G.night); c.hurt.value = post.hurt; c.fade.value = post.fade; c.bw.value = post.bw; c.flt.value = post.flt; pass(mComp, null);
 }
