@@ -22,7 +22,7 @@ const K = Object.keys(PUB);
 
 // ---------- Tabela ----------
 const yaziDoku = (t, renk, w, h, zem = '#120a1a') => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = zem; g.fillRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${h * .56}px Shrikhand, serif`; g.lineJoin = 'round'; g.shadowColor = renk; g.shadowBlur = h * .2; g.strokeStyle = renk; g.lineWidth = 5; g.strokeRect(12, 12, w - 24, h - 24); g.fillStyle = renk; g.fillText(t, w / 2, h / 2 + 4, w - 70); g.shadowBlur = 0; g.fillStyle = '#fff6'; g.fillText(t, w / 2, h / 2 + 4, w - 70); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8; return x; };
-const tabela = (t, renk, w, h, x, y, z, a = 0, ust = scene) => { const map = yaziDoku(t, renk, 1024, Math.round(1024 * h / w)), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 1.1, roughness: .5 })); m.position.set(x, y, z); m.rotation.y = a; ust.add(m); return m; };
+export const tabela = (t, renk, w, h, x, y, z, a = 0, ust = scene) => { const map = yaziDoku(t, renk, 1024, Math.round(1024 * h / w)), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 1.1, roughness: .5 })); m.position.set(x, y, z); m.rotation.y = a; ust.add(m); return m; };
 
 // ---------- Mekânlar ----------
 function pubKur(k, b) {
@@ -106,7 +106,7 @@ const SELAM = { radyo: ['Hoş geldin! Fıçı yeni açıldı.', 'Gel bakalım, d
 // ---------- İçki: ekran hafifçe salınır, zamanla geçer ----------
 G.icki = 0;
 G.sarhos = (cam, dt) => { if (!G.icki) return; G.icki = Math.max(0, G.icki - dt / 50); const k = clamp((G.icki - 1.4) / 4, 0, 1); if (!k) return; cam.rotateZ(Math.sin(G.t * .9) * .075 * k); cam.rotateY(Math.sin(G.t * .63) * .045 * k); if (P().speed > .5 || P().car) G.camYaw += Math.sin(G.t * .5) * .16 * k * dt; };
-const ode = f => { if (G.money < f) { ui.toast('Para yetmedi', tl(f)); return false; } G.money -= f; sfx.ui('para'); return true; }, can = n => { const p = P(); p.hp = Math.min(p.maxHp, p.hp + n); };
+export const ode = f => { if (G.money < f) { ui.toast('Para yetmedi', tl(f)); return false; } G.money -= f; sfx.ui('para'); return true; }, can = n => { const p = P(); p.hp = Math.min(p.maxHp, p.hp + n); };
 const barmen = k => G.people.find(n => n.pub === k && !n.dead) || P();
 function icki(k, ad, f, n) { if (G.icki > 5.5) return ui.bark(barmen(k), 'Bu gecelik yeter. Sana bir kahve yapayım.'); if (!ode(f)) return; G.icki += n; can(20); ui.toast(ad, G.icki > 4 ? 'Dünya dönüyor, direksiyondan uzak dur' : G.icki > 2 ? 'Başın hafifçe dönüyor' : 'Şerefe!'); }
 const ayil = (ad, f, h) => { if (!ode(f)) return; G.icki = 0; can(h); ui.toast(ad, 'Kafan açıldı'); };
@@ -119,8 +119,8 @@ const MENU = {
 };
 const LAF = { radyo: ['Bu radyoların hepsi çalışır. Biri hariç, o yalnız 1960’ı çekiyor.', 'Tahtada on ikiden vuran çok, eve doğru yürüyen az.', 'Öğrenciler ay sonunda bir birayı üçe böler. Bardak yetiştiremem.'], meyhane: ['Rakı acele sevmez. Sen de etme.', 'Burada siyaset ikinci kadehte başlar, üçüncüde barışılır.', 'Topik dünden, muhabbet bugünden.'], sosyo: ['Mor olan ne diye sorma, tarifi bende kalsın.', 'Bilardoda yavaş vuran kazanır. Hayatta da öyle derler.', 'Kart masasına para değil sabır koyacaksın.'] };
 async function barMenu(k) { const D = PUB[k], L = MENU[k]().filter(Boolean), i = await ui.modal(`<h2>${D.ad}</h2><p>${D.adam}: “${R.pick(LAF[k])}”</p><p>Cebinde ${tl(G.money)} var.</p>`, ['Bardan kalk', ...L.map(q => ({ t: q[0], alt: 1 }))]); if (i) { L[i - 1][1](); G.save(); } }
-const bahis = async (ad, yazi) => { const B = [0, 50, 200, 500].filter(q => G.money >= q), i = await ui.modal(`<h2>${ad}</h2><p>${yazi}</p><p>Cebinde ${tl(G.money)} var.</p>`, ['Vazgeç', ...B.map(q => ({ t: q ? `₺${q} koy` : 'Parasız oyna', alt: 1 }))]); return i ? B[i - 1] : -1; };
-const sonuc = (b, f, ad, yazi) => { G.money += f > 0 ? b * 2 : f === 0 ? b : 0; sfx.ui(f > 0 ? 'para' : 'bos'); const T = S.trio ||= {}; if (f > 0) T[ad] = (T[ad] || 0) + 1; G.save(); return ui.modal(`<h2>${f > 0 ? (b ? `Kazandın: ₺${b}` : 'Kazandın') : f < 0 ? 'Kaybettin' : 'Berabere'}</h2><p>${yazi}</p>`, ['Tamam', { t: 'Bir daha', alt: 1 }]); };
+export const bahis = async (ad, yazi) => { const B = [0, 50, 200, 500].filter(q => G.money >= q), i = await ui.modal(`<h2>${ad}</h2><p>${yazi}</p><p>Cebinde ${tl(G.money)} var.</p>`, ['Vazgeç', ...B.map(q => ({ t: q ? `₺${q} koy` : 'Parasız oyna', alt: 1 }))]); return i ? B[i - 1] : -1; };
+export const sonuc = (b, f, ad, yazi) => { G.money += f > 0 ? b * 2 : f === 0 ? b : 0; sfx.ui(f > 0 ? 'para' : 'bos'); const T = S.trio ||= {}; if (f > 0) T[ad] = (T[ad] || 0) + 1; G.save(); return ui.modal(`<h2>${f > 0 ? (b ? `Kazandın: ₺${b}` : 'Kazandın') : f < 0 ? 'Kaybettin' : 'Berabere'}</h2><p>${yazi}</p>`, ['Tamam', { t: 'Bir daha', alt: 1 }]); };
 
 // ---------- Dart: nişan salınır, doğru anda at ----------
 const SEK = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];

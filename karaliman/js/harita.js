@@ -45,12 +45,13 @@ export function kaldirimSec(p, r0, r1, uy, duz = 5) { const Y = adalar.filter(b 
 
 // Trio Meydan: gerçek yeri haritanın 300 m dışında kalır; oraya en yakın ada ona ayrıldı
 export const TRIO = { cx: 447, cz: 284, b: blocks.find(b => b.l.length > 2 && icinde(b, 440, 285)) };
+export const GAGA = { x0: 370, x1: 393, z0: 293.5, z1: 311.5 }, gagada = (x, z) => x > GAGA.x0 && x < GAGA.x1 && z > GAGA.z0 && z < GAGA.z1; // Trio'nun karşısı
 export function trioda(x, z) { const b = TRIO.b; return x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && icinde(b, x, z); }
 
 // ---------- Özel yerler ----------  eski ada adları hikâyede kullanılmayı sürdürür
 export const OZEL = Object.fromEntries(Object.entries(D.Y).map(([id, q]) => { const [x0, z0, x1, z1] = q.map(c), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; return [id, { id, x0, z0, x1, z1, cx, cz, d: districtAt(cx, cz), open: 1 }]; }));
 export const DUKYER = Object.fromEntries(Object.entries(D.D).map(([k, q]) => [k, q.map(c)]));
-export const EVLER = D.B.map(([x, z, a, w, d, fl, tip, ac, on]) => ({ x: c(x), z: c(z), a: a / 1000, w: c(w), d: c(d), fl, tip, ac, on })).map(e => trioda(e.x, e.z) ? { ...e, tip: -1, on: 0 } : e); // Trio adasındaki evler kalkar, sıra numaraları bozulmaz
+export const EVLER = D.B.map(([x, z, a, w, d, fl, tip, ac, on]) => ({ x: c(x), z: c(z), a: a / 1000, w: c(w), d: c(d), fl, tip, ac, on })).map(e => trioda(e.x, e.z) || gagada(e.x, e.z) ? { ...e, tip: -1, on: 0 } : e); // Trio adasındaki evler kalkar, sıra numaraları bozulmaz
 export const PARK = D.P.map(([ad, x, z, k]) => ({ ad, x: c(x), z: c(z), k }));
 export const ham = D;
 const EX = [-478, -392, -300, -214, -130, -42, 42, 130, 214, 300, 392, 478], EZ = [-350, -264, -176, -90, -4, 82, 168, 250, 330];
