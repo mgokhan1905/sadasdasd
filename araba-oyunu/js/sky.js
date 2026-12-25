@@ -1,10 +1,10 @@
 // Gökyüzü: tek saçılımlı atmosfer + ışın yürütmeli hacimsel bulutlar; bir kez pişirilir, sonra bedavaya örneklenir.
 'use strict';
 G.TIMES = {
-  safak: { name: 'Şafak', az: 118, el: 9, cover: .42, haze: 2.2, fog: .00042, fogH: 70, sun: 1, key: .2, tint: [1, .97, .98] },
-  ogle: { name: 'Öğle', az: 150, el: 52, cover: .46, haze: .8, fog: .00011, fogH: 260, sun: 1, key: .23, tint: [1, 1, 1] },
-  gunbatimi: { name: 'Gün Batımı', az: 214, el: 7.5, cover: .47, haze: 1.7, fog: .00023, fogH: 170, sun: 1, key: .2, tint: [1.02, .98, .97] },
-  gece: { name: 'Gece', az: 235, el: 34, cover: .4, haze: 1, fog: .00016, fogH: 150, sun: .014, key: .085, tint: [.95, 1, 1.06], night: 1 },
+  safak: { name: 'Şafak', az: 118, el: 9, cover: .42, haze: 2.2, fog: .00042, fogH: 70, sun: 1, key: .225, tint: [1, .97, .98] },
+  ogle: { name: 'Öğle', az: 150, el: 52, cover: .46, haze: .8, fog: .00011, fogH: 260, sun: 1, key: .26, tint: [1, 1, 1] },
+  gunbatimi: { name: 'Gün Batımı', az: 214, el: 14, cover: .42, haze: .9, fog: .00014, fogH: 200, sun: 1, key: .245, tint: [1, .99, 1] },
+  gece: { name: 'Gece', az: 235, el: 34, cover: .4, haze: 1, fog: .00016, fogH: 150, sun: .014, key: .1, tint: [.95, 1, 1.06], night: 1 },
 };
 const ATM = /* glsl */`
 const float RE=6360e3, RA=6420e3; const vec3 BR=vec3(5.8e-6,13.5e-6,33.1e-6), BO=vec3(.65e-6,1.881e-6,.085e-6)*1.4;
