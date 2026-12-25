@@ -26,7 +26,7 @@ export function durakKur(scene) {
     const m = new THREE.Mesh(b.build(), cityMat); m.castShadow = m.receiveShadow = true; m.position.set(Q.x, 0, Q.z); m.rotation.y = Q.a; scene.add(m); dondur(Q.x, Q.z, Q.a, () => Solid.add(-1.75, -.9, 1.75, .9, 2.4)); const t = new THREE.Mesh(new THREE.PlaneGeometry(3.7, .7), new THREE.MeshStandardMaterial({ map: tabela(k === 'ben' ? 'KULE DURAĞI' : 'YILDIZ TAKSİ', k === 'ben' ? '#1b1a18' : '#efe6d0', k === 'ben' ? '#e9ab3a' : '#1f6d76'), roughness: .6, emissiveIntensity: .35, emissive: 0xffffff })); t.material.emissiveMap = t.material.map; t.position.set(x, y + 2.68, z + 1.3); m.add(t); yerler[k].t = t; yerler[k].k = Q.at(0, 1.35);
   }
 }
-export function durakTabela() { const t = yerler?.ben.t; if (!t) return; const m = tabela(dk()?.ad | 'KULE DURAĞI', dk() ? '#e9ab3a' : '#1b1a18', dk() ? '#1b1a18' : '#e9ab3a'); t.material.map?.dispose(); t.material.map = t.material.emissiveMap = m; t.material.needsUpdate = true; if (yerler.rakip.t && dk()?.tekel) { yerler.rakip.t.material.map = yerler.rakip.t.material.emissiveMap = m; } }
+export function durakTabela() { const t = yerler?.ben.t; if (!t) return; const m = tabela(dk()?.ad || 'KULE DURAĞI', dk() ? '#e9ab3a' : '#1b1a18', dk() ? '#1b1a18' : '#e9ab3a'); t.material.map?.dispose(); t.material.map = t.material.emissiveMap = m; t.material.needsUpdate = true; if (yerler.rakip.t && dk()?.tekel) { yerler.rakip.t.material.map = yerler.rakip.t.material.emissiveMap = m; } }
 // Trafikteki taksilerin rengi pazar payını gösterir
 G.takRenk = d => dk()?.tekel ? S.taxiCol ?? undefined : R() < (dk() ? 1 - (dk().pay[d] || 0) : .45) ? RENK : dk() ? S.taxiCol ?? undefined : undefined;
 

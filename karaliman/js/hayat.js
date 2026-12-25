@@ -43,7 +43,7 @@ export async function paylas(id) {
   S.ort ||= {}; S.ort[id] = L[i]; for (const k of L) sad(k, k === L[i] ? 16 : -7); ui.toast(ORT[L[i]].ad, r.ad + ' artık onda'); G.save();
 }
 export async function pano() {
-  for (; ;) { const L = Object.keys(ORT).filter(acik), it = []; const H = `<h2>Mantar pano</h2><p>${Object.keys(S.taken).length}/6 haraç noktası düştü. Toplam gelir dakikada ₺${Object.keys(S.taken).length * 60}.</p>` + L.map(k => `<div class="row"><span>${ORT[k].ad}<small>${ORT[k].is}</small></span><em>${huy(k)}</em></div><i class="olc"><b style="width:${sad(k)}%"></b></i>`).join('') + RACKETS.filter(r => S.taken[r.id]).map(r => `<div class="row"><span>${r.ad}<small>${ORT[S.ort?.[r.id]]?.ad | 'Sahipsiz'}</small></span></div>`).join('');
+  for (; ;) { const L = Object.keys(ORT).filter(acik), it = []; const H = `<h2>Mantar pano</h2><p>${Object.keys(S.taken).length}/6 haraç noktası düştü. Toplam gelir dakikada ₺${Object.keys(S.taken).length * 60}.</p>` + L.map(k => `<div class="row"><span>${ORT[k].ad}<small>${ORT[k].is}</small></span><em>${huy(k)}</em></div><i class="olc"><b style="width:${sad(k)}%"></b></i>`).join('') + RACKETS.filter(r => S.taken[r.id]).map(r => `<div class="row"><span>${r.ad}<small>${ORT[S.ort?.[r.id]]?.ad || 'Sahipsiz'}</small></span></div>`).join('');
     for (const k of L) it.push(`${ORT[k].ad.split(' ')[k === 'kemal' ? 1 : 0]}: zarf (₺400)`); const i = await ui.modal(H, ['Kapat', ...it.map(t => ({ t, alt: 1 }))]); if (!i) return G.save(); if (G.money < 400) { ui.toast('Kasada yeterli para yok', ''); continue; } G.money -= 400; sad(L[i - 1], 11); sfx.ui('para'); }
 }
 let adamT = 0; const adamlar = [];

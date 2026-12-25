@@ -35,7 +35,7 @@ const E = o => (ents.push(o), o);
 // ---------- Yardımcılar ----------
 function* wait(t) { while ((t -= G.dt) > 0) yield; }
 function* until(f) { while (!f()) yield; }
-const obj = t => ui.objective(cur?.ad | '', t);
+const obj = t => ui.objective(cur?.ad || '', t);
 const mark = p => { G.marker = p ? { x: p.x, z: p.z, y: p.y || 0, ref: p } : null; if (p) G.gps = null; };
 function fail(why) { if (cur && !cur.failed) { cur.failed = why; } }
 function* goTo(p, r, text, o = {}) { obj(text); mark(p); while (true) { const c = P().car; if (dist2(P(), p) < r && (!o.car || c && (o.car === true || c === o.car)) && (!o.foot || !c) && (!o.stop || !c || Math.abs(c.speed) < 2.5)) break; if (o.car && o.car !== true) { if (o.car.dead) { fail('Araç yok oldu'); yield; } if (c !== o.car) { obj('Araca geri dön'); mark(o.car); } else { obj(text); mark(p); } } if (o.each) o.each(); yield; } mark(null); sfx.ui('al'); }
