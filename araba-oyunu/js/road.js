@@ -47,14 +47,14 @@ G.Road = class {
       ['#include <map_fragment>', `
         vec2 q=vWP.xz; float dist=length(vWP-cameraPosition); float l=vL.x, st=vL.y, al=abs(l);
         vec4 a1=gT(tA,q*${G.Q.tex >= 2048 ? '.31' : '.62'}), a2=gT(tA,q.yx*.047+.2), mc=gT(tM,q*.0417); vec4 m=gNz(q*.012), m2=gNz(q*.11); 
-        float base=mix(.052,.088,a1.z*.75+a2.z*.25)*(.78+.5*m.g); 
+        float base=mix(.038,.104,a1.z*.8+a2.z*.2)*(.78+.5*m.g); 
         // yama ve ek yerleri
         vec2 pc=vec2(floor((l+7.)/3.5),floor(st/17.)); float ph=textureLod(gNoise,(pc+.5)/512.,0.).a; base*=mix(1.,.72+.5*ph,step(.72,ph)*.8); 
-        float seam=bx(abs(l),-.02,.02)*.5*step(.25,m2.g); base*=1.-seam*.55; float nd=smoothstep(140.,20.,dist); base*=.82+.36*mc.a; base*=1.-mc.r*.62*nd; float seal=mc.g*smoothstep(260.,60.,dist)*(.75+.25*m2.g); float oil=mc.b*nd*exp(-pow((l-vLn*.6)/2.6,2.));
+        float seam=bx(abs(l),-.02,.02)*.5*step(.25,m2.g); base*=1.-seam*.55; float nd=smoothstep(140.,20.,dist); base*=.82+.36*mc.a; base*=1.-mc.r*.20*nd; float seal=mc.g*smoothstep(260.,60.,dist)*(.75+.25*m2.g); float oil=mc.b*nd*exp(-pow((l-vLn*.6)/2.6,2.));
         { float lay=textureLod(gNoise,vec2(l*.31,st*.0009),0.).g; base*=.90+.2*lay; }
         // lastik izi tutmuş yarış çizgisi
         float rb=exp(-pow((l-vLn)/1.55,2.)); float tw=exp(-pow((abs(l-vLn)-.78)/.30,2.)); base*=1.-(rb*.26+tw*.24)*(.7+.5*m2.r);
-        base=mix(base,.020+.012*a1.z,seal*.9); base*=1.-oil*.45;
+        base=mix(base,.030+.016*a1.z,seal*.38); base*=1.-oil*.45;
         float dust=smoothstep(4.6,6.8,al+(m2.r-.5)*1.6); vec3 c=mix(vec3(base)*vec3(1.02,1.,.97), vec3(.17,.15,.12)*(.6+.8*a1.z), dust*.42);
         float w=smoothstep(.32,.52,m2.g+.17+(a1.w-.4)*.42)*(1.-mc.r*.8); float ln=bx(al,6.12,6.30);
         // start: dama + grid
@@ -63,7 +63,7 @@ G.Road = class {
         c=mix(c,pc2*(.8+.3*a1.z),ln*w*.88); if(abs(ds)<3.) c=mix(c,vec3(.75),ck*.9*w); else ck=0.;
         // ıslaklık
         float pud=smoothstep(.50,.62,m.r*.62+gNz(q*.035).g*.46+(al-3.)*.012)*gWet; float film=gWet*(1.-dust*.4); 
-        c*=mix(1.,.46,film); rR=mix(mix(mix(.86,.72,tw),.50,max(seal,oil*.7)),.22,film*.9); rR=mix(rR,.58,ln*w*.8*(1.-film)); rR=mix(rR,.035,pud); rW=max(pud,film*.6);
+        c*=mix(1.,.46,film); rR=mix(mix(mix(.86,.72,tw),.62,max(seal*.3,oil*.7)),.22,film*.9); rR=mix(rR,.58,ln*w*.8*(1.-film)); rR=mix(rR,.035,pud); rW=max(pud,film*.6);
         vec3 tn=vec3(a1.xy*2.-1.,0.); tn*=(1.-smoothstep(8.,70.,dist))*.75*(1.-pud)*(1.-seal*.75)*(1.-ln*w*.45)*(1.-film*.45); tn.xy+=(m2.rg-.5)*.03; if(gRain>.01&&dist<45.) tn+=rip(q)*.16*gRain*(pud*.8+film*.25)*(1.-dist/45.);
         rN=vec3(tn.x,0.,tn.y); diffuseColor=vec4(c,1.);`],
       ['#include <roughnessmap_fragment>', 'float roughnessFactor=rR;'],

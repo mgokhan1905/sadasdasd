@@ -39,7 +39,7 @@ G.Post = class {
     vec3 smp(vec2 u){ vec3 c=min(textureLod(tC,u,0.).rgb,vec3(60.)); return c; }
     void main(){ float d=textureLod(tD,uv,0.).r; vec3 c; float n=ign(gl_FragCoord.xy+mod(frame,8.)*5.588);
       if(dof.x>.5){ float z=lin(d), f=dof.y; float coc=clamp(max(abs(z-f)-1.9,0.)/z*dof.z,0.,dof.w); c=smp(uv); float w=1.; float asp=px.y/px.x; for(int i=0;i<40;i++){ float r=sqrt((float(i)+n)/40.)*dof.w; float a=float(i)*2.399963; vec2 q=uv+vec2(cos(a)/asp,sin(a))*r; float zq=lin(textureLod(tD,q,0.).r); float cq=clamp(max(abs(zq-f)-1.9,0.)/zq*dof.z,0.,dof.w); if(zq>z) cq=min(cq,coc*1.5); float k=smoothstep(r-.0012,r+.0012,cq)/(1.+cq*250.); vec3 s=smp(q); c+=s*k*(1.+dot(s,vec3(.1))); w+=k*(1.+dot(s,vec3(.1))); } c/=w; }
-      else if(mb>0.){ vec2 v=vel(uv,d); float z=lin(d); if(dot(v,v)<px.x*px.x*.3) c=smp(uv); else { c=vec3(0); float w=0.; for(int i=0;i<NS;i++){ float t=(float(i)+n)/float(NS)-.5; vec2 q=clamp(uv+v*t,vec2(0),vec2(1)); float dq=textureLod(tD,q,0.).r; vec2 vq=vel(q,dq); float k=smoothstep(0.,.6,dot(vq,v)/max(dot(v,v),1e-9))+.02; if(lin(dq)>z*1.02) k=max(k,.35); c+=smp(q)*k; w+=k; } c/=w; } }
+      else if(mb>0.){ vec2 v=vel(uv,d); float z=lin(d); if(dot(v,v)<px.x*px.x*.3) c=smp(uv); else { c=vec3(0); float w=0.; for(int i=0;i<NS;i++){ float t=(float(i)+n)/float(NS)-.5; vec2 q=clamp(uv+v*t,vec2(0),vec2(1)); float dq=textureLod(tD,q,0.).r; vec2 vq=vel(q,dq); float k=smoothstep(0.,.6,dot(vq,v)/max(dot(v,v),1e-9))+.02; if(lin(dq)>z*1.02) k=max(k,.35); c+=smp(q)*k; w+=k; } c/=w; float cv=0.; for(int i=0;i<8;i++){ float a=float(i)*.7854; vec2 q=uv+vec2(cos(a),sin(a))*px*1.5; float dq=textureLod(tD,q,0.).r; if(lin(dq)<z*.93){ vec2 vq=vel(q,dq); if(dot(vq,vq)<dot(v,v)*.2) cv+=1.; } } c=mix(c,smp(uv),min(1.,cv/2.)); } } // duran nesnenin (araba) yumuşatılmış kenarını bozma
       else c=smp(uv);
       if(useAO>.5) c*=mix(1.,textureLod(tA,uv,0.).r,.82);
       c+=textureLod(tR,uv,0.).rgb; o=vec4(c,1.); }`, { ...S, tA: { value: null }, tR: { value: null }, mb: { value: 0 }, useAO: { value: 1 }, dof: { value: new THREE.Vector4() }, NS: { value: 10 } });
@@ -53,7 +53,7 @@ G.Post = class {
       const mat3 B=mat3(1.1271005818144368,-.1413297634984383,-.14132976349843826,-.11060664309660323,1.157823702216272,-.11060664309660294,-.016493938717834573,-.016493938717834257,1.2519364065950405);
       v=A*(M1*v); v=clamp((log2(max(v,1e-10))+12.47393)/16.5,0.,1.); vec3 x2=v*v,x4=x2*x2; v=15.5*x4*x2-40.14*x4*v+31.96*x4-6.868*x2*v+.4298*x2+.1191*v-.00232;
       // görünüm: hafif kontrast ve doygunluk
-      float l=dot(v,vec3(.2126,.7152,.0722)); v=pow(max(v,0.),vec3(1.46)); l=dot(v,vec3(.2126,.7152,.0722)); v=l+(v-l)*1.36*sat;
+      float l=dot(v,vec3(.2126,.7152,.0722)); v=pow(max(v,0.),vec3(1.42)); l=dot(v,vec3(.2126,.7152,.0722)); v=l+(v-l)*1.20*sat;
       v=B*v; v=pow(max(v,0.),vec3(2.2)); return clamp(M2*v,0.,1.); }
     float n1(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
     void main(){ vec2 u=uv, c=u-.5; 
@@ -102,7 +102,7 @@ G.Post = class {
     const D = this.down.uniforms; let src = this.full; const NB = this.bl.length; for (let i = 0; i < NB; i++) { D.tC.value = src.texture; D.px.value.set(1 / src.width, 1 / src.height); D.first.value = i ? 0 : 1; G.draw(r, this.down, this.bl[i]); src = this.bl[i]; }
     const E = this.exp.uniforms, e0 = this.ex[this.cur], e1 = this.ex[1 - this.cur]; E.tC.value = this.bl[NB - 2].texture; E.tE.value = e0.texture; E.k.value = this.first || o.snap ? 1 : 1 - Math.exp(-dt * 1.8); E.key.value = o.key; E.lo.value = o.lo ?? .02; E.hi.value = o.hi ?? 12; G.draw(r, this.exp, e1);
     const ac = r.autoClear; r.autoClear = false; for (let i = NB - 2; i >= 0; i--) { this.up.uniforms.tC.value = this.bl[i + 1].texture; this.up.uniforms.px.value.set(1 / this.bl[i + 1].width, 1 / this.bl[i + 1].height); G.draw(r, this.up, this.bl[i]); } r.autoClear = ac;
-    const F = this.fin.uniforms; F.tC.value = this.full.texture; F.tB.value = this.bl[0].texture; F.tE.value = e1.texture; F.sun.value.set(su, sv); F.sunC.value.copy(U.gSunCol.value); F.sunV.value = U.gNight.value ? 0 : amt * (o.sunVis ?? 1); F.speed.value = o.speed || 0; F.ca.value = .006 + (o.speed || 0) * .012; F.lens.value = o.lens || 0; F.fade.value = o.fade ?? 1; F.tint.value.fromArray(o.tint || [1, 1, 1]);
+    const F = this.fin.uniforms; F.tC.value = this.full.texture; F.tB.value = this.bl[0].texture; F.tE.value = e1.texture; F.sun.value.set(su, sv); F.sunC.value.copy(U.gSunCol.value); F.sunV.value = U.gNight.value ? 0 : amt * (o.sunVis ?? 1); F.speed.value = o.speed || 0; F.ca.value = .0012 + (o.speed || 0) * .002; F.lens.value = o.lens || 0; F.fade.value = o.fade ?? 1; F.tint.value.fromArray(o.tint || [1, 1, 1]);
     G.draw(r, this.fin, this.ldr); this.fx.uniforms.tC.value = this.ldr.texture; G.draw(r, this.fx, null);
     this.pvp.copy(this.vp); this.cur = 1 - this.cur; this.first = false; for (const b of bx) b.prev.copy(b.cur);
   }

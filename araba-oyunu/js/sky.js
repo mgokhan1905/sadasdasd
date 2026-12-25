@@ -2,7 +2,7 @@
 'use strict';
 G.TIMES = {
   safak: { name: 'Şafak', az: 118, el: 9, cover: .42, haze: 2.2, fog: .00042, fogH: 70, sun: 1, key: .225, tint: [1, .97, .98] },
-  ogle: { name: 'Öğle', az: 150, el: 52, cover: .46, haze: .8, fog: .00011, fogH: 260, sun: 1, key: .26, tint: [1, 1, 1] },
+  ogle: { name: 'Öğle', az: 150, el: 46, cover: .36, haze: .8, fog: .00011, fogH: 260, sun: 1, key: .26, tint: [1, 1, 1] },
   gunbatimi: { name: 'Gün Batımı', az: 214, el: 14, cover: .42, haze: .9, fog: .00014, fogH: 200, sun: 1, key: .245, tint: [1, .99, 1] },
   gece: { name: 'Gece', az: 235, el: 34, cover: .4, haze: 1, fog: .00016, fogH: 150, sun: .014, key: .1, tint: [.95, 1, 1.06], night: 1 },
 };

@@ -10,8 +10,8 @@ G.Terrain = class {
     if (d < 0) { // deniz + uzak adalar
       const is = ridged(x / 1500 + 4.3, z / 1500 + 1.2, 6) - .62, far = sstep(1100, 2300, -d); return Math.max(-3 + d * .11, -60) + (is > 0 ? is * 900 * far : 0) * (is > 0 ? 1 : 0);
     }
-    const m = sstep(420, 2600, d), mt = ridged(x / 1150 + 1.7, z / 1150 + 8.8, 7), hl = fbm(x / 340, z / 340, 5) * 58;
-    return Math.min(d * .16, 9) + d * .035 + Math.max(-4, hl) * sstep(20, 400, d) + mt * mt * 1050 * m + ridged(x / 420, z / 420, 5) * 95 * sstep(500, 1100, d);
+    const m = sstep(420, 2600, d), wx = fbm(x / 520 + 31, z / 520 + 7, 4) * .16, wz = fbm(x / 520 + 3, z / 520 + 57, 4) * .16, mt = ridged(x / 1150 + 1.7 + wx, z / 1150 + 8.8 + wz, 7), hl = fbm(x / 340, z / 340, 5) * 58;
+    return Math.min(d * .16, 9) + d * .035 + Math.max(-4, hl) * sstep(20, 400, d) + Math.pow(Math.max(mt, 0), 1.45) * 760 * m + ridged(x / 420, z / 420, 5) * 95 * sstep(500, 1100, d);
   }
   async build(step) {
     const { h, tr } = this, n = tr.n;
@@ -134,17 +134,17 @@ ${HQ ? `      float nr=1.-smoothstep(10.,45.,dist); vec3 dn2=gT(tDn,p.zx*.97).xy
       // kaya: üç düzlemli
       vec3 w=pow(abs(n),vec3(5.)); w/=w.x+w.y+w.z; float rs=.075; vec4 rx=gT(tR,p.zy*rs), ry=gT(tR,p.xz*rs), rz=gT(tR,p.xy*rs); vec4 r=rx*w.x+ry*w.y+rz*w.z; vec4 rf=gT(tR,(abs(n.x)>abs(n.z)?p.zy:p.xy)*.017);
       vec3 rn=vec3(0,(rx.y*2.-1.),(rx.x*2.-1.))*w.x+vec3(ry.x*2.-1.,0,ry.y*2.-1.)*w.y+vec3(rz.x*2.-1.,rz.y*2.-1.,0)*w.z; vec3 rn2=abs(n.x)>abs(n.z)?vec3(0,rf.y*2.-1.,rf.x*2.-1.):vec3(rf.x*2.-1.,rf.y*2.-1.,0);
-      vec3 rock=mix(vec3(.235,.205,.175),vec3(.47,.425,.36),r.z)*(.62+.75*r.w)*(.7+.55*rf.z);${HQ ? ` { float kn=1.-smoothstep(25.,130.,dist); vec4 ax=gT(tR,p.zy*.41), ay=gT(tR,p.xz*.41), az=gT(tR,p.xy*.41); vec4 q=ax*w.x+ay*w.y+az*w.z; rock*=mix(1.,.55+.95*q.z,kn*.85); rn+=(vec3(0,ax.y*2.-1.,ax.x*2.-1.)*w.x+vec3(ay.x*2.-1.,0,ay.y*2.-1.)*w.y+vec3(az.x*2.-1.,az.y*2.-1.,0)*w.z)*.55*kn; }` : ''} rock=mix(rock,rock*vec3(1.18,.92,.7),smoothstep(.5,.7,m.b+rf.w*.3)*.5);
+      vec3 rock=mix(vec3(.105,.103,.100),vec3(.345,.330,.305),r.z)*(.62+.75*r.w)*(.7+.55*rf.z);${HQ ? ` { float kn=1.-smoothstep(25.,130.,dist); vec4 ax=gT(tR,p.zy*.41), ay=gT(tR,p.xz*.41), az=gT(tR,p.xy*.41); vec4 q=ax*w.x+ay*w.y+az*w.z; rock*=mix(1.,.55+.95*q.z,kn*.85); rn+=(vec3(0,ax.y*2.-1.,ax.x*2.-1.)*w.x+vec3(ay.x*2.-1.,0,ay.y*2.-1.)*w.y+vec3(az.x*2.-1.,az.y*2.-1.,0)*w.z)*.55*kn; }` : ''} rock=mix(rock,rock*vec3(1.18,.92,.7),smoothstep(.5,.7,m.b+rf.w*.3)*.5);
       vec3 sand=vec3(.60,.50,.355)*(.8+.4*m3.r);
-      float kR=smoothstep(.16,.30,sl+(r.z-.5)*.13+(m2.r-.5)*.12); float hi=smoothstep(330.,520.,p.y+m2.r*160.); kR=max(kR,hi*smoothstep(.05,.14,sl)*.8);
+      float kR=smoothstep(.24,.40,sl+(r.z-.5)*.13+(m2.r-.5)*.12); float hi=smoothstep(330.,520.,p.y+m2.r*160.); kR=max(kR,hi*smoothstep(.05,.14,sl)*.8);
       float kD=smoothstep(.07,.17,sl+(m2.g-.5)*.16+(m3.r-.5)*.05); kD=max(kD,smoothstep(.63,.72,m2.r)*.7); float kS=1.-smoothstep(1.4,4.6,p.y+(m2.r-.5)*4.);
       #ifdef VERGE
         kR=0.; kS*=.3; kD=max(kD*.5,vG.y*smoothstep(.15,.6,vG.y+m3.r-.35));
       #endif
-      vec3 c=mix(grass,dirt,kD); c=mix(c,sand,kS); c=mix(c,rock,kR);
+      vec3 c=mix(grass,dirt,kD); { float fo=smoothstep(220.,520.,dist)*(1.-kS)*smoothstep(12.,60.,p.y); c=mix(c,vec3(.030,.052,.021)*(.55+1.1*m3.g)*(.7+.6*m2.b),fo*(.55+.4*smoothstep(.35,.6,m2.g))); } c=mix(c,sand,kS); c=mix(c,rock,kR);
       gRough=mix(.96,.82,kR); vec3 N=n; N+=vec3(dn.x,0,dn.y)*(.35+.4*kD)*(1.-kR)*(1.-smoothstep(20.,120.,dist)); N+=(rn*1.05*(1.-smoothstep(60.,420.,dist))+rn2*1.0)*kR;
       // karlı zirveler
-      float sn=smoothstep(560.,700.,p.y+m2.r*120.)*smoothstep(.42,.22,sl); c=mix(c,vec3(.8,.85,.92),sn);
+      float sn=smoothstep(400.,520.,p.y+m2.r*150.+(r.z-.5)*90.)*smoothstep(.62,.40,sl+(r.z-.5)*.16); c=mix(c,vec3(.8,.85,.92),sn);
       #ifdef VERGE
         // çakıl havuzu
         vec3 gv=mix(vec3(.50,.44,.36),vec3(.70,.64,.55),m3.b)*(.55+.6*gT(tD,p.xz*.9).r*2.2); c=mix(c,gv,vG.x); vec3 gn=gT(tDn,p.xz*.9).xyz*2.-1.; N+=vec3(gn.x,0,gn.y)*1.1*vG.x; gRough=mix(gRough,.95,vG.x);
