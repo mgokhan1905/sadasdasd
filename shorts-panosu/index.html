@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shorts Panosu | How They Profit?</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1>How They Profit? <span>Shorts panosu</span></h1>
+    <div class="actions">
+      <button type="button" class="quiet" id="export">Yedek indir</button>
+      <button type="button" class="quiet" id="import">Yedek yükle</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+      <button type="button" class="primary" id="new">Yeni fikir</button>
+    </div>
+  </header>
+
+  <p class="message" id="message" role="status" hidden></p>
+
+  <main>
+    <section class="week" aria-labelledby="week-title">
+      <div class="week-head">
+        <h2 id="week-title"></h2>
+        <p id="week-gaps"></p>
+        <div class="week-nav">
+          <button type="button" class="quiet" id="prev" aria-label="Önceki hafta">←</button>
+          <button type="button" class="quiet" id="today">Bugün</button>
+          <button type="button" class="quiet" id="next" aria-label="Sonraki hafta">→</button>
+        </div>
+      </div>
+      <ol class="days" id="days"></ol>
+    </section>
+
+    <section class="board" id="board" aria-label="Üretim aşamaları"></section>
+  </main>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <form id="form" autocomplete="off">
+      <h2 id="dialog-title"></h2>
+      <div class="fields">
+        <label>Şirket
+          <input name="company" required maxlength="80">
+        </label>
+        <label>Aşama
+          <select name="stage" id="stage"></select>
+        </label>
+        <label class="wide">Kanca cümlesi
+          <input name="hook" maxlength="200" placeholder="İzleyicinin duyacağı ilk cümle">
+        </label>
+        <label class="wide">Senaryo
+          <textarea name="script" rows="9"></textarea>
+        </label>
+        <label class="wide">Notlar
+          <textarea name="notes" rows="3" placeholder="Kaynaklar, görsel fikirleri"></textarea>
+        </label>
+        <label>Yayın tarihi
+          <input name="date" type="date">
+        </label>
+        <label>Saat
+          <input name="time" type="time">
+        </label>
+        <label class="wide">Video linki
+          <input name="url" type="url" placeholder="https://youtube.com/shorts/...">
+        </label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="danger" id="delete">Kartı sil</button>
+        <button type="button" class="quiet" id="cancel">Vazgeç</button>
+        <button type="submit" class="primary">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="board.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

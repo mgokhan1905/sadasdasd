@@ -1,0 +1,95 @@
+:root {
+  color-scheme: light dark;
+  --bg: #eaf0ee; --surface: #fbfdfc; --sunk: #dde7e3; --line: #c0cfc9;
+  --ink: #13261f; --muted: #4d625a; --accent: #0b6b4b; --on-accent: #fff; --danger: #a82a1c;
+  --fikir: #b98500; --senaryo: #2f6fc0; --kurgu: #b3478a; --yayinda: #0b7a54;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1916; --surface: #1c2a25; --sunk: #15211d; --line: #34473f;
+    --ink: #e8f1ed; --muted: #a1b5ac; --accent: #5fd0a3; --on-accent: #0b1f17; --danger: #ff9a8b;
+    --fikir: #e6b93f; --senaryo: #7fb0f0; --kurgu: #e58bc2; --yayinda: #5fd0a3;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink); font: 1rem/1.45 "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+.top, main, .message { max-width: 1320px; margin-inline: auto; padding-inline: 24px; }
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { border: 1px solid transparent; border-radius: 7px; padding: 8px 14px; min-height: 40px; background: none; cursor: pointer; white-space: nowrap; }
+.primary { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.primary:hover { filter: brightness(1.1); }
+.quiet { border-color: var(--line); }
+.quiet:hover { background: var(--sunk); }
+.danger { color: var(--danger); }
+.danger:hover { border-color: currentColor; }
+:focus-visible { outline: 3px solid var(--senaryo); outline-offset: 2px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding-block: 20px; }
+h1 { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
+h1 span { font-weight: 400; color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.message { padding-block: 10px; background: var(--sunk); border-radius: 7px; margin-bottom: 14px; }
+.message.error { color: var(--danger); font-weight: 600; }
+
+/* Takvim, kurgu zaman çizgisi gibi tek parça bir şerit */
+.week-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-bottom: 10px; }
+.week h2 { font-size: 1.1rem; }
+.week-head p { color: var(--muted); }
+.week-nav { display: flex; gap: 6px; margin-left: auto; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.day { min-height: 116px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.day + .day { border-left: 1px solid var(--line); }
+.day.empty { background: var(--sunk); }
+.day-name { font-size: .875rem; color: var(--muted); }
+.day.now .day-name { color: var(--accent); font-weight: 700; }
+.day button { width: 100%; min-height: 32px; padding: 4px 8px; font-size: .875rem; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.slot { background: var(--bg); border-left: 4px solid var(--stage); border-radius: 4px; }
+.slot:hover { background: var(--sunk); }
+.gap { flex: 1; color: var(--muted); }
+.gap:hover { color: var(--ink); border-color: var(--line); }
+
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding-block: 28px 48px; }
+[data-stage="fikir"] { --stage: var(--fikir); }
+[data-stage="senaryo"] { --stage: var(--senaryo); }
+[data-stage="kurgu"] { --stage: var(--kurgu); }
+[data-stage="yayinda"] { --stage: var(--yayinda); }
+.column { display: flex; flex-direction: column; min-height: 300px; border-top: 4px solid var(--stage); border-radius: 4px; padding: 10px 0; }
+.column.over { background: var(--sunk); box-shadow: 0 0 0 6px var(--sunk); }
+.column-head { display: flex; justify-content: space-between; margin-bottom: 10px; }
+.column h2 { font-size: 1rem; }
+.count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.cards { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; cursor: grab; overflow-wrap: anywhere; }
+.card:hover { border-color: var(--stage); }
+.card.dragging { opacity: .4; }
+.card.before { box-shadow: 0 -5px 0 -1px var(--stage); }
+.card h3 { font-size: 1.05rem; line-height: 1.25; }
+.card p { margin-top: 4px; font-size: .925rem; }
+.card .meta { color: var(--muted); font-size: .875rem; margin-top: 8px; }
+.none { color: var(--muted); font-size: .925rem; }
+
+dialog { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); border: 1px solid var(--line); border-radius: 12px; padding: 24px; background: var(--surface); color: var(--ink); }
+dialog::backdrop { background: rgb(5 20 14 / .55); }
+dialog h2 { font-size: 1.3rem; margin-bottom: 16px; overflow-wrap: anywhere; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.fields label { display: grid; gap: 4px; font-size: .9rem; font-weight: 600; min-width: 0; }
+.wide { grid-column: 1 / -1; }
+.fields :is(input, select, textarea) { width: 100%; min-width: 0; padding: 9px 10px; font-size: 1rem; font-weight: 400; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+textarea { resize: vertical; line-height: 1.55; }
+.dialog-actions { display: flex; gap: 8px; margin-top: 20px; }
+#cancel { margin-left: auto; }
+
+@media (max-width: 800px) {
+  .top, main, .message { padding-inline: 16px; }
+  .days { grid-template-columns: 1fr; }
+  .day { min-height: 0; padding: 6px 10px; display: grid; grid-template-columns: 92px 1fr; align-items: center; }
+  .day > button { grid-column: 2; }
+  .day + .day { border-left: 0; border-top: 1px solid var(--line); }
+  .board { grid-template-columns: repeat(4, 78vw); overflow-x: auto; scroll-snap-type: x proximity; margin-inline: -16px; padding-inline: 16px; scroll-padding: 16px; }
+  .column { scroll-snap-align: start; }
+  dialog { padding: 16px; }
+}
