@@ -1,6 +1,7 @@
 // Uzun Gece: hikâyeden bağımsız, her seferinde farklı kurulan dayanma modu
 import { G, R, dist2, clamp } from './util.js';
-import { sites, XS, ZS, DIST } from './city.js';
+import { sites } from './city.js';
+import { DIST, kavsaklar, yolda } from './harita.js';
 import { NPC, WEAPONS } from './world.js';
 import { ui } from './ui.js';
 import { sfx } from './audio.js';
@@ -16,7 +17,7 @@ export function geceKur(H) {
     const w = ['pompali', 'taramali', 'tufek'].filter(k => !S.own.includes(k)); if (w.length) { const k = R.pick(w); L.push([WEAPONS[k].ad, 'Dolu şarjör ve yedek mermi', () => { p.give(k, WEAPONS[k].res); p.select(k); }]); }
     L.push(['Ağır saçma', 'Verdiğin hasar yüzde 20 artar', () => pk.dmg *= 1.2], ['Kalın palto', 'En yüksek can 25 artar, can dolar', () => { p.maxHp += 25; p.hp = p.maxHp; }], ['Yağlı mekanizma', 'Şarjör yüzde 25 daha hızlı değişir', () => pk.rl *= .75], ['Kan kardeşi', 'Her rakip 8 can kazandırır', () => pk.can += 8], ['Çelik yelek', 'Zırh dolar', () => p.armor = 100], ['Cephane sandığı', 'Bütün mermiler ve 3 dinamit', () => { S.own.forEach(k => WEAPONS[k].res && k !== 'dinamit' && (p.ammo[k] = WEAPONS[k].res)); p.give('dinamit', 3); }], ['Kahve termosu', 'Her iş 20 saniye fazla süre getirir', () => pk.sure += 20], ['Ralli motoru', 'Taksi hızlanır ve onarılır', () => { S.tune = Math.min(3, S.tune + 1); const t = ensureTaxi(); t.tune = S.tune; t.onar(); }], ['Yanında bir adam', 'Bir hamal gece boyu seninle gelir', () => { G.adamSerbest = 1; const n = mut(p.x + 2, p.z + 1, 'pompali', { hp: 420 }); n.bit = 1e9; }]);
     const o = []; while (o.length < 3) { const q = R.pick(L); if (!o.includes(q)) o.push(q); } return o; };
-  const yol = (a, b) => { let q; for (let k = 0; k < 90; k++) { q = { x: XS[R.int(1, 10)], z: ZS[R.int(1, 7)] }; const d = dist2(q, P()); if (d > a && d < b) break; } return { x: q.x + 4.6, z: q.z }; };
+  const yol = (a, b) => { let q; for (let k = 0; k < 90; k++) { q = R.pick(kavsaklar); const d = dist2(q, P()); if (d > a && d < b) break; } q = yolda(q, 9, .4); return { x: q.x, z: q.z }; };
   const mer = s => ({ x: s.cx, z: s.cz });
   const IS = {
     *temizle(n) { const L0 = YER.filter(k => k !== D.son && dist2(P(), mer(sites[k])) > 60).sort((a, b) => dist2(P(), mer(sites[a])) - dist2(P(), mer(sites[b]))).slice(0, 3), k = D.son = R.pick(L0), s = sites[k]; D.t += dist2(P(), mer(s)) / 9; yield* git(s.gate, 26, `Noktaya git: ${s.ad || DIST[H.dAt(s.cx, s.cz)].ad}`); const L = guards(k, 5 + Math.min(7, Math.floor(n * .8)), { hot: 1, min: 14, hp: 60 + n * 5, acc: clamp(.2 + n * .008, 0, .32) }); L.forEach(E); yield* killAll(L, 'Noktayı temizle'); },

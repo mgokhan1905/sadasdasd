@@ -4,8 +4,7 @@ import { NPC, WEAPONS, damage } from './world.js';
 import { Car } from './cars.js';
 import { LOOKS } from './humans.js';
 import { Human } from './anim.js';
-import { XS, ZS } from './city.js';
-import { startMission, RACES, ensureTaxi, active } from './missions.js';
+import { startMission, RACES, rp, ensureTaxi, active } from './missions.js';
 import { ui, input, $, esc } from './ui.js';
 import { sfx } from './audio.js';
 
@@ -93,7 +92,7 @@ export function ortakAct() { const m = mac, p = P(); if (!m || m.mod !== 'tren')
 
 // ---------- Taksi yarışı ----------
 function yarisKur() {
-  const m = mac, r = RACES[m.r] || RACES[0], L = r.n.map(([i, j]) => ({ x: XS[i], z: ZS[j] })), a = Math.atan2(L[1].x - L[0].x, L[1].z - L[0].z), s = Math.sin(a), k = Math.cos(a), yan = m.kur ? 2.4 : -2.4; m.ad = r.ad; m.p = L.slice(1); m.k = 0; m.go = 4; m.sa = 0; m.hazir = 1; G.noTraffic = G.noTram = G.yaris = 1; G.noPolice = 1; for (const q of [...G.cars]) if (q.ai) q.remove(); const c = ensureTaxi(), x = L[0].x + s * 18, z = L[0].z + k * 18; Object.assign(c, { x: x + k * yan, z: z - s * yan, a, vx: 0, vz: 0, w: 0 }); if (P().car !== c) P().enter(c, 1); G.camYaw = a;
+  const m = mac, r = RACES[m.r] || RACES[0], L = rp(r), a = Math.atan2(L[1].x - L[0].x, L[1].z - L[0].z), s = Math.sin(a), k = Math.cos(a), yan = m.kur ? 1.8 : -1.8; m.ad = r.ad; m.p = L.slice(1); m.k = 0; m.go = 4; m.sa = 0; m.hazir = 1; G.noTraffic = G.yaris = 1; G.noPolice = 1; for (const q of [...G.cars]) if (q.ai) q.remove(); const c = ensureTaxi(), x = L[0].x + s * 10, z = L[0].z + k * 10; Object.assign(c, { x: x + k * yan, z: z - s * yan, a, vx: 0, vz: 0, w: 0 }); if (P().car !== c) P().enter(c, 1); G.camYaw = a;
   const g = m.oc = new Car('taksi', x - k * yan, z + s * yan, a, 0x2f6a9a); g.keep = 1; g.god = 1; g.lights = 1; g.ram = 1; g.script = () => { }; g.nt = [g.x, g.z, a, 0, 0, 0, 0, 0]; g.hurt = () => { }; g.update = function (dt) { const n = this.nt, yas = Math.min(.25, performance.now() / 1e3 - (this.ntT || 0)), tx = n[0] + n[6] * yas, tz = n[1] + n[7] * yas; if (Math.hypot(tx - this.x, tz - this.z) > 14) { this.x = tx; this.z = tz; } this.x = damp(this.x, tx, 10, dt); this.z = damp(this.z, tz, 10, dt); this.a = dampAng(this.a, n[2], 10, dt); this.vx = n[6]; this.vz = n[7]; this.spin += n[3] * dt * 2.6; this.sync(dt); this.vx = this.vz = 0; };
 }
 const kal = (k, o) => { const p = mac.p; if (k >= p.length) return -1; let d = dist2(o, p[k]); for (let i = k + 1; i < p.length; i++) d += dist2(p[i], p[i - 1]); return d; };
@@ -110,7 +109,7 @@ async function bitir(neden, baslik, alt) {
   const m = mac; if (!m || m.bitti) return; m.bitti = 1; if (m.kur && m.mod === 'tren' || neden) ag?.gonder({ bit: neden ? 'kaldi' : 'tamam' }); sfx.ui(neden ? 'fail' : 'gorev'); mac = null; const p = P(); p.yerde = 0; const a = ag && !ag.koptu() && neden !== 'Ortağın ayrıldı'; const i = await ui.modal(`<h2>${esc(neden ? 'Olmadı' : baslik)}</h2><p>${esc(neden ? neden + '.' : alt + '.')}</p>`, a ? ['Odaya dön', { t: 'Ana menü', alt: 1 }] : ['Ana menü']);
   temizle(m); G.menuye(); if (a && !i) { ag.gonder({ d: null, bit: null, sn: 0, o: null }); lobi(); } else birakOda();
 }
-function temizle(m) { for (const n of m.kuk.values()) n.remove(); for (const c of m.kam.values()) c.remove(); m.pup?.remove(); m.oc?.remove(); G.noTraffic = G.noTram = G.yaris = G.noPolice = 0; ui.timer(null); ui.objective(); G.marker = null; const e = $('#ort'); if (e) e.textContent = ''; }
+function temizle(m) { for (const n of m.kuk.values()) n.remove(); for (const c of m.kam.values()) c.remove(); m.pup?.remove(); m.oc?.remove(); G.noTraffic = G.yaris = G.noPolice = 0; ui.timer(null); ui.objective(); G.marker = null; const e = $('#ort'); if (e) e.textContent = ''; }
 // Oyuncu menüye kendisi dönerse
 export function ortakBirak() { if (!mac) return; const m = mac; mac = null; P().yerde = 0; temizle(m); birakOda(); }
 

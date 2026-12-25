@@ -1,7 +1,8 @@
 // Oyuncunun evleri: şehirde bir daire, köyde bir taş ev. Eşya, garaj ve her araba için atölye işleri
 import { THREE, V, G, GeoB, Solid, lin, dist2, clamp } from './util.js';
 import { scene, rainBox } from './render.js';
-import { places, blocks, cityMat, ZS, hwZ } from './city.js';
+import { places, cityMat } from './city.js';
+import { adalar, DUKYER, yolda } from './harita.js';
 import { hollow, roomBitti, roomLamba, sandalye, rooms } from './mekan.js';
 import { S, active } from './missions.js';
 import { WEAPONS } from './world.js';
@@ -51,7 +52,7 @@ function odaKur(k, x0) { // iç mekân haritanın dışında durur; kapıdan ge�
 }
 function mobilya(k) { const r = oda[k], M = kayit(k)?.mob || {}; for (const id in ESYA) { r.mob[id].visible = !!M[id]; const e = ENGEL[id]; if (e && !!M[id] !== !!r.engel[id]) { if (M[id]) r.engel[id] = Solid.add(r.x0_ + e[0] - e[2], r.z0_ + e[1] - e[3], r.x0_ + e[0] + e[2], r.z0_ + e[1] + e[3], e[4]); else { Solid.remove(r.engel[id]); r.engel[id] = null; } } } }
 export function evimKur() {
-  const B = blocks.find(b => b.id === '5,3') || blocks[30], j = ZS.findIndex(z => z > B.z1); EV.sehir.kapi = { x: B.x0 + 12.6, z: B.z1 - 3.1, a: 0 }; EV.sehir.arac = { x: B.x0 + 21, z: ZS[j] - hwZ(j) + 1.7, a: Math.PI / 2 };
+  { const m = places.meydan, uz = o => !Object.values(DUKYER).some(q => Math.hypot((q[0] + 6) - o.x, q[1] - o.z) < 16) && !['gazete', 'karakol', 'hastane'].some(k => dist2(places[k], o) < 12), o = adalar.flatMap(b => b.on).filter(o => o.tip === 2 && uz(o) && dist2(o, m) > 45).sort((a, b) => dist2(a, m) - dist2(b, m))[0]; EV.sehir.kapi = { x: o.x + Math.sin(o.a) * .4, z: o.z + Math.cos(o.a) * .4, a: o.a }; const q = yolda(o, 7, .9); EV.sehir.arac = { x: q.x, z: q.z, a: q.a }; }
   // köydeki ev: yola bakan, hikâye noktasına yakın bir taş ev
   const h = nk(5, 146, 0), e = evler.slice().sort((a, b) => dist2(a, h) - dist2(b, h))[0]; EV.koy.kapi = { x: e.x - e.nx * 7.4, z: e.z - e.nz * 7.4, a: Math.atan2(-e.nx, -e.nz) }; let bi = 0, bd = 1e9; YOL[5].s.forEach((q, i) => { const d = Math.hypot(q[0] - EV.koy.kapi.x, q[2] - EV.koy.kapi.z); if (d < bd) { bd = d; bi = i; } }); { const q = nk(5, bi + 4, 2); EV.koy.arac = { x: q.x, z: q.z, a: q.yon }; }
   odaKur('sehir', 0); odaKur('koy', 60);

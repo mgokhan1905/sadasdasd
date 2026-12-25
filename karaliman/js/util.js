@@ -35,8 +35,10 @@ const key = (i, j) => (i + 500) * 2000 + (j + 500);
 let stamp = 0;
 export const Solid = {
   all: [],
+  // Döndürülmüş yapı kurulurken don = {x, z, a}: kutu o çerçevede verilir, eğik kutu (o) olarak saklanır
   add(x0, z0, x1, z1, top, o = {}) {
     const b = { x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), y0: o.y0 || 0, top, s: 0, ...o };
+    if (don.on) { const mx = (b.x0 + b.x1) / 2, mz = (b.z0 + b.z1) / 2, hx = (b.x1 - b.x0) / 2, hz = (b.z1 - b.z0) / 2, c = don.c, s = don.s, cx = don.x + mx * c + mz * s, cz = don.z - mx * s + mz * c, ex = Math.abs(c) * hx + Math.abs(s) * hz, ez = Math.abs(s) * hx + Math.abs(c) * hz; b.o = { cx, cz, c, s, hx, hz }; b.x0 = cx - ex; b.x1 = cx + ex; b.z0 = cz - ez; b.z1 = cz + ez; }
     this.all.push(b);
     for (let i = Math.floor(b.x0 / CELL); i <= Math.floor(b.x1 / CELL); i++)
       for (let j = Math.floor(b.z0 / CELL); j <= Math.floor(b.z1 / CELL); j++) {
@@ -56,7 +58,7 @@ export const Solid = {
     for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++)
       for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j++) {
         const l = grid.get(key(i, j)); if (!l) continue;
-        for (const b of l) if (b.s !== stamp) { b.s = stamp; if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) out.push(b); }
+        for (const b of l) if (b.s !== stamp) { b.s = stamp; if (x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1 && (!b.o || egikte(b.o, x, z, r))) out.push(b); }
       }
     return out;
   },
@@ -65,6 +67,7 @@ export const Solid = {
     let hit = null;
     for (const b of this.near(p.x, p.z, r, _near)) {
       if (b.top <= y + step || b.y0 > y + 1.7) continue;
+      if (b.o) { const h = egikIt(b.o, p, r); if (h && (!hit || h.d > hit.d)) hit = { ...h, b }; continue; }
       const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1);
       let dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
       if (d >= r) continue;
@@ -103,7 +106,14 @@ export const Solid = {
   los(a, b) { const d = V(b.x - a.x, b.y - a.y, b.z - a.z), l = d.length(); return !this.ray(a, d.divideScalar(l || 1), l - 0.2); },
 };
 const _near = [], _near2 = [];
+// Yapı döndürme çerçevesi: yerel (x, z) -> dünya
+export const don = { on: 0, x: 0, z: 0, a: 0, c: 1, s: 0 };
+export function dondur(x, z, a, f) { Object.assign(don, { on: 1, x, z, a, c: Math.cos(a), s: Math.sin(a) }); try { return f(); } finally { don.on = 0; } }
+export const donXZ = (x, z) => [don.x + x * don.c + z * don.s, don.z - x * don.s + z * don.c];
+const egikte = (o, x, z, r) => { const dx = x - o.cx, dz = z - o.cz; return Math.abs(dx * o.c - dz * o.s) < o.hx + r && Math.abs(dx * o.s + dz * o.c) < o.hz + r; };
+function egikIt(o, p, r) { const dx = p.x - o.cx, dz = p.z - o.cz, u = dx * o.c - dz * o.s, v = dx * o.s + dz * o.c, cu = clamp(u, -o.hx, o.hx), cv = clamp(v, -o.hz, o.hz); let nu = u - cu, nv = v - cv, d = Math.hypot(nu, nv), dep; if (d >= r) return null; if (d > 1e-4) { nu /= d; nv /= d; dep = r - d; } else { const e = o.hx - Math.abs(u), f = o.hz - Math.abs(v); if (e < f) { nu = Math.sign(u) || 1; nv = 0; dep = e + r; } else { nu = 0; nv = Math.sign(v) || 1; dep = f + r; } } const nx = nu * o.c + nv * o.s, nz = -nu * o.s + nv * o.c; p.x += nx * dep; p.z += nz * dep; return { nx, nz, d: dep }; }
 function slab(o, d, b, max) {
+  if (b.o) { const q = b.o, dx = o.x - q.cx, dz = o.z - q.cz, r = slab({ x: dx * q.c - dz * q.s, y: o.y, z: dx * q.s + dz * q.c }, { x: d.x * q.c - d.z * q.s, y: d.y, z: d.x * q.s + d.z * q.c }, { x0: -q.hx, x1: q.hx, z0: -q.hz, z1: q.hz, y0: b.y0, top: b.top }, max); if (r) r.n.set(r.n.x * q.c + r.n.z * q.s, r.n.y, -r.n.x * q.s + r.n.z * q.c); return r; }
   let t0 = 0, t1 = max, ax = 0, sg = 0;
   const f = (oo, dd, lo, hi, a) => {
     if (Math.abs(dd) < 1e-8) return oo > lo && oo < hi;
@@ -165,6 +175,8 @@ export class GeoB {
     this.quad(c(A, -1, -1), c(A, 1, -1), c(A, 1, 1), c(A, -1, 1), col, ext); this.quad(c(B, -1, 1), c(B, 1, 1), c(B, 1, -1), c(B, -1, -1), col, ext);
     return this;
   }
+  // Çerçevede kurulan parçayı döndürüp hedefe ekler
+  kat(q) { const { x, z, c, s } = don; for (let i = 0; i < q.p.length; i += 3) { const a = q.p[i], b = q.p[i + 2], n = q.n[i], m = q.n[i + 2]; this.p.push(x + a * c + b * s, q.p[i + 1], z - a * s + b * c); this.n.push(n * c + m * s, q.n[i + 1], -n * s + m * c); } for (const k of 'uce') for (const v of q[k]) this[k].push(v); return this; }
   build(crease = 0) {
     const g = new THREE.BufferGeometry();
     if (crease) this.creased(crease, this.grid);

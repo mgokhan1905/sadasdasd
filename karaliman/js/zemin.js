@@ -1,7 +1,6 @@
 // Yollar, kaldırımlar, çimen ve deniz: doku katmanları doku/ klasöründen (arac/doku.py üretir)
 import { THREE, G, NOISE } from './util.js';
 import { U, renderer } from './render.js';
-import { XS, ZS } from './city.js';
 import { uKiyi, KX0, KZ0, KN, KM, KC } from './kiyi.js';
 const SS = 'float ss(float a,float b,float x){x=clamp((x-a)/(b-a),0.,1.);return x*x*(3.-2.*x);}\n'; // iki yönde de tanımlı smoothstep
 const duz = L => { const d = new Uint8Array(28); L.forEach((c, i) => d.set([...c, 255], i * 4)); const t = new THREE.DataArrayTexture(d, 1, 1, 7); t.needsUpdate = true; return t; }; // doku inmezse düz renk
@@ -28,10 +27,10 @@ export async function zeminYukle(say) {
 // ---------- Zemin ----------  tür: 0 asfalt, 1 kaldırım, 2 çimen/toprak, 3 beton saha, 4 parke taşı
 export const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
 groundMat.onBeforeCompile = s => {
-  Object.assign(s.uniforms, { uNight: U.uNight, uTime: U.uTime, uWet: U.uWet, uRain: U.uRain, tRef: U.tRef, uRefM: U.uRefM, uRefOn: U.uRefOn, uSade, xs: { value: XS }, zs: { value: ZS }, tZ, tN });
-  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 ext;varying float vT;varying vec3 vW,vGn;varying vec4 vR;uniform mat4 uRefM;`)
-    .replace('#include <begin_vertex>', `#include <begin_vertex>\nvT=ext.x;vW=position;vGn=normal;vR=uRefM*vec4(position,1.);`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vT;varying vec3 vW,vGn;varying vec4 vR;uniform sampler2D tRef;uniform highp sampler2DArray tZ,tN;uniform float uNight,uTime,uWet,uRain,uRefOn,xs[12],zs[9];${SS}${NOISE}
+  Object.assign(s.uniforms, { uNight: U.uNight, uTime: U.uTime, uWet: U.uWet, uRain: U.uRain, tRef: U.tRef, uRefM: U.uRefM, uRefOn: U.uRefOn, uSade, tZ, tN });
+  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 ext;varying float vT;varying vec3 vW,vGn,vE;varying vec2 vU;varying vec4 vR;uniform mat4 uRefM;`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\nvT=ext.x;vE=ext.yzw;vU=uv;vW=position;vGn=normal;vR=uRefM*vec4(position,1.);`);
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vT;varying vec3 vW,vGn,vE;varying vec2 vU;varying vec4 vR;uniform sampler2D tRef;uniform highp sampler2DArray tZ,tN;uniform float uNight,uTime,uWet,uRain,uRefOn;${SS}${NOISE}
   float ln(float d,float h){float w=fwidth(d);return 1.-ss(h-w,h+w,abs(d));}
   uniform float uSade;float gU;vec2 gX,gY;const mat2 R1=mat2(.8,.6,-.6,.8);
   // iki dönük örnek gürültüyle karışır: karo tekrarı görünmez
@@ -40,10 +39,9 @@ groundMat.onBeforeCompile = s => {
     .replace('#include <color_fragment>', `#include <color_fragment>
     vec2 P=vW.xz;if(P.y>900.)P-=vec2(40.,1260.);float dik=step(abs(vGn.y),.5);if(dik>.5)P=vec2(vW.x+vW.z,vW.y);gX=dFdx(P);gY=dFdy(P);gU=1.-ss(45.,75.,distance(vW,cameraPosition));
     float n1=fbm(P*.12),n2=fbm(P*2.3),rgh=.95,pud=0.,cdG=distance(vW,cameraPosition),fd=1.-ss(40.,130.,cdG),yk=.5,nk=1.;vec2 eg=vec2(0.);vec3 zc,zn;
-    float dx=1e3,dz=1e3,hx=8.,hz=8.;if(vT<1.5||vT>3.5){for(int i=0;i<12;i++){float d=vW.x-xs[i];if(abs(d)<abs(dx)){dx=d;hx=i==5?11.:8.;}}for(int j=0;j<9;j++){float d=vW.z-zs[j];if(abs(d)<abs(dz)){dz=d;hz=(j==4||j==8)?11.:8.;}}}
     if(vT<.5){
       doku(0.,P,1.5,.45,zc,zn);yk=zn.z;eg=zn.xy*.55;vec3 as=zc*vec3(.52,.51,.52)*(.72+.56*n1);rgh=.93-.1*yk;
-      bool iv=abs(dx)<hx,ih=abs(dz)<hz;float a=iv?dx:dz,b=iv?dz:dx,ha=iv?hx:hz,hb=iv?hz:hx,l=iv?P.y:P.x,yol=iv!=ih?1.:0.,m=0.;
+      float yol=step(1.,vE.y),bay=floor(vE.y/20.),ha=max(vE.y-bay*20.,1.),a=vE.x,l=vE.z,m=0.,uc=min(vU.x,vU.y);bool gA=mod(bay,2.)>.5,gB=mod(floor(bay*.5),2.)>.5,ikiY=bay>3.5;
       // lastik izleri: taşlar parlamış, zift çıkmış
       float tr=yol*(1.-ss(.25,.75,abs(abs(abs(a)-ha*.5)-.8)))*(.6+.6*vn(vec2(l*.07,a)));as*=1.-tr*.2;rgh-=tr*.16;eg*=1.-tr*.4;
       as*=1.-.3*yol*ss(.5,.0,abs(abs(a)-ha*.5))*ss(.4,.75,vn(vec2(a*1.5,l*.13)+4.)); // yağ damlaları
@@ -53,21 +51,19 @@ groundMat.onBeforeCompile = s => {
       {vec2 cw=P+(vec2(vn(P*1.7),vn(P*1.7+9.))-.5)*.5;float ck=abs(fbm(cw*.33)-.5),cg=fwidth(ck);float c1=(1.-ss(.0025,.005+cg,ck))*ss(.42,.55,n1)*fd*clamp(.006/max(cg,.001),.25,1.);
        float tb=ss(.62,.72,vn(P*.21+31.))*fd;if(tb>0.)c1=max(c1,tb*ss(.35,.75,textureGrad(tZ,vec3(cw/9.,5.),gX/9.,gY/9.).r)*.85);as*=1.-c1*.72;yk-=c1*.4;float zf=ss(.66,.7,vn(P*.09+17.))*(1.-ss(.007,.009,ck+(vn(P*9.)-.5)*.004));as*=1.-zf*.55;rgh=mix(rgh,.5,zf);eg*=1.-zf*.85;}
       vec3 mc=vec3(.60,.585,.53);
-      if(yol>.5){float q=abs(b)-hb;
-        if(q>6.){float e=ha>10.?ln(abs(a)-.16,.06):ln(a,.07)*step(.45,fract(l/7.));m=max(m,e);if(ha>10.)m=max(m,ln(abs(a)-5.2,.06)*step(.5,fract(l/6.)));}
-        m=max(m,ln(q-5.5,.2)*step(.0,a*sign(b)*(iv?-1.:1.)));
-        m=max(m,ln(q-2.7,1.5)*ss(.0,.06,fract(a/1.1)-.45)*ss(0.,.06,.97-fract(a/1.1)));
+      if(yol>.5){float g0=gA?vU.x:1e3,g1=gB?vU.y:1e3,q=min(g0,g1);
+        if(q>5.8){float e=ikiY?(ha>5.5?ln(abs(a)-.16,.055):ln(a,.06)*step(.45,fract(l/7.))*step(4.5,ha)):0.;m=max(m,e*ss(0.,.6,uc-.6));}
+        if(g0<20.)m=max(m,ln(g0-4.9,.2)*step(a,0.)*step(.25,ha-abs(a)));if(g1<20.)m=max(m,ln(g1-4.9,.2)*(ikiY?step(0.,a):1.)*step(.25,ha-abs(a)));
+        m=max(m,ln(q-2.4,1.35)*ss(.0,.06,fract(a/1.1)-.45)*ss(0.,.06,.97-fract(a/1.1))*step(.2,ha-abs(a)));
         float ke=ha-abs(a);as*=1.-.45*ss(1.5,.1,ke);
         // oluk: toz, yaprak kırığı; ızgara
         if(ke<1.3){vec3 tc,tn;doku(3.,P,1.1,0.,tc,tn);float ol=ss(1.1,.05,ke+(vn(P*vec2(1.3,1.7))-.5)*.9);as=mix(as,vec3(.115,.10,.082)*(.3+3.*tc.r),ol*.6);eg=mix(eg,tn.xy*.6,ol*.6);
           float gl=mod(l,29.)-14.;if(abs(gl)<.42&&ke>.06&&ke<.52){vec2 u=vec2(gl/.42,(ke-.29)/.23);float cv=step(.86,max(abs(u.x),abs(u.y))),br=max(cv,ss(.32,.4,abs(fract(gl*9.)-.5)));as=mix(vec3(.004),vec3(.085,.08,.075)*(.7+.6*n2),br);rgh=mix(.95,.42,br);eg=vec2(0.);yk=br;m=0.;}}
-        if(iv){float mh=length(vec2(dx-1.8,mod(P.y,47.)-20.));if(mh<.52){float ic=step(mh,.45);vec2 u=vec2(dx-1.8,mod(P.y,47.)-20.);vec2 iz=abs(fract(u*R1*11.)-.5);float kb=ss(.2,.28,max(iz.x,iz.y));as=mix(as*.55,vec3(.075,.072,.07)*(.55+.6*kb),ic)*(1.-.8*(1.-ss(.0,.012+fwidth(mh),abs(mh-.45))));rgh=mix(rgh,.38+.2*n2,ic);eg*=1.-ic;m=0.;yk=kb;}}}
-      {float ry=vW.z-zs[4],rz=abs(abs(ry)-.72);if(abs(vW.x)<484.&&abs(ry)<2.){ // tramvay yatağı: parke ve ray
-        vec3 tc,tn;doku(4.,P,1.7,0.,tc,tn);float yt=1.-ss(1.32,1.4,abs(ry));as=mix(as,tc*.42,yt);eg=mix(eg,tn.xy*.8,yt);yk=mix(yk,tn.z,yt);rgh=mix(rgh,.8,yt);float w=fwidth(ry),ra=1.-ss(.035,.035+w,rz),ov=1.-ss(.02,.03+w,abs(rz-.06));as=mix(as,vec3(.36,.35,.33),ra*.9);as*=1.-ov*.8;rgh=mix(rgh,.24,ra);eg*=1.-ra;m*=1.-yt;}}
+        {vec2 u=vec2(a-ha*.32,mod(l,43.)-20.);float mh=length(u);if(mh<.52&&uc>3.){float ic=step(mh,.45);vec2 iz=abs(fract(u*R1*11.)-.5);float kb=ss(.2,.28,max(iz.x,iz.y));as=mix(as*.55,vec3(.075,.072,.07)*(.55+.6*kb),ic)*(1.-.8*(1.-ss(.0,.012+fwidth(mh),abs(mh-.45))));rgh=mix(rgh,.38+.2*n2,ic);eg*=1.-ic;m=0.;yk=kb;}}}
       m*=ss(.12,.5,n2*.75+yk*.5-.1)*(1.-tr*.35);as=mix(as,mc*(.75+.35*yk),m*.9);rgh=mix(rgh,.72,m);diffuseColor.rgb=as;
-      pud=ss(.50,.66,n1*.75+n2*.12+.18*ss(4.,8.,min(abs(dx),abs(dz)))+tr*.05);
+      pud=ss(.50,.66,n1*.75+n2*.12+.18*ss(4.,8.,yol>.5?abs(a):0.)+tr*.05);
     }else if(vT<1.5||vT>3.5){
-      float ex=vW.z>341.||vW.z<-358.2?-1.:abs(dx)-hx,ez=abs(vW.x)>485.9&&vW.z<341.?-1.:abs(dz)-hz,ke=min(ex<0.?1e3:ex,ez<0.?1e3:ez);bool kx=(ex<0.?1e3:ex)<(ez<0.?1e3:ez);float bo=max(dik,1.-ss(.29,.3+fwidth(ke),ke));vec3 vc=diffuseColor.rgb;
+      float ke=vE.x;float bo=max(dik,1.-ss(.29,.3+fwidth(ke),ke));vec3 vc=diffuseColor.rgb;
       if(vT<1.5){doku(1.,P,2.,.6,zc,zn);yk=zn.z;vec2 q=P/.45,w=fwidth(q),c=floor(q),f=fract(q);float h=h21(c),h2=h21(c+51.),j=min(min(f.x,f.y),min(1.-f.x,1.-f.y)),jw=max(w.x,w.y),nr=1.-ss(.25,.9,jw);
         vec3 sc=zc*vec3(3.3,3.6,4.2)*vc*(.72+.36*n1);sc*=mix(1.,.8+.36*h+.0*h2,nr);sc*=mix(vec3(1.),mix(vec3(1.05,.98,.9),vec3(.95,1.,1.05),h2),nr);
         float gz=1.-ss(.012,.035+jw,j);sc*=1.-gz*.55*nr;yk=mix(yk,0.,gz*nr);eg=zn.xy*.5+(vec2(h,h2)-.5)*.05*nr;vec2 kn=vec2(f.x<.5?-1.:1.,0.);if(min(f.y,1.-f.y)<min(f.x,1.-f.x))kn=vec2(0.,f.y<.5?-1.:1.);eg+=kn*(1.-ss(.0,.05,j))*.5*nr;
@@ -76,8 +72,8 @@ groundMat.onBeforeCompile = s => {
         {vec3 yc=vec3(.05,.075,.02);sc=mix(sc,yc,gz*nr*ss(.55,.75,vn(P*.8+40.))*.7);} // derzde ot
         diffuseColor.rgb=sc;rgh=.9;pud=ss(.62,.8,n1+n2*.15)*.7;
       }else{doku(4.,P,2.1,0.,zc,zn);yk=zn.z;eg=zn.xy*.95;diffuseColor.rgb=zc*3.7*vc*(.62+.55*n1)*(.85+.3*vn(P*.9));rgh=.9-.22*yk;pud=ss(.55,.7,n1);}
-      if(bo>0.){vec3 bc,bn;vec2 bp=P*1.7;gX*=1.7;gY*=1.7;doku(1.,bp,2.,0.,bc,bn);float al=dik>.5?P.x:kx?P.y:P.x,t=fract(al/.95),w=fwidth(al/.95),jo=1.-ss(.008,.016+w,min(t,1.-t)),h=h21(vec2(floor(al/.95),kx?1.:2.));
-        vec3 g=bc*vec3(1.02,1.,.98)*(.85+.4*h)*(.75+.45*vn(P*37.)*step(cdG,25.)+.2*step(25.,cdG));g*=1.-jo*.6;g*=1.-.45*dik*ss(.13,.0,vW.y);g*=1.-.4*(1.-ss(.0,.012+fwidth(ke),abs(ke-.3)))*(1.-dik);diffuseColor.rgb=mix(diffuseColor.rgb,g,bo);eg=mix(eg,bn.xy*.6+(kx?vec2(-sign(dx),0.):vec2(0.,-sign(dz)))*ss(.05,.0,ke)*.7,bo);rgh=mix(rgh,.78,bo);pud*=1.-bo;}
+      if(bo>0.){vec3 bc,bn;vec2 bp=P*1.7;gX*=1.7;gY*=1.7;doku(1.,bp,2.,0.,bc,bn);float al=vE.y,t=fract(al/.95),w=fwidth(al/.95),jo=1.-ss(.008,.016+w,min(t,1.-t)),h=h21(vec2(floor(al/.95),2.));
+        vec3 g=bc*vec3(1.02,1.,.98)*(.85+.4*h)*(.75+.45*vn(P*37.)*step(cdG,25.)+.2*step(25.,cdG));g*=1.-jo*.6;g*=1.-.45*dik*ss(.13,.0,vW.y);g*=1.-.4*(1.-ss(.0,.012+fwidth(ke),abs(ke-.3)))*(1.-dik);diffuseColor.rgb=mix(diffuseColor.rgb,g,bo);eg=mix(eg,bn.xy*.6,bo);rgh=mix(rgh,.78,bo);pud*=1.-bo;}
     }else if(vT<2.5){
       vec3 vc=diffuseColor.rgb,tc,tn;doku(2.,P,1.7,.3,zc,zn);doku(3.,P,2.6,.23,tc,tn);float ye=ss(-.02,.10,(vc.g-vc.r)/max(vc.g,.01)+(vn(P*.7)-.5)*.12);float cp=ss(.68,.84,vn(P*.19+7.)+(tn.z-.5)*.25);
       vec3 gc=zc*vec3(6.6,5.4,13.)*vc*(.7+.6*n1);gc=mix(gc,gc*vec3(1.25,1.05,.7),ss(.4,.8,vn(P*.33)));vec3 sc=vec3(dot(tc,vec3(.35,.45,.2))*3.4)*vc;gc=mix(gc,vec3(.17,.135,.085)*(.35+2.4*tc.r),cp*.75);

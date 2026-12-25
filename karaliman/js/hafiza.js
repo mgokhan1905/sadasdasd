@@ -1,7 +1,7 @@
 // Şehrin hafızası: semtlerin korkusu ve sevgisi, dost esnaf, kendi yaptıklarından yazılan sabah gazetesi
 import { kepSaat } from './sehir.js';
 import { G, Solid, clamp, dist2, wrap, dampAng, R } from './util.js';
-import { DIST, XS, ZS, blocks, districtAt } from './city.js';
+import { DIST, districtAt, SEMT, yakinKaldirim, asfalt } from './harita.js';
 import { NPC, clearWanted, crime } from './world.js';
 import { ui, esc, input } from './ui.js';
 import { post } from './render.js';
@@ -14,7 +14,7 @@ const P = () => G.player, SM = ['rihtim', 'dumanli', 'neonluk', 'camlitepe', 'es
 export const haf = () => S.haf ||= { gun: 1, k: {}, s: {}, dost: [], iz: {}, son: [], foto: null };
 export const korku = d => haf().k[d] || 0, sevgi = d => haf().s[d] || 0;
 const ekle = (o, d, n) => { if (d) o[d] = clamp((o[d] || 0) + n, 0, 100); };
-export const uKep = { value: new Float32Array(88) }; // yapı adası başına kapalı kepenk oranı (gölgelendirici okur)
+export const uKep = { value: new Float32Array(5) }; // semt başına (SEMT sırasıyla) kapalı kepenk oranı (gölgelendirici okur)
 
 // ---------- İz: ne oldu, nerede, ne kadar ----------
 //            korku sevgi haber ağırlığı
@@ -64,8 +64,8 @@ export const gazeteVar = () => yeni;
 // ---------- Dost esnaf ----------
 const ISIM = ['Nuri', 'Sabiha', 'Agop', 'Mualla', 'Şaban', 'Yorgo', 'Hatice', 'İdris', 'Kirkor', 'Perihan'], IS = ['Berber', 'Bakkal', 'Terzi', 'Fırıncı', 'Saatçi', 'Turşucu', 'Kunduracı', 'Manav', 'Eczacı', 'Çiçekçi'];
 export function dostOl(v) {
-  const h = haf(); if (h.dost.length > 7 || h.dost.some(q => dist2(q, v) < 60)) return; const L = ISIM.map((a, i) => i).filter(i => !h.dost.some(q => q.i === i)), i = R.pick(L), b = blocks.reduce((m, q) => { const d = Math.hypot(q.cx - v.x, q.cz - v.z); return d < m[0] ? [d, q] : m; }, [1e9, null])[1]; if (!b) return; let p = null; const zs = [b.z0 + 3.2, b.z1 - 3.2];
-  for (let k = 0; k < 60 && !p; k++) { const x = clamp(v.x + R.range(-14, 14), b.x0 + 9, b.x1 - 9), z = zs[Math.abs(v.z - zs[0]) < Math.abs(v.z - zs[1]) ? 0 : 1]; if (!Solid.push({ x, z }, .7, 0)) p = { x, z, a: z < b.cz ? Math.PI : 0 }; } if (!p) return;
+  const h = haf(); if (h.dost.length > 7 || h.dost.some(q => dist2(q, v) < 60)) return; const L = ISIM.map((a, i) => i).filter(i => !h.dost.some(q => q.i === i)), i = R.pick(L), q = yakinKaldirim(v.x, v.z); let p = null;
+  for (let k = 0; k < 60 && !p; k++) { const { x, z } = q.at(R.range(-14, 14), -.5); if (!Solid.near(x, z, .7).length && !asfalt(x, z)) p = { x, z, a: q.a }; } if (!p) return;
   const o = { i, ad: `${IS[i]} ${ISIM[i]}`, ...p, d: districtAt(p.x, p.z), sor: 0 }; h.dost.push(o); setTimeout(() => ui.toast(o.ad + ' seni unutmaz', 'Dükkânı artık sana açık'), 2600);
 }
 const canli = new Map(); let dT = 0;
@@ -89,7 +89,7 @@ export const dostSil = () => { canli.clear(); yeni = 0; sonS = -1; };
 let kT = 0, sT = 0, selT = 0; export function updateHafiza(dt) {
   if (G.gece) return; dostlar(dt); const h = haf(), hr = G.hour; if (sonS >= 0 && hr >= 7 && (sonS < 7 || hr < sonS - 1)) { bas(); G.durakSabah?.(); yeni = 1; } sonS = hr; if (yeni === 1 && !busy() && !G.cut && !G.combatHeat) { yeni = 2; if (G.uyandi) { G.uyandi = 0; setTimeout(() => !G.modal && !G.menu && gazete(), 500); } else ui.toast('Karaliman Postası çıktı', input.tch ? 'Menüden oku' : 'J ile oku'); }
   if ((sT -= dt) < 0) { sT = 6; for (const d of SM) if (h.k[d]) h.k[d] = Math.max(0, h.k[d] - .12); if (G.wanted.level > 2 && !h.ar) { h.ar = 1; G.iz('aranma', P().x, P().z); } if (!G.wanted.level) h.ar = 0; }
-  if ((kT -= dt) < 0) { kT = .5; for (let j = 0; j < 8; j++) for (let i = 0; i < 11; i++) { const d = districtAt((XS[i] + XS[i + 1]) / 2, (ZS[j] + ZS[j + 1]) / 2); let t = clamp((korku(d) - 28) / 55, 0, .9) - clamp(sevgi(d) / 400, 0, .2); t = Math.max(t, kepSaat(G.hour)); const q = j * 11 + i; uKep.value[q] += clamp(t - uKep.value[q], -.02, .02); } }
+  if ((kT -= dt) < 0) { kT = .5; SEMT.forEach((d, q) => { let t = clamp((korku(d) - 28) / 55, 0, .9) - clamp(sevgi(d) / 400, 0, .2); t = Math.max(t, kepSaat(G.hour)); uKep.value[q] += clamp(t - uKep.value[q], -.02, .02); }); }
   if ((selT -= dt) < 0 && !active()) { selT = 1.5; const p = P(), d = districtAt(p.x, p.z), k = korku(d), s = sevgi(d); if (!p.inCar && !G.inside) for (const n of G.people) { if (n.kind !== 'ped' || n.dead || n.scripted || n.sl || n.st !== 'walk' || dist2(n, p) > 9) continue; if (k > 55 && R() < .5) { n.sl = 1; ui.bark(n, R.pick(['O taksici!', 'Yolunu değiştir.', 'Bakma, yürü.'])); n.flee(p, 5); break; } if (s > 35 && k < 50 && R() < .35) { n.sl = 1; n.pause = 2; ui.bark(n, R.pick(['Kolay gelsin Deniz!', 'Selamünaleyküm!', 'Eline sağlık!', 'Bizden çay para almazlar sana.'])); break; } } }
 }
 export function sehirSekme() {

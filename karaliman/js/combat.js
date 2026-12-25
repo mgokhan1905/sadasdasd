@@ -9,7 +9,7 @@ import { ui, input } from './ui.js';
 const local = (c, x, z) => { const s = Math.sin(c.a), k = Math.cos(c.a), dx = x - c.cx, dz = z - c.cz; return [dx * k - dz * s, dx * s + dz * k]; };
 const dirW = (c, l, f) => { const s = Math.sin(c.a), k = Math.cos(c.a); return [l * k + f * s, -l * s + f * k]; };
 export function findCover(p, yaw, reach = 1.5) {
-  const L = Solid.near(p.x, p.z, reach).filter(b => !b.thin && b.y0 < .5 && b.top - p.y > .72).map(b => ({ cx: (b.x0 + b.x1) / 2, cz: (b.z0 + b.z1) / 2, a: 0, hx: (b.x1 - b.x0) / 2, hz: (b.z1 - b.z0) / 2, top: b.top, b }));
+  const L = Solid.near(p.x, p.z, reach).filter(b => !b.thin && b.y0 < .5 && b.top - p.y > .72).map(b => b.o ? { cx: b.o.cx, cz: b.o.cz, a: Math.atan2(b.o.s, b.o.c), hx: b.o.hx, hz: b.o.hz, top: b.top, b } : ({ cx: (b.x0 + b.x1) / 2, cz: (b.z0 + b.z1) / 2, a: 0, hx: (b.x1 - b.x0) / 2, hz: (b.z1 - b.z0) / 2, top: b.top, b }));
   for (const c of G.cars) if (!c.dead && Math.hypot(c.vx, c.vz) < .4 && Math.hypot(c.x - p.x, c.z - p.z) < 5) L.push({ cx: c.x, cz: c.z, a: c.a, hx: c.d.w + .04, hz: c.d.L / 2 + .04, top: c.y + Math.min(1.3, c.d.roof), car: c });
   let best = null, bs = 1e9; for (const c of L) {
     const [l, f] = local(c, p.x, p.z), ol = Math.abs(l) - c.hx, of = Math.abs(f) - c.hz, side = ol > of, nl = side ? Math.sign(l) || 1 : 0, nf = side ? 0 : Math.sign(f) || 1, half = side ? c.hz : c.hx, d = Math.hypot(Math.max(0, ol), Math.max(0, of)); if (d > reach || half < .38) continue;

@@ -1,6 +1,6 @@
 // İkinci bölüm: Boş Sayfa, Vezne, Son Vapur. Yardımcılar missions.js'ten gelir (dairesel yüklemede üst düzey sabit yok).
 import { G, V, R, dist2, clamp, Solid } from './util.js';
-import { sites, places, ZS } from './city.js';
+import { sites, places } from './city.js';
 import { NPC, damage } from './world.js';
 import { ui } from './ui.js';
 import { sfx } from './audio.js';

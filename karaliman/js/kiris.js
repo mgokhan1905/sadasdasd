@@ -1,6 +1,7 @@
 // Kırın işleri: köy ve kumsal kalabalığı, benzinlik, dağ yarışı, rüzgâr çanları ve dört küçük hikâye
 import { THREE, G, GeoB, Solid, clamp, dist2, damp, dampAng, R, rng, lin } from './util.js';
-import { places, cityMat, ZS, hwZ } from './city.js';
+import { places, cityMat } from './city.js';
+import { yolda as sehirYolu, yakinKaldirim } from './harita.js';
 import { NPC } from './world.js';
 import { Car } from './cars.js';
 import { scene } from './render.js';
@@ -76,7 +77,7 @@ const HIKAYE = {
 
   fener: { ad: 'Sönen Işık', sonra: ['Halil', 'Dün gece üç gemi selam düdüğü çaldı. Birini senin yerine saydım.'], basla: bas('fener', 'Sönen Işık', 'Fener Burnu', 1000, H => [
     function* () { yield* sahne(H, 'fener', [['Halil', 'Mercek çatladı. Yirmi iki yıldır ilk kez karanlıktayım.'], ['Deniz', 'Yedeği yok mu?'], ['Halil', 'Hastanede Nazif Usta var, röntgen aletlerinin camını o yontar. Bizimkini de bitirmiş.'], ['Halil', 'Gece yarısı kömür gemisi dönecek. Işık olmazsa Fener Burnu’nu denizden öğrenir.']]); },
-    function* () { const h = places.hastane, q = { x: h.x, z: ZS[5] + hwZ(5) - 2.4 }, n = H.E(new NPC('ped', q.x + 1, q.z + 3.6, { look: 'makinist', st: 'idle', a: Math.PI })); n.god = 1; n.scripted = z => { z.speed = 0; }; yield* H.goTo(q, 8, 'Merceği hastaneden al', { stop: 1 }); ui.clearSay(); ui.say([['Nazif Usta', 'Battaniyeye sardım. Camdan değil, sabırdan yapıldı bu. Çarpma bir yere.']]); sfx.ui('al'); yield* H.wait(1.5); },
+    function* () { const h = places.hastane, y = sehirYolu(h, 0, .6), q = { x: y.x, z: y.z }, k = yakinKaldirim(h.x, h.z), n = H.E(new NPC('ped', k.x, k.z, { look: 'makinist', st: 'idle', a: k.a })); n.god = 1; n.scripted = z => { z.speed = 0; }; yield* H.goTo(q, 8, 'Merceği hastaneden al', { stop: 1 }); ui.clearSay(); ui.say([['Nazif Usta', 'Battaniyeye sardım. Camdan değil, sabırdan yapıldı bu. Çarpma bir yere.']]); sfx.ui('al'); yield* H.wait(1.5); },
     function* () { let s = 230, c0 = null, h0 = 0, k = 0; yield* H.goTo(Y.fener, 26, 'Merceği kırmadan fenere yetiştir', { stop: 1, each() { s -= G.dt; ui.timer(Math.max(0, s)); if (s < 0) H.fail('Gemi karanlıkta yaklaştı'); const c = P().car; if (c !== c0) { c0 = c; h0 = c ? c.hp : 0; } else if (c && h0 - c.hp > 2) { k += (h0 - c.hp) / c.max; h0 = c.hp; if (k > .45) H.fail('Mercek kırıldı'); } } }); ui.timer(null); },
     function* () { const n = yield* don(H, 'fener', 'Merceği Halil’e ver'); G.hour = 21; yield* H.cut({ Halil: n }, [['Halil', 'Tertemiz. Ama bekle. Bir saat önce telefon geldi.'], ['Halil', '“Bu gece de sönük kalsın” dediler. Adını vermeyen adamlar. Taksiciye de dokuz yüz lira ayırmışlar.'], ['Deniz', 'Kömür gemisini kim uyaracak?'], ['Halil', 'Kimse. Karar benim elimde değilmiş, senin elindeymiş.']]);
       const c = yield* sor(H, '<h2>Fener</h2><p>Mercek yerinde, şalter önünde. Yoldan bir araba farı yaklaşıyor.</p>', ['Işığı yak', { t: 'Karanlık kalsın (₺900)', alt: 1 }]); if (c) { G.money += 900; G.kirFener = 0; yield* H.cut({ Halil: n }, [['Halil', 'Paran cebinde. Gemi kayalara değmesin diye gece boyu dua ederim artık.']]); return biten('fener', -2, 'Fener bu gece sönük', '₺900'); }

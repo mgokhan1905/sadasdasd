@@ -4,7 +4,8 @@ import { soyle, sus, sesli } from './ses.js';
 import { Solid, G, V, clamp, damp, dist2, wrap, R } from './util.js';
 import { camera } from './render.js';
 import { YOL, H, HN, HM, HC, HX0, HZ0, kiyiD, sehirD, kiyiCiz, kirda, yolYak, fbm } from './kiyi.js';
-import { XS, ZS, hwX, hwZ, blocks, DIST, districtAt, findPath, sites, places } from './city.js';
+import { sites, places } from './city.js';
+import { blocks, DIST, districtAt, findPath, E as SOKAK, EVLER, ham, PARK, sokak } from './harita.js';
 import { WEAPONS } from './world.js';
 import { STATIONS, station } from './audio.js';
 export const $ = s => document.querySelector(s); const el = (h, c) => { const d = document.createElement('div'); d.innerHTML = h; if (c) d.className = c; return d; };
@@ -18,15 +19,16 @@ function drawBase() {
   for (let j = 0; j <= HM; j++) for (let i = 0; i <= HN; i++) { const q = j * W + i, x = HX0 + i * HC, z = HZ0 + j * HC, h = H[q], d = kiyiD(x, z), s = sehirD(x, z) < 4 ? 0 : (H[q + (i < HN ? 1 : 0)] - H[q - (i ? 1 : 0)] + H[q + (j < HM ? W : 0)] - H[q - (j ? W : 0)]) / HC; let k = kar([58, 66, 56], [92, 90, 82], (h - 18) / 70); k = kar([128, 117, 88], k, (d - 9) / 9); const g0 = sehirD(x, z) + (fbm(x / 60, z / 60, 3) - .45) * 70; k = kar([62, 65, 61], k, (g0 + 34) / 62); const g = clamp(1 - s * .38, .55, 1.5); D[q * 4] = k[0] * g; D[q * 4 + 1] = k[1] * g; D[q * 4 + 2] = k[2] * g; D[q * 4 + 3] = 255; } c.putImageData(im, 0, 0);
   const cok = P => { const p = new Path2D(); P.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); p.closePath(); return p; }, dik = (p, x0, z0, x1, z1, r = 0) => p.roundRect ? p.roundRect(x0, z0, x1 - x0, z1 - z0, r) : p.rect(x0, z0, x1 - x0, z1 - z0); const [A, B] = kiyiCiz();
   Y2 = { kara: cok(A), gol: cok(B), rih: new Path2D(), blok: {}, park: new Path2D(), dar: new Path2D(), ana: new Path2D(), kir: new Path2D(), yer: new Path2D(), bina: new Path2D() }; dik(Y2.rih, -520, 300, 520, 356); dik(Y2.rih, -470, 340, -50, 450);
-  for (const b of blocks) dik(b.id === '7,4' ? Y2.park : Y2.blok[b.d] ||= new Path2D(), b.x0 + 1, b.z0 + 1, b.x1 - 1, b.z1 - 1, 9); for (const q of Object.values(sites)) q.z0 < 460 && q.z0 > -500 && dik(Y2.yer, q.x0, q.z0, q.x1, q.z1, 4);
-  for (const q of Solid.all) { const w = q.x1 - q.x0, d = q.z1 - q.z0; if (w > 5 && d > 5 && q.top - (q.y0 || 0) > 2.4 && w < 90 && d < 90 && q.z1 < 455 && q.z0 > -900) Y2.bina.rect(q.x0 + .4, q.z0 + .4, w - .8, d - .8); }
-  ZS.forEach((z, j) => { const p = hwZ(j) > 9 ? Y2.ana : Y2.dar; p.moveTo(XS[0], z); p.lineTo(XS[11], z); }); XS.forEach((x, i) => { const p = hwX(i) > 9 ? Y2.ana : Y2.dar; p.moveTo(x, ZS[0]); p.lineTo(x, ZS[8]); });
-  for (const y of YOL) y.s.forEach((q, i) => i ? (i % 2 && i < y.s.length - 1) || Y2.kir.lineTo(q[0], q[2]) : Y2.kir.moveTo(q[0], q[2])); for (const [x, z, a, b] of [[XS[5], ZS[0], XS[5], -380], [300, ZS[0], 300, -380], ...[-1, 1].flatMap(k => [ZS[4], 168, 250].map(z => [k * 478, z, k * 514, z]))]) { Y2.kir.moveTo(x, z); Y2.kir.lineTo(a, b); }
+  for (const b of blocks) (Y2.blok[b.d] ||= new Path2D()).addPath(cok(b.kn)); for (const f of ham.F) for (const [t, p] of f[4]) if (t === 2) Y2.park.addPath(cok(p.reduce((o, v, i) => (i % 2 ? o[o.length - 1].push(v / 100) : o.push([v / 100]), o), []))); for (const q of Object.values(sites)) q.z0 < 460 && q.z0 > -500 && dik(Y2.yer, q.x0, q.z0, q.x1, q.z1, 4);
+  for (const q of Solid.all) { const w = q.x1 - q.x0, d = q.z1 - q.z0; if (w > 5 && d > 5 && q.top - (q.y0 || 0) > 2.4 && w < 90 && d < 90 && q.z1 < 455 && q.z0 > -900 && !q.o) Y2.bina.rect(q.x0 + .4, q.z0 + .4, w - .8, d - .8); }
+  for (const b of EVLER) { const s = Math.sin(b.a), k = Math.cos(b.a), w = b.w / 2, d = b.d / 2; Y2.bina.addPath(cok([[-w, -d], [w, -d], [w, d], [-w, d]].map(([x, z]) => [b.x + x * k + z * s, b.z - x * s + z * k]))); }
+  for (const e of SOKAK) { const p = e.kapi ? Y2.kir : e.hw > 5.6 || e.ana ? Y2.ana : Y2.dar; e.P.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); }
+  for (const y of YOL) y.s.forEach((q, i) => i ? (i % 2 && i < y.s.length - 1) || Y2.kir.lineTo(q[0], q[2]) : Y2.kir.moveTo(q[0], q[2]));
 }
 function zemin(c, k) { // k: ekran pikseli / metre
   c.lineJoin = c.lineCap = 'round'; c.strokeStyle = '#6f97a8'; c.lineWidth = 34; c.stroke(Y2.kara); c.strokeStyle = '#7ba3b1'; c.lineWidth = 14; c.stroke(Y2.kara); c.fillStyle = '#3a3e3c'; c.fill(Y2.kara); c.save(); c.clip(Y2.kara); c.imageSmoothingEnabled = true; c.drawImage(base, HX0 - HC / 2, HZ0 - HC / 2, (HN + 1) * HC, (HM + 1) * HC); c.restore(); c.fillStyle = '#5b8296'; c.fill(Y2.gol); c.fillStyle = '#464b49'; c.fill(Y2.rih);
   for (const d in Y2.blok) { c.fillStyle = DOLU[d]; c.fill(Y2.blok[d]); } c.fillStyle = '#4d6a42'; c.fill(Y2.park); c.fillStyle = '#5d6462'; c.fill(Y2.yer); c.fillStyle = '#7b7d74'; c.fill(Y2.bina); G.adaHarita?.(c, v => v, v => v);
-  const e = Math.max(1.6, 2.4 / k); c.lineCap = 'butt'; for (const [p, w, a] of [[Y2.dar, 9, '#a9aaa4'], [Y2.kir, 9, '#d8d6c8'], [Y2.ana, 15, '#e4e0cf']]) { c.strokeStyle = '#1d201f'; c.lineWidth = Math.max(w, 2.2 / k) + e * 2; c.stroke(p); } for (const [p, w, a] of [[Y2.dar, 9, '#a9aaa4'], [Y2.kir, 9, '#d8d6c8'], [Y2.ana, 15, '#e4e0cf']]) { c.strokeStyle = a; c.lineWidth = Math.max(w, 2.2 / k); c.stroke(p); }
+  const e = Math.max(1.6, 2.4 / k); c.lineCap = 'butt'; for (const [p, w, a] of [[Y2.dar, 6, '#a9aaa4'], [Y2.kir, 9, '#d8d6c8'], [Y2.ana, 10, '#e4e0cf']]) { c.strokeStyle = '#1d201f'; c.lineWidth = Math.max(w, 2.2 / k) + e * 2; c.stroke(p); } for (const [p, w, a] of [[Y2.dar, 6, '#a9aaa4'], [Y2.kir, 9, '#d8d6c8'], [Y2.ana, 10, '#e4e0cf']]) { c.strokeStyle = a; c.lineWidth = Math.max(w, 2.2 / k); c.stroke(p); }
 }
 const IC = { gorev: '#e9ab3a', haraç: '#d23b2b', dukkan: '#8fd0c6', yaris: '#7fb0ff', nokta: '#ffffff', sayfa: '#f2e2b0' };
 export const icons = () => G.icons ? G.icons() : [];

@@ -15,15 +15,14 @@ import { YAN2 } from './yan2.js';
 
 const O = [0, 0, 0, 0], BR = [0, 0, 0, .55], GL = v => [11, 0, v, 0], wood = lin(0x5b3d26), dwood = lin(0x3a2416), brass = lin(0xd8a94a), cream = lin(0xe0d3b4), iron = lin(0x2b2d31), dark = lin(0x17161a), white = lin(0xd8d4c8);
 const P = () => G.player;
-// blok: kapıların baktığı güney sırasının batı köşesi
 export const DUK = {
-  kahve: { ad: 'Kıraathane', blok: '4,2', sahip: 'Emin', look: 'emin', tab: 5, ac: [6.5, 24], col: 0x8a7a58, duvar: 0x9aa27e, zemin: 0x8a7a62, tente: 0x2f5d57 },
-  berber: { ad: 'Berber', blok: '5,2', sahip: 'Saim', look: 'saim', tab: 6, ac: [8, 21], col: 0x9c8f80, duvar: 0xb9c4c0, zemin: 0xa8a49a, tente: 0x8f2f2a },
-  lokanta: { ad: 'Lokanta', blok: '6,3', sahip: 'Nazmiye', look: 'nazmiye', tab: 3, ac: [7, 24], col: 0xa8764e, duvar: 0xc9b48a, zemin: 0x9a8468, tente: 0xb8822e },
-  terzi: { ad: 'Terzi', blok: '3,2', sahip: 'Agop', look: 'agop', tab: 9, ac: [8.5, 21], col: 0x7a6a72, duvar: 0x8a7468, zemin: 0x6a4a30, tente: 0x3c4a6b },
-  sahaf: { ad: 'Sahaf', blok: '6,5', sahip: 'Leyla', look: 'leyla', tab: 19, ac: [9, 22], col: 0x6f6658, duvar: 0x6a5a44, zemin: 0x5a3e28, tente: 0x4a5a34 },
+  kahve: { ad: 'Kıraathane', sahip: 'Emin', look: 'emin', tab: 5, ac: [6.5, 24], col: 0x8a7a58, duvar: 0x9aa27e, zemin: 0x8a7a62, tente: 0x2f5d57 },
+  berber: { ad: 'Berber', sahip: 'Saim', look: 'saim', tab: 6, ac: [8, 21], col: 0x9c8f80, duvar: 0xb9c4c0, zemin: 0xa8a49a, tente: 0x8f2f2a },
+  lokanta: { ad: 'Lokanta', sahip: 'Nazmiye', look: 'nazmiye', tab: 3, ac: [7, 24], col: 0xa8764e, duvar: 0xc9b48a, zemin: 0x9a8468, tente: 0xb8822e },
+  terzi: { ad: 'Terzi', sahip: 'Agop', look: 'agop', tab: 9, ac: [8.5, 21], col: 0x7a6a72, duvar: 0x8a7468, zemin: 0x6a4a30, tente: 0x3c4a6b },
+  sahaf: { ad: 'Sahaf', sahip: 'Leyla', look: 'leyla', tab: 19, ac: [9, 22], col: 0x6f6658, duvar: 0x6a5a44, zemin: 0x5a3e28, tente: 0x4a5a34 },
 };
-export const dukBlok = Object.fromEntries(Object.entries(DUK).map(([k, d]) => [d.blok, k]));
+
 export const DW = 12.6;
 
 export function dukkanYap(k, b, sg, X0, Z1) {

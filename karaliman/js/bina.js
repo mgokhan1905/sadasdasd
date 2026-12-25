@@ -1,5 +1,5 @@
 // Binalar: çokgen tabanlı kütleler, süpürülmüş silmeler, kırma/mansart çatılar ve yakında örneklenen kabartma parçalar
-import { THREE, G, GeoB, Solid, lin, clamp } from './util.js';
+import { THREE, G, GeoB, Solid, lin, clamp, don, donXZ } from './util.js';
 import { scene, camera, noReflect } from './render.js';
 
 const L = lin, W1 = L(0xffffff), iron = L(0x232528), conc = L(0x9a958a), wood = L(0x5b3d26), roofC = L(0x55504a), steel = L(0x6a7074);
@@ -58,7 +58,7 @@ const GOLGE = { demir: 1, beton: 1, kapi: 1, kapi2: 1, cati: 1, baca: 1, depo: 1
 const TAVAN = { klasik: 900, alinlik: 700, kemer: 700, kepenk: 900, sade: 1300, demir: 320, beton: 320, konsol: 2600, payanda: 300, kose: 260, koseS: 260, ayak: 420, vitrin: 420, kapi: 90, kapi2: 90, parmak: 420, vazo: 160, cati: 160, baca: 160, anten: 120, depo: 90, boru: 260, bilezik: 700, cicek: 300, camasir: 120, tente: 260, fan: 90 };
 const HB = 28, hucre = new Map(), agM = {}; // hücre -> parça -> düz sayı dizisi (16 matris + 3 renk)
 export const taban = { y: 0 }; // yamaçtaki evler: parçaların yükselti payı
-export function parca(k, x, y, z, a = 0, sx = 1, sy = 1, sz = 1, c = W1) { y += taban.y;
+export function parca(k, x, y, z, a = 0, sx = 1, sy = 1, sz = 1, c = W1) { y += taban.y; if (don.on) { [x, z] = donXZ(x, z); a += don.a; }
   const q = Math.floor(x / HB) + '_' + Math.floor(z / HB); let h = hucre.get(q); if (!h) hucre.set(q, h = { x: (Math.floor(x / HB) + .5) * HB, z: (Math.floor(z / HB) + .5) * HB, p: {} });
   const s = Math.sin(a), o = Math.cos(a); (h.p[k] ||= { m: [], c: [] }).m.push(o * sx, 0, -s * sx, 0, 0, sy, 0, 0, s * sz, 0, o * sz, 0, x, y, z, 1); h.p[k].c.push(c[0], c[1], c[2]);
 }
@@ -184,7 +184,7 @@ export function bina(b, sg, r, x0, x1, z0, z1, floors, face, lit, neon, o = {}) 
   else if (tip === 'modern' && floors > 2) { // çatı katı terası
     dam(up, uf, Hk, 0); const g = 2.4, q = [[sol ? g : 0, -g], [W - (sag ? g : 0), -g], [W - (sag ? g : 0), -D + 1.5], [sol ? g : 0, -D + 1.5]], f4 = [1, sag ? 1 : 0, 1, sol ? 1 : 0]; for (let i = 0; i < 4; i++) f4[i] ? cephe(b, P, q[i], q[(i + 1) % 4], { y: Hk + .32, kat: 1, cw: 3.4, sd, lit, col: mul(trim, .95), no: 20 + i, sut: () => ({ st: 3, tente: f => i === 0 && r() < .4, tc }) }) : duz(b, P, q[i], q[(i + 1) % 4], Hk + .32, KAT, col, [12, sd, 0, 0]); const y = Hk + .32 + KAT; silme(b, P, q, f4, [[0, y - .05], [.7, y], [.7, y + .16], [0, y + .2]], trim); dam(q, f4, y - .1, 1); for (let i = 0; i < 3; i++) yer('cicek', W * (.2 + i * .3), -.55, Hk + .95, k0); }
   else dam(up, uf, Hk, 1);
-  binalar.push({ tip, x: (x0 + x1) / 2, z: (z0 + z1) / 2, W, D, H, face, floors }); return { H, tip, W, D, P, col };
+  binalar.push({ tip, x: don.on ? don.x : (x0 + x1) / 2, z: don.on ? don.z : (z0 + z1) / 2, W, D, H, face, floors }); return { H, tip, W, D, P, col };
 }
 
 // ---------- Köşk ve villa ----------

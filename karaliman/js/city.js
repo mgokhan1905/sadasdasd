@@ -1,36 +1,28 @@
-// Karaliman şehri: yol ızgarası, ilçeler, binalar, zemin, deniz, sokak eşyaları
-import { kirda, kirYol } from './kiyi.js';
+// Görükle: gerçek sokak planı üzerine binalar, zemin, göl kıyısı, sokak eşyaları (plan: harita.js, gorukle.js)
+import { DIST, SEMT, districtAt, blocks, adalar, N, E, EVLER, OZEL, DUKYER, PARK, ham, at, isikli, phase, eksen, asfaltKur, asfalt, bos, cimMi, halkaS, icinde, sokak } from './harita.js';
+export { DIST, districtAt, blocks, phase }; export { nearestNode, findPath } from './harita.js';
 import { kirGuncelle, kirKur } from './kir.js';
-import { THREE, G, GeoB, Solid, NOISE, rng, lin, clamp, V, dist2, lerp, smooth } from './util.js';
+import { THREE, G, GeoB, Solid, dondur, don, donXZ, NOISE, rng, lin, clamp, V, dist2, lerp, smooth } from './util.js';
 import { scene, U, noReflect, lampLights, post, camera, ufak } from './render.js';
 import { uKep } from './hafiza.js';
 import { rooms, salon, banka, atolye } from './mekan.js';
-import { dukBlok, dukkanYap, DW } from './dukkan.js';
+import { dukkanYap, DW } from './dukkan.js';
 import { geos, dress, buildLife } from './sokak.js';
 import { groundMat, denizAgi, dalgaMat, uFir } from './zemin.js';
 import { agacKur, agacVar, agacGuncelle } from './agac.js';
 import { cimler, cimsiz, cimGuncelle } from './cim.js';
 import { bina, depo, villa, kosk, silme, cerceve, kirma, parca, binaBitir, binaGuncelle } from './bina.js';
 
-export const XS = [-478, -392, -300, -214, -130, -42, 42, 130, 214, 300, 392, 478];
-export const ZS = [-350, -264, -176, -90, -4, 82, 168, 250, 330];
-export const hwX = i => i === 5 ? 11 : 8, hwZ = j => j === 4 || j === 8 ? 11 : 8;
-export const DIST = {
-  rihtim: { ad: 'Rıhtım', renk: '#3f8f9b' }, dumanli: { ad: 'Dumanlı', renk: '#b5793a' },
-  neonluk: { ad: 'Işıklar', renk: '#c23b6b' }, camlitepe: { ad: 'Çamlıtepe', renk: '#5d8a4e' }, eskicarsi: { ad: 'Eski Çarşı', renk: '#c9a34a' },
-};
-const dOf = (i, j) => j >= 6 && i <= 5 ? 'rihtim' : i <= 2 && j < 6 ? 'dumanli' : i >= 7 && j <= 2 ? 'camlitepe' : i >= 3 && i <= 5 && j <= 2 ? 'eskicarsi' : 'neonluk';
-export function districtAt(x, z) { if (z > 341) return 'rihtim'; let i = 0, j = 0; while (i < 10 && x > XS[i + 1]) i++; while (j < 7 && z > ZS[j + 1]) j++; return dOf(i, j); }
 export { groundMat, uFir };
-export const blocks = [], sites = {}, lamps = [], chimneys = [], places = {}, knocks = [], inLamps = [];
+export const sites = {}, lamps = [], chimneys = [], places = {}, knocks = [], inLamps = [];
 
 // ---------- Malzemeler ----------
 const shopTex = { value: null };
 export const cityMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
 cityMat.onBeforeCompile = s => {
   Object.assign(s.uniforms, { uNight: U.uNight, uTime: U.uTime, uWet: U.uWet, uSky: U.uSky, uSkyT: U.uSkyT, uSunC: U.uSunC, uSun: U.uSun, tShop: shopTex, uKep });
-  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 ext;flat varying vec4 vE;flat varying float vKp;varying vec2 vQ;varying vec3 vW;uniform float uKep[88];const float KX[12]=float[12](${XS.map(v => v + '.').join(',')});const float KZ[9]=float[9](${ZS.map(v => v + '.').join(',')});`)
-    .replace('#include <begin_vertex>', `#include <begin_vertex>\nvE=ext;vQ=uv;vec4 wq=vec4(position,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvW=(modelMatrix*wq).xyz;`);
+  s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 ext;flat varying vec4 vE;flat varying float vKp;varying vec2 vQ;varying vec3 vW;uniform float uKep[5];`)
+    .replace('#include <begin_vertex>', `#include <begin_vertex>\nvE=ext;vQ=uv;vec4 wq=vec4(position,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvW=(modelMatrix*wq).xyz;vKp=uKep[vW.z>232.?0:vW.x>95.&&vW.z<-150.?3:vW.x<-170.&&vW.z<-128.?4:vW.x<-215.?1:2];`);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nflat varying vec4 vE;flat varying float vKp;varying vec2 vQ;varying vec3 vW;uniform float uNight,uTime,uWet;uniform vec3 uSky,uSkyT,uSunC,uSun;uniform sampler2D tShop;${NOISE}
   // Camda yansıyan gökyüzü ve karşı binaların silueti
   vec3 yansi(vec3 rd,vec3 n,float h,out float fr){vec3 m=normalize(n+vec3(h-.5,(fract(h*7.)-.5)*.6,fract(h*13.)-.5)*.045);fr=.10+.75*pow(1.-max(-dot(rd,m),0.),3.2);vec3 r=reflect(rd,m);float a=atan(r.x,r.z)*9.,b=floor(a);float e=.10+.30*h21(vec2(b,3.))+.05*step(.5,fract(a*2.));
@@ -146,7 +138,7 @@ function makeSignMat() {
 // a noktasından u (genişlik) ve yukarı yönde çift yüzlü tabela
 export function sign(b, idx, x, y, z, w, h, face, vert, flick, k = 1) {
   const u0 = (idx % 2) * .5 + .008, v1 = 1 - (idx >> 1) / 16 - .004, u1 = u0 + .484, v0 = v1 - .0545, W = lin(0xffffff), e = [flick ? 1 : 0, (x * 7 + z) % 13, k, 0];
-  const uv = vert ? [[u1, v1], [u1, v0], [u0, v0], [u0, v1]].map((_, i) => [[u1, v1], [u1, v0], [u0, v0], [u0, v1]][i]) : [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+  const uv = vert ? [[u1, v0], [u1, v1], [u0, v1], [u0, v0]] : [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
   const d = { s: [1, 0], n: [-1, 0], e: [0, -1], w: [0, 1] }[face], hx = d[0] * w / 2, hz = d[1] * w / 2;
   b.quad([x - hx, y, z - hz], [x + hx, y, z + hz], [x + hx, y + h, z + hz], [x - hx, y + h, z - hz], W, e, uv);
 }
@@ -209,42 +201,63 @@ export function updateKnocks(dt) {
 
 // ---------- Şehir kurulumu ----------
 let trafMesh, deniz0; const tabK = {}; // tabelalar bölge bölge tek parça
+const cz2 = L => { const o = []; for (let i = 0; i < L.length; i += 2) o.push([L[i] / 100, L[i + 1] / 100]); return o; };
+// Delikli çokgeni üçgenler: ext köşe başına aynı
+function yuzey(gb, H, y, col, ext) { const P = H.map(h => cz2(h).map(q => new THREE.Vector2(q[0], q[1]))), [o, ...d] = P; if (o.length < 3) return; const T = THREE.ShapeUtils.triangulateShape(o, d.filter(h => h.length > 2)), A = [o, ...d.filter(h => h.length > 2)].flat(); for (const [a, b, c] of T) { const p = A[a], q = A[b], r = A[c], k = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); if (Math.abs(k) < 1e-6) continue; const v = t => [t.x, y, t.y]; k > 0 ? gb.tri(v(p), v(r), v(q), col, ext) : gb.tri(v(p), v(q), v(r), col, ext); } }
+const paralel = (P, o) => P.map((p, i) => { const a = P[i - 1] || p, b = P[i + 1] || p, d1 = [p[0] - a[0], p[1] - a[1]], d2 = [b[0] - p[0], b[1] - p[1]], l1 = Math.hypot(...d1) || 1, l2 = Math.hypot(...d2) || 1, n1 = i ? [-d1[1] / l1, d1[0] / l1] : [-d2[1] / l2, d2[0] / l2], n2 = i < P.length - 1 ? [-d2[1] / l2, d2[0] / l2] : n1, m = [n1[0] + n2[0], n1[1] + n2[1]], k = 2 / Math.max(.5, m[0] * m[0] + m[1] * m[1]); return [p[0] + m[0] * o * k, p[1] + m[1] * o * k]; });
+function yollar(gb, W1) { // şerit başına: ext = [0, enine uzaklık, yarı genişlik + 20×bayrak, boyuna], uv = uçlara uzaklık
+  for (const k of ham.K) yuzey(gb, k, 0, W1, [0, 0, 0, 0]);
+  for (const e of E) { const s0 = e.t0, s1 = e.len - e.t1; if (s1 - s0 < .3) continue; const S = [s0, ...e.L.filter(l => l > s0 + .2 && l < s1 - .2), s1], P = S.map(q => { const p = at(e, q); return [p.x, p.z]; }), A = paralel(P, -e.hw), B = paralel(P, e.hw), byk = n => N[n].e.length > 2 && !e.kapi && s1 - s0 > 14 && (isikli.has(N[n]) || e.ana), z = e.hw + 20 * ((byk(e.a) ? 1 : 0) + (byk(e.b) ? 2 : 0) + (e.tek ? 0 : 4));
+    for (let i = 0; i < S.length - 1; i++) { const a = [A[i][0], 0, A[i][1]], b = [B[i][0], 0, B[i][1]], c = [B[i + 1][0], 0, B[i + 1][1]], d = [A[i + 1][0], 0, A[i + 1][1]], u0 = S[i] - s0, u1 = S[i + 1] - s0, L = s1 - s0, yaz = (Q, X, U) => { gb.tri(...Q, W1, [0, 0, 0, 0], U); const n = gb.e.length; X.forEach((x, k) => { gb.e[n - 12 + k * 4 + 1] = x[0]; gb.e[n - 12 + k * 4 + 2] = z; gb.e[n - 12 + k * 4 + 3] = x[1]; }); };
+      yaz([a, b, c], [[-e.hw, S[i]], [e.hw, S[i]], [e.hw, S[i + 1]]], [[u0, L - u0], [u0, L - u0], [u1, L - u1]]); yaz([a, c, d], [[-e.hw, S[i]], [e.hw, S[i + 1]], [-e.hw, S[i + 1]]], [[u0, L - u0], [u1, L - u1], [u1, L - u1]]); } }
+}
+const YON = { gazete: [-30, 140, 23], karakol: [120, -112, 28], hastane: [226, -52, 29] }; // yapı seçilip tabelası asılır
 export function buildCity() {
-  makeSignMat(); shopTex.value = shopAtlas(); const gb = new GeoB(), T = (x0, x1, z0, z1, y, col, t) => (t === 2 ? cimler.push([x0, x1, z0, z1, y]) : y > .18 && t === 1 && cimsiz.push([x0, x1, z0, z1]), gb.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, [t, 0, 0, 0]));
-  const slab = (x0, x1, z0, z1, col, t) => { T(x0, x1, z0, z1, .15, col, t); const c = lin(0x77736a); const e = [1, 0, 0, 0]; gb.quad([x0, 0, z1], [x1, 0, z1], [x1, .15, z1], [x0, .15, z1], c, e); gb.quad([x1, 0, z0], [x0, 0, z0], [x0, .15, z0], [x1, .15, z0], c, e); gb.quad([x1, 0, z1], [x1, 0, z0], [x1, .15, z0], [x1, .15, z1], c, e); gb.quad([x0, 0, z0], [x0, 0, z1], [x0, .15, z1], [x0, .15, z0], c, e); };
-  const W1 = lin(0xffffff), pave = lin(0x827c70), grass = lin(0x3f5426), cobble = lin(0x7c7264), yard = lin(0x6a665e);
-  T(-522, 522, -388, 341, 0, W1, 0); T(-470, -50, 341, 450, 0, yard, 3);
-  const add = (b, sg, cx) => { if (b.p.length) { const m = new THREE.Mesh(b.build(), cityMat); m.castShadow = m.receiveShadow = true; scene.add(m); } if (sg.p.length) { const k = Math.floor(sg.p[0] / 230) + '_' + Math.floor(sg.p[2] / 230), g = tabK[k] ||= new GeoB(); for (const q of 'pnuce') for (const v of sg[q]) g[q].push(v); } };
-
-  for (let i = 0; i < 11; i++) for (let j = 0; j < 8; j++) {
-    const r = rng(1000 + i * 31 + j * 977), x0 = XS[i] + hwX(i), x1 = XS[i + 1] - hwX(i + 1), z0 = ZS[j] + hwZ(j), z1 = ZS[j + 1] - hwZ(j + 1), d = dOf(i, j), id = i + ',' + j, b = new GeoB(), sg = new GeoB();
-    const B = { i, j, x0, x1, z0, z1, d, id, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 }; blocks.push(B);
-    const X0 = x0 + 4, X1 = x1 - 4, Z0 = z0 + 4, Z1 = z1 - 4, cx = B.cx, cz = B.cz;
-    const comp = { '3,6': 'r1', '9,5': 'n1', '6,1': 'n2', '0,4': 'd1', '2,0': 'd2', '1,2': 'fabrika' }[id];
-    if (comp) { B.open = 1; slab(x0, x1, z0, z1, yard, 3); compound(comp, B, b, sg, r); }
-    else if (id === '7,3') { B.open = 1; slab(x0, x1, z0, z1, cobble, 4); gazino(B, b, sg, r); }
-    else if (id === '9,0') { B.open = 1; slab(x0, x1, z0, z1, pave, 1); T(X0, X1, Z0, Z1, .17, grass, 2); mansion(B, b, sg, r); }
-    else if (id === '4,3') { B.open = 1; slab(x0, x1, z0, z1, cobble, 4); square(B, b, r); }
-    else if (id === '7,4') { B.open = 1; slab(x0, x1, z0, z1, pave, 1); T(X0, X1, Z0, Z1, .17, grass, 2); T(cx - 1.6, cx + 1.6, Z0, Z1, .19, pave, 1); T(X0, X1, cz - 1.6, cz + 1.6, .19, pave, 1); for (let k = 0; k < 26; k++) { const x = r.range(X0 + 2, X1 - 2), z = r.range(Z0 + 2, Z1 - 2); if (Math.abs(x - cx) > 3 && Math.abs(z - cz) > 3) tree(r.pick(['cinar', 'cam', 'cinar']), x, z, r); } for (let k = 0; k < 8; k++) put('bank', cx + (k % 2 ? 2.6 : -2.6), Z0 + 4 + k * 6, k % 2 ? -1.57 : 1.57, 1, 0xffffff, .17); }
-    else if (id === '4,1') { slab(x0, x1, z0, z1, pave, 1); rowOf(b, sg, r, d, X0, X1, Z0, Z0 + 22, 'n'); garage(B, b, sg, r, T, yard); }
-    else if (d === 'camlitepe') { slab(x0, x1, z0, z1, pave, 1); T(X0, X1, Z0, Z1, .17, grass, 2); for (const [fx, f] of [[-.25, 's'], [.25, 's'], [-.25, 'n'], [.25, 'n']]) { const vx = cx + fx * (X1 - X0), vz = f === 's' ? Z1 - 13 : Z0 + 13; villa(b, r, vx, vz, f); T(vx - 1.2, vx + 1.2, f === 's' ? vz + 5 : Z0, f === 's' ? Z1 : vz - 5, .19, pave, 1); } for (const z of [Z0, Z1]) for (const [a, c] of [[X0, cx - 20], [cx - 14, cx + 14], [cx + 20, X1]]) if (c > a) wall(b, a, z, c, z, 1.1, lin(0xc9bfa8), .3, [0, 0, 0, 0]); for (let k = 0; k < 9; k++) { const x = r.range(X0 + 1.5, X1 - 1.5), z = cz + r.range(-4, 4); tree(r.pick(['cam', 'servi', 'cam']), x, z, r); } }
-    else if (d === 'rihtim' || d === 'dumanli') { slab(x0, x1, z0, z1, d === 'rihtim' ? cobble : pave, d === 'rihtim' ? 4 : 1); const m = cz; for (const [a, c, f] of [[Z0, m - 4, 'n'], [m + 4, Z1, 's']]) { let x = X0; while (x < X1 - 12) { let w = Math.min(r.range(17, 32), X1 - x); if (X1 - x - w < 12) w = X1 - x; if (r() < .4) apartment(b, sg, r, x, x + Math.min(w, 18), a, c, r.int(2, 4), f, .28, 0, { d, sol: 1, sag: 1 }); else warehouse(b, sg, r, x, x + w - 1.5, a, c, r.range(7, 11), f); x += w; } } if (d === 'dumanli' && r() < .5) chimney(b, cx, cz, r); }
-    else if (id === '5,3') { slab(x0, x1, z0, z1, pave, 1); const m = cz, a = cx - 15.5, e = cx + 15.5, st = lin(0xb9ad92), zf = Z1 - 4; rowOf(b, sg, r, d, X0, X1, Z0, m - 3, 'n'); rowOf(b, sg, r, d, X0, a - .6, m + 3, Z1, 's'); rowOf(b, sg, r, d, e + .6, X1, m + 3, Z1, 's'); banka(b, { x0: a, x1: e, z0: m + 3, z1: zf, H: 12, dc: cx, col: st, ext: [0, 3, 0, 0] }); for (const q of [-1, 1]) for (const y of [1.6, 7.4]) for (const w of [5.2, 9.2, 13.2]) if (w > 5.3 || y > 2) b.box(cx + q * w, y, zf + .05, 1.7, 3.2, .12, lin(0xffffff), [7, w, .8, 0], { cw: 1.7, ch: 3.2 }); b.box(cx, 7.4, zf + .05, 3, 3.2, .12, lin(0xffffff), [7, 1, 1, 0], { cw: 3, ch: 3.2 }); for (const w of [-13.8, -8.2, -3, 3, 8.2, 13.8]) { b.box(cx + w, .15, zf + 2.4, 1.5, .6, 1.5, st); b.cyl(cx + w, .75, zf + 2.4, .56, .47, 9.6, 18, lin(0xcfc4a8)); b.box(cx + w, 10.35, zf + 2.4, 1.5, .45, 1.5, st); Solid.add(cx + w - .6, zf + 1.8, cx + w + .6, zf + 3, 10); } b.box(cx, 10.8, zf + 1.6, 31, 1.5, 3.4, st, [0, 0, 0, 0], { bot: 1 }); gable(b, a, e, zf - .1, zf + 3.3, 12.3, 3.4, st, 'z', .4, st); b.box(cx, 12.3, (m + 3 + zf) / 2, 31.6, .5, zf - m - 2.4, st); for (const q of [-7, 7]) b.box(cx + q, 3.6, zf + .3, .4, .6, .3, lin(0xffd9a0), [5, 0, 6, 0]); sign(sg, 31, cx, 10.85, zf + 3.36, 15, 1.35, 's', 0, 0, .9); places.banka = { x: cx, z: Z1 + 2.4 }; }
-    else { slab(x0, x1, z0, z1, d === 'eskicarsi' ? cobble : pave, d === 'eskicarsi' ? 4 : 1); const m = cz, dk = dukBlok[id]; B.sira = 1; rowOf(b, sg, r, d, X0, X1, Z0, m - 3, 'n'); if (dk) { apartment(b, sg, r, X0, X0 + DW, m + 3, Z1 - 10.7, r.int(3, 5), 'n', .3, 0, { d, sol: 0, sag: 1 }); dukkanYap(dk, b, sg, X0, Z1); } rowOf(b, sg, r, d, dk ? X0 + DW + .1 : X0, X1, m + 3, Z1, 's', [dk ? 0 : 1, 1]); for (let k = 0; k < 4; k++) put('varil', r.range(X0, X1), m + r.range(-1.6, 1.6), 0, 1, r.pick([0x4a5560, 0x6e3b22])); }
+  makeSignMat(); shopTex.value = shopAtlas(); asfaltKur(); const gb = new GeoB(), T = (x0, x1, z0, z1, y, col, t) => (t === 2 ? cimler.push([x0, x1, z0, z1, y]) : y > .16 && cimsiz.push([x0, x1, z0, z1]), gb.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, [t, 9, 0, 0]));
+  const slab = (x0, x1, z0, z1, col, t) => { T(x0, x1, z0, z1, .15, col, t); const c = lin(0x77736a), e = [1, 0, 0, 0]; gb.quad([x0, 0, z1], [x1, 0, z1], [x1, .15, z1], [x0, .15, z1], c, e); gb.quad([x1, 0, z0], [x0, 0, z0], [x0, .15, z0], [x1, .15, z0], c, e); gb.quad([x1, 0, z1], [x1, 0, z0], [x1, .15, z0], [x1, .15, z1], c, e); gb.quad([x0, 0, z0], [x0, 0, z1], [x0, .15, z1], [x0, .15, z0], c, e); };
+  const W1 = lin(0xffffff), pave = lin(0x827c70), grass = lin(0x3f5426), cobble = lin(0x7c7264), yard = lin(0x6a665e), kc = lin(0x77736a);
+  T(-524, 524, -390, 341, -.03, W1, 0); T(-470, -50, 341, 450, 0, yard, 3); yollar(gb, W1);
+  const add = (b, sg) => { if (b.p.length) { const m = new THREE.Mesh(b.build(), cityMat); m.castShadow = m.receiveShadow = true; scene.add(m); } if (sg.p.length) { const k = Math.floor(sg.p[0] / 230) + '_' + Math.floor(sg.p[2] / 230), g = tabK[k] ||= new GeoB(); for (const q of 'pnuce') for (const v of sg[q]) g[q].push(v); } };
+  // Yapı adaları: kaldırım, iç yüzey, bordür
+  ham.F.forEach((f, i) => { const B = blocks[i], tas = B.d === 'eskicarsi' && B.tip !== 2; for (const p of f[3]) yuzey(gb, p, .15, tas ? cobble : pave, [tas ? 4 : 1, 9, 0, 0]);
+    for (const [t, p] of f[4]) yuzey(gb, p, .15, t === 2 ? grass : t === 3 ? yard : B.d === 'eskicarsi' || B.d === 'rihtim' ? cobble : pave, [t === 1 && (B.d === 'eskicarsi' || B.d === 'rihtim') ? 4 : t, 9, 0, 0]);
+    for (const h of f[6]) { let L = cz2(h); const n = L.length; let al = 0; for (let k = 0; k < n; k++) { const p = L[k], q = L[(k + 1) % n]; al += p[0] * q[1] - q[0] * p[1]; } const disa = (al > 0) !== (h !== f[6][0]) ? 1 : -1; if (B.tip === 2 && h === f[6][0]) continue; // şehrin dış sınırında bordür yok
+      const nr = L.map((p, k) => { const a = L[(k + n - 1) % n], b = L[(k + 1) % n], u = [p[0] - a[0], p[1] - a[1]], v = [b[0] - p[0], b[1] - p[1]], lu = Math.hypot(...u) || 1, lv = Math.hypot(...v) || 1, m = [u[1] / lu + v[1] / lv, -u[0] / lu - v[0] / lv], q = 2 / Math.max(1, m[0] * m[0] + m[1] * m[1]); return [m[0] * q * disa, m[1] * q * disa]; }); let s = 0;
+      for (let k = 0; k < n; k++) { const j = (k + 1) % n, p = L[k], q = L[j], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < .01) continue; const ic = (o, m) => [o[0] - m[0] * .3, .157, o[1] - m[1] * .3], P1 = [p[0], .157, p[1]], Q1 = [q[0], .157, q[1]], P2 = ic(p, nr[k]), Q2 = ic(q, nr[j]), quad = (a, b, c, d, y0, y1) => { const bas = gb.e.length; gb.quad(a, b, c, d, kc, [1, 0, 0, 0]); [[y0, s], [y0, s + l], [y1, s + l], [y0, s], [y1, s + l], [y1, s]].forEach((v, w) => { gb.e[bas + w * 4 + 1] = v[0]; gb.e[bas + w * 4 + 2] = v[1]; }); };
+        if (disa > 0) { quad([p[0], 0, p[1]].map((v, i) => i === 1 ? -.03 : v), P1, Q1, [q[0], -.03, q[1]], 0, 0); quad(P1, P2, Q2, Q1, 0, .3); } else { quad([q[0], -.03, q[1]], Q1, P1, [p[0], -.03, p[1]], 0, 0); quad(Q1, Q2, P2, P1, 0, .3); } s += l; } }
+  });
+  // Özel yerler: kendi avlusu ve kapısıyla
+  for (const id in OZEL) {
+    const B = OZEL[id], r = rng(1000 + B.cx * 31 + B.cz * 977), b = new GeoB(), sg = new GeoB(), { x0, x1, z0, z1, cx, cz } = B, X0 = x0 + 4, X1 = x1 - 4, Z0 = z0 + 4, Z1 = z1 - 4, comp = { '3,6': 'r1', '9,5': 'n1', '6,1': 'n2', '0,4': 'd1', '2,0': 'd2', '1,2': 'fabrika' }[id], yer = (col, t) => T(x0, x1, z0, z1, .162, col, t);
+    if (comp) { yer(yard, 3); compound(comp, B, b, sg, r); }
+    else if (id === '7,3') { yer(cobble, 4); gazino(B, b, sg, r); }
+    else if (id === '9,0') { yer(pave, 1); T(X0, X1, Z0, Z1, .17, grass, 2); mansion(B, b, sg, r); }
+    else if (id === '4,3') { yer(cobble, 4); square(B, b, r); }
+    else if (id === '7,4') { yer(pave, 1); T(X0, X1, Z0, Z1, .17, grass, 2); T(cx - 1.6, cx + 1.6, Z0, Z1, .19, pave, 1); T(X0, X1, cz - 1.6, cz + 1.6, .19, pave, 1); for (let k = 0; k < 24; k++) { const x = r.range(X0 + 2, X1 - 2), z = r.range(Z0 + 2, Z1 - 2); if (Math.abs(x - cx) > 3 && Math.abs(z - cz) > 3) tree(r.pick(['cinar', 'cam', 'cinar']), x, z, r); } for (let k = 0; k < 8; k++) put('bank', cx + (k % 2 ? 2.6 : -2.6), Z0 + 4 + k * 5.4, k % 2 ? -1.57 : 1.57, 1, 0xffffff, .17); }
+    else if (id === '4,1') { yer(pave, 1); garage({ ...B, z0: z0 - 26 }, b, sg, r, T, yard); }
+    else if (id === '5,3') { yer(pave, 1); const m = z0 + 1, a = cx - 15.5, e = cx + 15.5, st = lin(0xb9ad92), zf = Z1 - 4; banka(b, { x0: a, x1: e, z0: m + 3, z1: zf, H: 12, dc: cx, col: st, ext: [0, 3, 0, 0] }); for (const q of [-1, 1]) for (const y of [1.6, 7.4]) for (const w of [5.2, 9.2, 13.2]) if (w > 5.3 || y > 2) b.box(cx + q * w, y, zf + .05, 1.7, 3.2, .12, lin(0xffffff), [7, w, .8, 0], { cw: 1.7, ch: 3.2 }); b.box(cx, 7.4, zf + .05, 3, 3.2, .12, lin(0xffffff), [7, 1, 1, 0], { cw: 3, ch: 3.2 }); for (const w of [-13.8, -8.2, -3, 3, 8.2, 13.8]) { b.box(cx + w, .15, zf + 2.4, 1.5, .6, 1.5, st); b.cyl(cx + w, .75, zf + 2.4, .56, .47, 9.6, 18, lin(0xcfc4a8)); b.box(cx + w, 10.35, zf + 2.4, 1.5, .45, 1.5, st); Solid.add(cx + w - .6, zf + 1.8, cx + w + .6, zf + 3, 10); } b.box(cx, 10.8, zf + 1.6, 31, 1.5, 3.4, st, [0, 0, 0, 0], { bot: 1 }); gable(b, a, e, zf - .1, zf + 3.3, 12.3, 3.4, st, 'z', .4, st); b.box(cx, 12.3, (m + 3 + zf) / 2, 31.6, .5, zf - m - 2.4, st); for (const q of [-7, 7]) b.box(cx + q, 3.6, zf + .3, .4, .6, .3, lin(0xffd9a0), [5, 0, 6, 0]); sign(sg, 31, cx, 10.85, zf + 3.36, 15, 1.35, 's', 0, 0, .9); places.banka = { x: cx, z: Z1 + 2.4 }; }
     add(b, sg);
   }
-  // Kenar binaları: şehri kuzey, doğu ve batıdan kapatır
-  { const r = rng(77), b = new GeoB(), sg = new GeoB(); for (const [a, c] of [[-520, -53], [-31, 292], [308, 520]]) slab(a, c, -386, -358, pave, 1); for (const s of [-1, 1]) for (const [a, c] of [[-358, -15], [7, 160], [176, 242], [258, 341]]) slab(s < 0 ? -520 : 486, s < 0 ? -486 : 520, a, c, pave, 1); const kapi = (a, c, L) => L.find(([o, h]) => a < o + h && c > o - h), KK = [[-42, 14], [300, 11]], KY = [[-4, 14], [168, 11], [250, 11]];
-    for (let x = -505; x < 500;) { let w = r.range(18, 27); { const q = kapi(x, x + w, KK); if (q) { if (q[0] - q[1] - x > 12) w = q[0] - q[1] - x; else { x = q[0] + q[1]; continue; } } } if (r() < .42) { x += w; continue; } x < -210 ? warehouse(b, sg, r, x, x + w - .5, -382, -362, r.range(7, 11), 's') : apartment(b, sg, r, x, x + w, -382, -362, r.int(3, 6), 's', .3, 0, { d: 'neonluk' }); x += w; }
-    add(b, sg); for (const s of [-1, 1]) { const b2 = new GeoB(), s2 = new GeoB(); for (let z = -356; z < 330;) { let w = Math.min(r.range(18, 27), 341 - z); { const q = kapi(z, z + w, KY); if (q) { if (q[0] - q[1] - z > 12) w = q[0] - q[1] - z; else { z = q[0] + q[1]; continue; } } } if (r() < .42) { z += w; continue; } const a = s * 490, c = s * 508; s < 0 && z < 160 ? warehouse(b2, s2, r, Math.min(a, c), Math.max(a, c), z, z + w, 9, s < 0 ? 'e' : 'w') : apartment(b2, s2, r, Math.min(a, c), Math.max(a, c), z, z + w, r.int(3, 6), s < 0 ? 'e' : 'w', .3, 0, { d: 'neonluk' }); z += w; } add(b2, s2); } }
+  for (const k in DUKYER) { const b = new GeoB(), sg = new GeoB(), [X0, Z1] = DUKYER[k]; dukkanYap(k, b, sg, X0, Z1); add(b, sg); }
+  // Evler: her biri kendi açısıyla sokağına bakar
+  { const hz = new Map(), sec = {}; for (const k in YON) sec[k] = EVLER.reduce((m, e, i) => { if (e.tip !== 2 || !e.on || e.w < 13 || Object.values(sec).includes(i)) return m; const d = Math.hypot(e.x - YON[k][0], e.z - YON[k][1]); return m < 0 || d < Math.hypot(EVLER[m].x - YON[k][0], EVLER[m].z - YON[k][1]) ? i : m; }, -1);
+    EVLER.forEach((e, i) => { const r = rng(4000 + i * 37), k = Math.floor(e.x / 105) + '_' + Math.floor(e.z / 105), H = hz.get(k) || hz.set(k, [new GeoB(), new GeoB()]).get(k), b = new GeoB(), sg = new GeoB(), sn = Math.sin(e.a), cs = Math.cos(e.a), fx = e.x + sn * e.d / 2, fz = e.z + cs * e.d / 2, d = districtAt(e.x, e.z), w = e.w / 2, q = e.d / 2, oz = Object.keys(sec).find(k => sec[k] === i);
+      dondur(e.x, e.z, e.a, () => {
+        if (e.tip === 3) warehouse(b, sg, r, -w, w, -q, q, r.range(6.5, 10), 's');
+        else if (e.tip === 1) { if (e.w > 14 && e.d > 10 && r() < .7) villa(b, r, 0, 0, 's'); else { kosk(b, r, -w, w, -q, q, e.fl, e.w >= e.d ? 's' : 'e', { ch: Math.min(2.6, Math.min(e.w, e.d) * .3), cw: 2.8, cp: Math.max(e.w, e.d) > 9 ? [.33, .67] : [.5] }); parca('kapi', 0, .1, q + .02, 0, .78, .8, .8); b.box(0, .1, q + .5, 1.9, .16, 1, conc); if (r() < .4) b.box(0, 3, q + .6, 2.4, .1, 1.3, lin(r.pick([0x8a4a30, 0x4a5a48, 0x6a5a48]))); } }
+        else apartment(b, sg, r, -w, w, -q, q, e.fl, 's', d === 'eskicarsi' ? .3 : .42, d === 'neonluk' && e.on && r() < .7, { d, sol: e.ac & 1, sag: e.ac & 2 });
+        if (oz) { sign(sg, YON[oz][2], 0, 4.55, q + .34, 9, 1.25, 's', 0, 0, .9); b.box(0, 4.5, q + .22, 9.2, 1.35, .2, dark); const [x, z] = donXZ(0, q + 1.7); places[oz] = { x, z, a: e.a }; }
+        H[0].kat(b); H[1].kat(sg);
+      });
+      if (e.on) { const B = blocks.find(b => b.L && fx > b.x0 && fx < b.x1 && fz > b.z0 && fz < b.z1 && icinde(b, fx, fz)); if (B) { const [s, m] = halkaS(B, fx, fz); if (m < 5.5) { B.on.push({ s, m, w: e.w, a: e.a, x: fx, z: fz, tip: e.tip }); if (e.tip === 2) B.sira = 1; } } } });
+    for (const [b, sg] of hz.values()) add(b, sg); }
+  { const r = rng(66); for (const [x, z, d] of [[-452, 118, 0], [-300, 218, 0], [-476, 214, 0]]) { const b = new GeoB(); if (Solid.near(x, z, 3).length || !bos(x, z, 3)) continue; chimney(b, x, z, r); add(b, new GeoB()); } }
   coast(slab, T, add, pave, gb);
   streetProps(); dress(put);
   const g = new THREE.Mesh(gb.build(), groundMat); g.receiveShadow = true; g.renderOrder = 6; scene.add(g); noReflect(g); g.frustumCulled = false;
   backdrop(); kirKur(); binaBitir(cityMat); buildProps(); lightDecals(); trafficLights(); buildLife();
-  places.gazete = { x: (XS[5] + XS[6]) / 2, z: ZS[5] - 10 }; places.karakol = { x: XS[6] + 20, z: ZS[5] + 9.5 }; places.hastane = { x: XS[8] + 20, z: ZS[5] + 9.5 };
 }
 const tree = (k, x, z, r, s = 1) => { put(k, x, z, r() * 6, s * r.range(.8, 1.25), 0xffffff, .1); Solid.add(x - .25, z - .25, x + .25, z + .25, 4, { thin: true }); };
-function rowOf(b, sg, r, d, x0, x1, z0, z1, f, uc = [1, 1]) { let x = x0; while (x < x1 - 1) { let w = r.range(13, 22); if (x1 - x - w < 11) w = x1 - x; const ko = x === x0 && uc[0] || x + w >= x1 - 1 && uc[1], fl = d === 'eskicarsi' ? r.int(2, 4) : r() < .12 ? r.int(9, 13) : r.int(4, 8), ins = !ko && r() < .3 ? r.range(0, 1.5) : 0, a = x === x0 && uc[0], c = x + w >= x1 - 1 && uc[1]; apartment(b, sg, r, x, x + w, f === 'n' ? z0 + ins : z0, f === 's' ? z1 - ins : z1, fl, f, d === 'eskicarsi' ? .3 : .42, d === 'neonluk', { d, sol: f === 's' ? a : c, sag: f === 's' ? c : a }); x += w; } }
 function chimney(b, x, z, r) { const h = r.range(24, 36); b.cyl(x, 0, z, 2, 1.3, h, 14, lin(0x8a5540), [4, 2, 0, 0]); b.cyl(x, h - 3, z, 1.5, 1.45, 1.4, 14, lin(0xd9cdb2)); b.box(x + 1.3, h, z, .25, .25, .25, lin(0xff2a1a), [5, 0, 9, 0]); Solid.add(x - 1.8, z - 1.8, x + 1.8, z + 1.8, h); chimneys.push(V(x, h + 1, z)); }
 function covers(S, r, x0, x1, z0, z1, n) { for (let k = 0, t = 0; k < n && t < 200; t++) { const x = r.range(x0, x1), z = r.range(z0, z1); if (S.covers.some(c => Math.hypot(c.x - x, c.z - z) < 5.5) || Math.abs(x - S.cx) < 2.5 && Math.abs(z - S.cz) > 8) continue; k++; const t2 = r(); if (t2 < .55) { const n2 = r.int(1, 3); for (let q = 0; q < n2; q++) put('sandik', x - (n2 - 1) * .62 + q * 1.25, z, r.range(-.06, .06)); if (n2 > 1 && r() < .5) put('sandik', x, z, .2, .9, 0xffffff, 1.1); const hw = n2 * .63; Solid.add(x - hw, z - .62, x + hw, z + .62, n2 > 1 ? 1.12 : 1.1); S.covers.push({ x, z, hx: hw, hz: .62 }); } else if (t2 < .8) { for (let q = 0; q < 4; q++) put('varil', x + (q % 2) * .66 - .33, z + (q >> 1) * .66 - .33, 0, 1.15, r.pick([0x2f5d7a, 0x8a3a24, 0x6d6d38])); Solid.add(x - .66, z - .66, x + .66, z + .66, 1.04); S.covers.push({ x, z, hx: .66, hz: .66 }); } else { const rot = r() < .5; put('konteyner', x, z, rot ? 1.5708 : 0, 1, r.pick([0x8a3324, 0x2f5a70, 0x4e6b3a, 0xb07a2a, 0x74706a])); const a = rot ? 3.1 : 1.25, c = rot ? 1.25 : 3.1; Solid.add(x - a, z - c, x + a, z + c, 2.6); S.covers.push({ x, z, hx: a, hz: c }); } } }
 const site = (k, cx, cz, x0, x1, z0, z1, gate) => sites[k] = { k, cx, cz, x0, x1, z0, z1, gate, covers: [] };
@@ -312,13 +325,16 @@ function backdrop() { // şehrin arkasındaki tepeler
   const r = rng(9);
   const P = [];   P.length = 0; for (let i = 0; i < 60; i++) P.push(r.range(-900, 900), r.range(0, 3), r.range(900, 1100)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); const pm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: U.uNight, uTime: U.uTime }, vertexShader: `uniform float uTime;varying float f;void main(){f=.6+.4*sin(uTime*2.+position.x);vec4 p=modelViewMatrix*vec4(position,1.);gl_PointSize=3.;gl_Position=projectionMatrix*p;}`, fragmentShader: `uniform float uNight;varying float f;void main(){gl_FragColor=vec4(vec3(1.,.65,.3)*f*uNight*1.1,1.);}` }); const pt = new THREE.Points(g, pm); pt.frustumCulled = false; scene.add(pt);
 }
+// Kaldırım eşyası: her sokağın iki yanında, köşelerden uzakta; ters: yola bakan açı
+export function kenarGez(ara, bas, f) { for (const e of E) { if (e.kapi) continue; const s0 = e.t0 + 5, s1 = e.len - e.t1 - 5; let k = 0; for (let s = s0 + bas; s < s1; s += ara, k++) { const p = at(e, s); for (const y of [-1, 1]) { const nx = -p.tz * y, nz = p.tx * y, o = e.hw + .85, x = p.x + nx * o, z = p.z + nz * o; if (asfalt(x, z) || asfalt(x + nx, z + nz) || Object.values(OZEL).some(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1)) continue; f(x, z, nx, nz, Math.atan2(-nx, -nz), k, y, e); } } } }
 function streetProps() {
-  const r = rng(321), nearCross = (v, arr) => arr.some(a => Math.abs(v - a) < 17);
-  const isYard = (x, z) => blocks.some(b => b.open && b.d !== 'neonluk' && b.id !== '4,3' && x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1);
+  const r = rng(321);
   const lamp = (x, z, rot) => { const i = put('lamp', x, z, rot, 1, 0xffffff, .12); lamps.push({ x: x + Math.sin(rot) * 1.95, y: 6.6, z: z + Math.cos(rot) * 1.95, r: 9, src: inst.lamp[i] }); };
-  const deco = (x, z, rot, nx, nz) => { const d = districtAt(x, z), t = r(); if (t < .42 && d !== 'dumanli') tree(d === 'camlitepe' ? 'cam' : 'cinar', x, z, r, .85); else if (t < .54) put('cop', x, z, 0, 1, 0xffffff, .15); else if (t < .60) put('musluk', x, z, rot, 1, 0xffffff, .15); else if (t < .63 && (d === 'neonluk' || d === 'eskicarsi')) { put('bufe', x + nx * .9, z + nz * .9, rot, 1, 0xffffff, .15); const X = x + nx * .9, Z = z + nz * .9; Solid.add(X - 1.2, Z - 1.2, X + 1.2, Z + 1.2, 2.4); } };
-  ZS.forEach((zz, j) => { const h = hwZ(j); for (let x = -470, k = 0; x < 470; x += 14, k++) { if (nearCross(x, XS)) continue; for (const s of [-1, 1]) { if (j === 8 && s > 0) { if (x > -40 && k % 2 === 0) lamp(x, zz + h + .8, Math.PI); continue; } if (k % 2 === (s > 0 ? 0 : 1)) lamp(x, zz + s * (h + .8), s > 0 ? Math.PI : 0); else deco(x, zz + s * (h + .9), s > 0 ? Math.PI : 0, 0, s); } } });
-  XS.forEach((xx, i) => { const h = hwX(i); for (let z = -340, k = 0; z < 325; z += 14, k++) { if (nearCross(z, ZS)) continue; for (const s of [-1, 1]) { if (k % 2 === (s > 0 ? 0 : 1)) lamp(xx + s * (h + .8), z, s > 0 ? -Math.PI / 2 : Math.PI / 2); else deco(xx + s * (h + .9), z, s > 0 ? -Math.PI / 2 : Math.PI / 2, s, 0); } } });
+  const deco = (x, z, rot, nx, nz, e) => { const d = districtAt(x, z), t = r(); if (t < .42 && d !== 'dumanli') tree(d === 'camlitepe' ? 'cam' : 'cinar', x, z, r, .8); else if (t < .54) put('cop', x, z, 0, 1, 0xffffff, .15); else if (t < .60) put('musluk', x, z, rot, 1, 0xffffff, .15); else if (t < .62 && d === 'neonluk' && e.ana && !Solid.near(x + nx * 1.2, z + nz * 1.2, 1.9).length) { const X = x + nx * .9, Z = z + nz * .9; put('bufe', X, Z, rot, 1, 0xffffff, .15); Solid.add(X - 1.2, Z - 1.2, X + 1.2, Z + 1.2, 2.4); } };
+  kenarGez(14, 0, (x, z, nx, nz, rot, k, y, e) => k % 2 === (y > 0 ? 0 : 1) ? lamp(x, z, rot) : deco(x, z, rot, nx, nz, e));
+  // Parklar: ağaç, bank, çeşme; çimenli avlularda ağaçlar
+  for (const p of PARK) for (let k = 0, n = 0; k < 90 && n < (p.k === 'park' ? 9 : 26); k++) { const a = r() * 6.283, R = r.range(2, p.k === 'park' ? 17 : 44), x = p.x + Math.sin(a) * R, z = p.z + Math.cos(a) * R; if (!bos(x, z, 3.4) || Solid.near(x, z, 2).length) continue; n++; if (p.k === 'park' && k % 4 === 0) put('bank', x, z, a + Math.PI, 1, 0xffffff, .15); else tree(p.k === 'park' ? r.pick(['cinar', 'cam', 'cinar']) : 'servi', x, z, r); }
+  for (let k = 0; k < 2600; k++) { const x = r.range(-512, 512), z = r.range(-380, 334); if (!cimMi(x, z) || !bos(x, z, 3.6) || Solid.near(x, z, 2.2).length) continue; const d = districtAt(x, z); if (r() < .55) tree(d === 'camlitepe' ? 'cam' : r.pick(['cinar', 'servi', 'cinar']), x, z, r, r.range(.6, .95)); }
 }
 function lightDecals() { // lamba altı ışık havuzları ve haleler
   const b = new GeoB(), e = [0, 0, 0, 0], uv = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; for (const l of lamps) l.g || b.quad([l.x - l.r, .2, l.z + l.r], [l.x + l.r, .2, l.z + l.r], [l.x + l.r, .2, l.z - l.r], [l.x - l.r, .2, l.z - l.r], [1, .55, .22], e, uv);
@@ -327,11 +343,9 @@ function lightDecals() { // lamba altı ışık havuzları ve haleler
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(lamps.flatMap(l => [l.x, l.y + .1, l.z]), 3));
   const p = new THREE.Points(g, mt({ vertexShader: `varying float d;uniform float uRain;void main(){vec4 p=modelViewMatrix*vec4(position,1.);d=-p.z;gl_PointSize=min(260.,(1500.+uRain*1600.)/max(d,1.));gl_Position=projectionMatrix*p;}`, fragmentShader: `varying float d;uniform float uNight,uRain;void main(){float r=length(gl_PointCoord-.5)*2.;float a=pow(max(1.-r,0.),2.6);gl_FragColor=vec4(vec3(1.,.55,.22)*a*uNight*(.38+uRain*.3)*exp(-d*.004),1.);}` })); p.frustumCulled = false; scene.add(p); G.lampGlow = p;
 }
-// Trafik ışıkları: faz 0 = kuzey-güney geçer
-export const phase = (i, j) => { const t = (G.t + (i * 7 + j * 5)) % 24; return t < 10 ? 0 : t < 12 ? 1 : t < 22 ? 2 : 3; };
 const tl = [];
 function trafficLights() {
-  XS.forEach((x, i) => ZS.forEach((z, j) => { if (i % 11 === 0 || j % 8 === 0) return; for (const [sx, sz, rot, ax] of [[1, 1, 0, 0], [-1, -1, Math.PI, 0], [1, -1, Math.PI / 2, 1], [-1, 1, -Math.PI / 2, 1]]) { const px = x + sx * (hwX(i) + .6), pz = z + sz * (hwZ(j) + .6); tl.push({ i, j, x: px + Math.sin(rot) * .28, z: pz + Math.cos(rot) * .28, ax }); G._tlp ||= []; G._tlp.push([px, pz, rot]); } }));
+  G._tlp = []; for (const n of isikli) for (const e of n.e) { if (e.tek && e.a === n.i || e.kapi || e.len < e.t0 + e.t1 + 6) continue; const ile = e.b === n.i, s = ile ? e.len - e.t1 - .6 : e.t0 + .6, p = at(e, s), k = ile ? 1 : -1, tx = p.tx * k, tz = p.tz * k, o = e.hw + .55, x = p.x - tz * o, z = p.z + tx * o, rot = Math.atan2(-tx, -tz); tl.push({ n, x: x + Math.sin(rot) * .28, z: z + Math.cos(rot) * .28, ax: eksen(tx, tz) }); G._tlp.push([x, z, rot]); }
   const gm = new GeoB(); gm.box(0, 2.9, .1, .36, 1.05, .3, dark); gm.cyl(0, 0, 0, .1, .08, 3, 6, iron); const im = new THREE.InstancedMesh(gm.build(), cityMat, tl.length), m = new THREE.Matrix4(), q = new THREE.Quaternion(); G._tlp.forEach(([x, z, r], i) => im.setMatrixAt(i, m.compose(V(x, .12, z), q.setFromAxisAngle(V(0, 1, 0), r), V(1, 1, 1)))); im.frustumCulled = false; scene.add(im);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(tl.length * 3), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(tl.length * 3), 3));
   trafMesh = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `attribute vec3 color;varying vec3 c;varying float d;void main(){c=color;vec4 p=modelViewMatrix*vec4(position,1.);d=-p.z;gl_PointSize=clamp(420./d,2.,90.);gl_Position=projectionMatrix*p;}`, fragmentShader: `varying vec3 c;varying float d;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c*(smoothstep(.35,.25,r)*3.+pow(max(1.-r,0.),2.)*.7)*exp(-d*.006),1.);}` })); trafMesh.frustumCulled = false; scene.add(trafMesh);
@@ -339,18 +353,7 @@ function trafficLights() {
 let tA = 0, near = [];
 const kapiYakin = (k, p) => { const r = rooms[k]; return r && Math.abs(p.x - r.dc) < 9 && p.z > r.z1 - 1 && p.z < r.z1 + 13; };
 export function updateCity(dt, p) {
-  uFir.value = G.firtina || 0; deniz0.visible = !G.dalis; updateKnocks(dt); binaGuncelle(); cimGuncelle(); kirGuncelle(dt); agacGuncelle(); if ((tA -= dt) < 0) { tA = .25; for (const u of ufak) { const b = u.o.boundingSphere, c = camera.position; if (b) { u.d = Math.hypot(b.center.x - c.x, b.center.z - c.z) - b.radius; u.o.visible = u.d < u.h * (u.h > 100 ? G.q?.es || 1 : 1); } } const a = trafMesh.geometry.attributes; tl.forEach((l, k) => { const f = (phase(l.i, l.j) + (l.ax ? 2 : 0)) % 4, c = f === 0 ? [.1, 1, .4] : f === 1 ? [1, .6, .05] : [1, .08, .04], y = f === 0 ? 3.17 : f === 1 ? 3.5 : 3.82; a.position.setXYZ(k, l.x, y, l.z); a.color.setXYZ(k, ...c); }); a.position.needsUpdate = a.color.needsUpdate = true; near = G.inside || G.deniz || G.tren ? inLamps.filter(l => !l.off && l.in === (G.deniz ? 'vapur' : G.tren ? 'tren' : G.inside)).sort((a, b) => dist2(a, p) - dist2(b, p)) : lamps.filter(l => !l.off && Math.abs(l.x - p.x) < 45 && Math.abs(l.z - p.z) < 45).concat(['salon', 'banka', 'atolye'].filter(k => sites[k === 'atolye' ? 'garaj' : k] && kapiYakin(k, p)).flatMap(k => inLamps.filter(l => !l.off && l.in === k).sort((a, b) => dist2(a, p) - dist2(b, p)).slice(0, 3))).sort((a, b) => dist2(a, p) - dist2(b, p)); }
+  uFir.value = G.firtina || 0; deniz0.visible = !G.dalis; updateKnocks(dt); binaGuncelle(); cimGuncelle(); kirGuncelle(dt); agacGuncelle(); if ((tA -= dt) < 0) { tA = .25; for (const u of ufak) { const b = u.o.boundingSphere, c = camera.position; if (b) { u.d = Math.hypot(b.center.x - c.x, b.center.z - c.z) - b.radius; u.o.visible = u.d < u.h * (u.h > 100 ? G.q?.es || 1 : 1); } } const a = trafMesh.geometry.attributes; tl.forEach((l, k) => { const f = (phase(l.n) + (l.ax ? 2 : 0)) % 4, c = f === 0 ? [.1, 1, .4] : f === 1 ? [1, .6, .05] : [1, .08, .04], y = f === 0 ? 3.17 : f === 1 ? 3.5 : 3.82; a.position.setXYZ(k, l.x, y, l.z); a.color.setXYZ(k, ...c); }); a.position.needsUpdate = a.color.needsUpdate = true; near = G.inside || G.deniz || G.tren ? inLamps.filter(l => !l.off && l.in === (G.deniz ? 'vapur' : G.tren ? 'tren' : G.inside)).sort((a, b) => dist2(a, p) - dist2(b, p)) : lamps.filter(l => !l.off && Math.abs(l.x - p.x) < 45 && Math.abs(l.z - p.z) < 45).concat(['salon', 'banka', 'atolye'].filter(k => sites[k === 'atolye' ? 'garaj' : k] && kapiYakin(k, p)).flatMap(k => inLamps.filter(l => !l.off && l.in === k).sort((a, b) => dist2(a, p) - dist2(b, p)).slice(0, 3))).sort((a, b) => dist2(a, p) - dist2(b, p)); }
   post.glow = G.inside ? [] : near.slice(0, 14).map(l => { const k = G.night * 2.6 * smooth(46, 26, dist2(l, p)); return { x: l.x, y: l.y, z: l.z, r: 9, c: [k, k * .52, k * .2] }; }); if (G.player?.car && G.night > .3) { const c = G.player.car; for (const s of [-1, 1]) { const q = c.point(s * c.d.w * .7, c.d.L / 2 + .5, .7); post.glow.push({ x: q.x, y: q.y, z: q.z, r: 3, c: [1.2, .95, .6] }); } }
   lampLights.forEach((l, i) => { const n = near[i]; if (!n) { l.intensity = 0; return; } l.position.set(n.x, n.y - .3, n.z); if (n.c) { l.color.setRGB(...n.c); l.intensity = 62 * n.k; return; } l.color.setHex(0xffb469); l.intensity = 95 * G.night * clamp((42 - dist2(n, p)) / 14, 0, 1); });
-}
-// ---------- Yol bulma ----------
-export function nearestNode(p) { let b = null, bd = 1e9; for (let i = 0; i < 12; i++) for (let j = 0; j < 9; j++) { const d = Math.abs(XS[i] - p.x) + Math.abs(ZS[j] - p.z); if (d < bd) { bd = d; b = [i, j]; } } return b; }
-export function findPath(a, b) { // şehir dışındaysa ada yollarıyla kapıya, içeride ızgara
-  if (kirda(a.x, a.z) || kirda(b.x, b.z)) { const k = kirYol(a, b); return [...(k.g0 ? sokakYol(a, k.g0) : []), ...k.yol, ...(k.g1 ? sokakYol(k.g1, b) : [])]; } return sokakYol(a, b);
-}
-function sokakYol(a, b) { // düğümler arası A* (ızgara üzerinde)
-  const s = nearestNode(a), e = nearestNode(b), K = (i, j) => i * 9 + j, open = [[0, s[0], s[1]]], g = { [K(...s)]: 0 }, from = {}; const hh = (i, j) => Math.abs(XS[i] - XS[e[0]]) + Math.abs(ZS[j] - ZS[e[1]]);
-  while (open.length) { open.sort((x, y) => x[0] - y[0]); const [, i, j] = open.shift(); if (i === e[0] && j === e[1]) break; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = i + di, m = j + dj; if (n < 0 || m < 0 || n > 11 || m > 8) continue; const c = g[K(i, j)] + Math.abs(XS[n] - XS[i]) + Math.abs(ZS[m] - ZS[j]), k = K(n, m); if (g[k] === undefined || c < g[k]) { g[k] = c; from[k] = [i, j]; open.push([c + hh(n, m), n, m]); } } }
-  const out = []; let c = e; while (c) { out.unshift({ x: XS[c[0]], z: ZS[c[1]], i: c[0], j: c[1] }); if (c[0] === s[0] && c[1] === s[1]) break; c = from[K(...c)]; }
-  while (out.length > 1 && dist2(a, out[1]) < dist2(out[0], out[1]) + 4) out.shift(); while (out.length > 1 && dist2(b, out[out.length - 2]) < dist2(out[out.length - 1], out[out.length - 2]) + 4) out.pop(); return out;
 }

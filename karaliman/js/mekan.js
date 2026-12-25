@@ -1,4 +1,4 @@
-// Girilebilir mekânlar (gazino salonu, banka, garaj), vapur ve tramvay modelleri
+// Girilebilir mekânlar (gazino salonu, banka, garaj), vapur modeli
 import { THREE, G, GeoB, Solid, lin, V, clamp } from './util.js';
 import { scene, rainBox } from './render.js';
 import { cityMat, sites, places, inLamps, sign } from './city.js';
@@ -97,13 +97,6 @@ export function sefer(on) { G.deniz = on ? 1 : 0; G0.c.visible = !!on; if (on) {
 let vt = 0, horn = 40; export function updateVapur(dt, U) {
   foamM.uniforms.t.value += dt; foamM.uniforms.n.value = G.night; if (G.deniz) { U.uSea.value.x += dt * 5.5; vapurG.position.y = Math.sin(G.t * .7) * .05; return; }
   vt += dt * 7; const s = vt % 2400, d = s < 1200 ? 1 : -1, x = d > 0 ? -600 + s : 600 - (s - 1200), z = 560 + 26 * Math.sin(x * .006); vapurG.position.set(x, Math.sin(G.t * .7) * .12, z); vapurG.rotation.y = d > 0 ? 0 : Math.PI; vapurG.rotation.z = Math.sin(G.t * .5) * .012; vapurG.visible = G.q.far > 500; if ((horn -= dt) < 0) { horn = 70; G.sfx.at('vapur', x, z); }
-}
-
-// ---------- Tramvay modeli ----------
-export function tramGeo() {
-  const b = new GeoB(), red = lin(0xa3261f), cr = lin(0xe6dcc0), L = 6; b.box(0, .55, 0, 2.2, 1.15, L * 1.55, red); b.box(0, 1.7, 0, 2.2, .1, L * 1.57, cr); for (const s of [-1, 1]) for (let i = 0; i < 8; i++) b.box(s * 1.06, 1.8, -L * .75 + i * L * .214, .08, 1.1, .12, cr); for (const s of [-1, 1]) { b.box(0, 1.8, s * L * .77, 2.2, 1.1, .08, cr, O, { skip: '' }); b.box(0, 1.95, s * (L * .77 + .045), 1.7, .85, .02, lin(0x101418), [0, 0, 0, .9]); b.box(0, 1.5, s * (L * .78 + .04), .34, .34, .08, lin(0xffe6b0), GL(5)); b.box(0, .45, s * L * .86, 2.2, .2, 1.1, wood); for (const q of [-1, 1]) b.cyl(q * 1.02, .6, s * L * .93, .03, .03, 2.4, 6, brass, BR); b.box(0, 2.3, s * (L * .78 + .06), 1.2, .28, .04, lin(0xf2e6c0), GL(.9)); }
-  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { b.box(s * .75, .75, -3.6 + i * 1.45, .55, .5, .5, wood); b.box(s * .75, 1.2, -3.85 + i * 1.45, .55, .55, .08, wood); } b.box(0, 1.76, 0, 1.9, .02, L * 1.5, lin(0x201a16)); for (let i = 0; i < 4; i++) b.box(0, 2.84, -3.3 + i * 2.2, .3, .06, .3, lin(0xffe0a8), GL(4));
-  b.box(0, 2.95, 0, 2.3, .16, L * 1.96, cr, O, { bot: 1 }); b.box(0, 3.1, 0, 1.3, .22, L * 1.4, red); b.beam([0, 3.3, 0], [0, 5.95, -3.2], .05, iron, O); b.cylAx(0, 5.95, -3.2, .1, .06, 10, brass, BR, 'x'); for (const z of [-1.7, 1.7]) { b.box(0, .15, z, 1.7, .4, 1.9, iron); for (const s of [-1, 1]) for (const q of [-.6, .6]) b.cylAx(s * .74, .33, z + q, .33, .1, 14, iron, BR, 'x'); } return b.build();
 }
 
 export { done as roomBitti, lamp as roomLamba, chair as sandalye };
