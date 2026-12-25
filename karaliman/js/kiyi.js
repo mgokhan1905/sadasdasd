@@ -1,5 +1,6 @@
 // Karaliman adası: kıyı çizgisi, dağlar, göl ve şehir dışı yollar (yalnız hesap; çizimi kir.js yapar)
 import { THREE, clamp, lerp, smooth } from './util.js';
+import { trioda, trioUz, trioY, dogal, KAV } from './trioyer.js';
 export const KX0 = -1360, KZ0 = -1060, KN = 340, KM = 200, KC = 8; // kıyı uzaklığı ızgarası
 // Kıyı: saat yönünde kaba noktalar, eğriyle yumuşar
 const KIYI = [[-520, 352], [520, 352], [575, 372], [650, 352], [705, 318], [770, 345], [835, 392], [900, 372], [925, 300], [985, 262], [1070, 250], [1120, 180], [1085, 95], [1045, 10], [1090, -80], [1175, -170], [1190, -270], [1115, -345], [1095, -440], [1160, -530], [1130, -640], [1020, -690], [975, -770], [880, -830], [765, -815], [712, -770], [700, -690], [676, -655], [652, -700], [640, -800], [560, -885], [440, -872], [335, -925], [200, -915], [95, -950], [-40, -925], [-150, -960], [-290, -915], [-380, -860], [-500, -905], [-640, -900], [-740, -835], [-860, -800], [-955, -720], [-960, -620], [-1050, -530], [-1130, -430], [-1090, -320], [-1010, -255], [-1040, -170], [-1130, -90], [-1140, 20], [-1060, 90], [-1050, 180], [-1090, 270], [-1010, 340], [-905, 318], [-840, 250], [-770, 262], [-720, 330], [-640, 352], [-580, 338]];
@@ -19,7 +20,7 @@ const DAG = [[150, -690, 150, 96], [-50, -560, 120, 40], [330, -600, 120, 46], [
 function ham(x, z) { // yollardan önceki doğal yükseklik
   const d = kiyiD(x, z), s = sehirD(x, z); if (Math.abs(x) < 521 && z > 340) return -6; if (d < -2) return Math.max(-9, -1.5 + d * .11); let m = 0; for (const [a, b, r, h] of DAG) { const q = ((x - a) ** 2 + (z - b) ** 2) / (r * r); if (q < 6) m += h * Math.exp(-q * 1.15); }
   const uc = smooth(.5, .62, fbm(x / 150 + 7, z / 150, 3)) * smooth(40, 120, s), kum = lerp(26, 5, uc), e = smooth(0, 130, s), y = smooth(kum * .6, kum + lerp(95, 9, uc), d), yy = lerp(-1.6, .35, clamp((d + 2) / (kum * .7), 0, 1));
-  const t = e * (4 + 11 * fbm(x / 120, z / 120) * 1.4 + uc * 9 + m * (.42 + .95 * sirt(x / 210 + 3, z / 210)) + 3.2 * fbm(x / 26, z / 26, 3) * clamp(m / 12, .25, 1)); return yy + t * y + (s < 6 ? lerp(-.5, 0, clamp(s / 3, 0, 1)) : 0);
+  const t = e * (4 + 11 * fbm(x / 120, z / 120) * 1.4 + uc * 9 + m * (.42 + .95 * sirt(x / 210 + 3, z / 210)) + 3.2 * fbm(x / 26, z / 26, 3) * clamp(m / 12, .25, 1)); const h = yy + t * y + (s < 6 ? lerp(-.5, 0, clamp(s / 3, 0, 1)) : 0); if (x < 520 || x > 790 || z < 70 || z > 420) return h; const w = (1 - smooth(14, 78, trioUz(x, z))) * smooth(-1, 16, d) * smooth(0, 26, s); return w ? lerp(h, dogal(x, z), w) : h; // Trio çevresi açılır
 }
 // ---------- Yollar ----------  [ad, yarı genişlik, en çok eğim, noktalar, uç yükseklikleri]
 const YOLT = [
@@ -29,9 +30,10 @@ const YOLT = [
   ['Gölet Yolu', 3.8, .11, [[-690, 50], [-670, -40], [-620, -120], [-645, -210], [-672, -290], [-665, -390], [-700, -455], [-780, -470], [-850, -540], [-885, -620]], [null, null]],
   ['Bağ Yolu', 3.8, .11, [[300, -378], [310, -425], [370, -465], [430, -520], [405, -590], [440, -660], [410, -730], [430, -800]], [0, null]],
   ['Köy Yolu', 3.8, .11, [[660, 30], [668, -60], [720, -130], [705, -215], [745, -290], [735, -380], [800, -440], [850, -520], [940, -560], [960, -640]], [null, null]],
-  ['Fener Yolu', 3.6, .11, [[512, 250], [580, 262], [640, 235], [700, 232], [760, 270], [835, 312], [860, 350]], [0, null]],
-  ['Koy Yolu', 3.6, .11, [[700, 232], [720, 170], [745, 95]], [null, null]],
+  ['Fener Yolu', 3.6, .11, [[512, 250], [545, 246], [560, 238.5], [573, 224], [582, 212], [617.5, 174.8], [636, 157], [660, 147], [690, 152], [714, 176], [726, 206], [740, 240], [762, 272], [835, 312], [860, 350]], [0, null]],
+  ['Koy Yolu', 3.6, .11, [[714, 176], [728, 140], [745, 95]], [null, null]],
   ['Plaj Yolu', 3.6, .11, [[-512, 250], [-580, 262], [-650, 285], [-730, 215], [-730, 130]], [0, null]],
+  ['Atatürk Caddesi', 3.6, .11, [[551.5, 243], [553.5, 256], [565, 264.5], [580, 272], [592, 290], [603, 310], [611, 327], [615, 338]], [null, null]],
 ];
 export const YOL = []; const GC = 12, yg = new Map(), gk = (i, j) => i * 4099 + j;
 const yolEkle = (yi, si) => { const s = YOL[yi].s[si], i = Math.floor(s[0] / GC), j = Math.floor(s[2] / GC); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const k = gk(i + a, j + b); if (!yg.has(k)) yg.set(k, []); yg.get(k).push(yi, si); } };
@@ -48,7 +50,7 @@ function yollar() {
     for (let i = 0; i < n; i++) y[i] = clamp(y[i], Math.max(U[0] - eg * L[i], U[1] - eg * (D - L[i])), Math.min(U[0] + eg * L[i], U[1] + eg * (D - L[i]))); // uçlardan ulaşılabilir yükseklik
     for (let i = 1; i < n; i++) y[i] = Math.min(y[i], y[i - 1] + eg * (L[i] - L[i - 1])); for (let i = n - 2; i >= 0; i--) y[i] = Math.min(y[i], y[i + 1] + eg * (L[i + 1] - L[i]));
     for (let g = 0; g < 2; g++) { const t = y.slice(); for (let i = 1; i < n - 1; i++) { const r = Math.min(5, i, n - 1 - i); let a = 0; for (let k = -r; k <= r; k++) a += t[i + k]; y[i] = a / (2 * r + 1); } }
-    s.forEach((q, i) => { q[1] = y[i]; q[3] = L[i]; q[4] = su[i] ? 1 : 0; }); YOL.push({ ad, w, s, L: D }); for (let i = 0; i < n; i++) yolEkle(yi, i);
+    s.forEach((q, i) => { q[1] = y[i]; q[3] = L[i]; q[4] = su[i] ? 1 : 0; }); if (ad === 'Fener Yolu') { let m = 1e9; for (const q of s) { const d = Math.hypot(q[0] - KAV.x, q[2] - KAV.z); if (d < m) { m = d; KAV.y = q[1]; } } } if (yi === 6 || yi === 9) for (const q of s) q[1] = lerp(KAV.y, q[1], smooth(16, 34, Math.hypot(q[0] - KAV.x, q[2] - KAV.z))); YOL.push({ ad, w, s, L: D }); for (let i = 0; i < n; i++) yolEkle(yi, i);
   }
 }
 // ---------- Yükseklik ızgarası ----------
@@ -56,11 +58,12 @@ export const HX0 = -1240, HZ0 = -1000, HC = 5, HN = 504, HM = 288; export const 
 export function arazi() {
   const A = egri(KIYI, 6, true), B = egri(GOL, 6, true); for (let j = 0; j < KM; j++) for (let i = 0; i < KN; i++) { const x = KX0 + (i + .5) * KC, z = KZ0 + (j + .5) * KC; SDF[j * KN + i] = Math.min(imza(A, x, z), -imza(B, x, z)); } A_ = A; B_ = B;
   yollar(); for (let j = 0; j <= HM; j++) for (let i = 0; i <= HN; i++) { const x = HX0 + i * HC, z = HZ0 + j * HC, q = j * (HN + 1) + i; let h = sehirD(x, z) < -12 ? -3 : ham(x, z); const r = yolYak(x, z, 27); if (r) { YU[q] = r.d - r.w; const su = YOL[r.yi].s[r.si][4]; if (!su || r.d > 99) h = lerp(r.y - .32, h, smooth(r.w + 3.4, r.w + 5 + clamp(Math.abs(h - r.y) * 1.5, 4, 17), r.d)); } H[q] = h; }
+  for (let j = 226; j <= 270; j++) for (let i = 352; i <= 392; i++) { const x = HX0 + i * HC, z = HZ0 + j * HC, q = j * (HN + 1) + i, k = Math.hypot(x - KAV.x, z - KAV.z); if (k < 30) H[q] = lerp(KAV.y - .32, H[q], smooth(21, 30, k)); if (!trioda(x, z)) continue; let m = 99; for (const r of [0, 3.6, 7.2]) for (let a = 0; a < 8; a++) { const X = x + Math.cos(a * .7854) * r, Z = z + Math.sin(a * .7854) * r; if (trioda(X, Z)) m = Math.min(m, trioY(X, Z)); } H[q] = m - .42; } // kaplama altında kalan arazi
 }
 let A_, B_; export const kiyiCiz = () => [A_, B_];
 export function araziY(x, z) { const u = (x - HX0) / HC, v = (z - HZ0) / HC; if (u < 0 || v < 0 || u >= HN || v >= HM) return -9; const i = u | 0, j = v | 0, f = u - i, g = v - j, q = j * (HN + 1) + i, N = HN + 1; return f + g < 1 ? H[q] + (H[q + 1] - H[q]) * f + (H[q + N] - H[q]) * g : H[q + N + 1] + (H[q + N] - H[q + N + 1]) * (1 - f) + (H[q + 1] - H[q + N + 1]) * (1 - g); }
 export const kirda = (x, z) => z > -1000 && z < 440 && (x < -520 || x > 520 || z < -386);
-export function kirY(x, z) { const r = yolYak(x, z, 7), a = araziY(x, z); return r && r.d < r.w + 1.2 ? Math.max(a, r.y + .03 * (1 - r.d / r.w)) : a; }
+export function kirY(x, z) { if (trioda(x, z)) return trioY(x, z); if (Math.hypot(x - KAV.x, z - KAV.z) < KAV.r) return KAV.y + .05; const r = yolYak(x, z, 7), a = araziY(x, z); return r && r.d < r.w + 1.2 ? Math.max(a, r.y + .03 * (1 - r.d / r.w)) : a; }
 export const uKiyi = { value: null }; export function kiyiDoku() { const d = new Uint16Array(KN * KM); for (let i = 0; i < d.length; i++) d[i] = THREE.DataUtils.toHalfFloat(clamp(SDF[i], -250, 250)); const t = new THREE.DataTexture(d, KN, KM, THREE.RedFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; uKiyi.value = t; }
 // ---------- Yol ağı ----------  düğümler kavşak ve kapılar; şehir içi yol bulma ızgarada kalır
 let DG = null; function ag() { DG = { n: [], e: [] }; const dn = (x, z) => { let k = DG.n.findIndex(q => Math.hypot(q.x - x, q.z - z) < 9); if (k < 0) { k = DG.n.length; DG.n.push({ x, z, k: Math.abs(x) === 512 || z === -378, e: [] }); } return k; };

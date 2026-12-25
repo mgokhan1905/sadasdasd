@@ -6,6 +6,7 @@ import { tZ, tN, uSade } from './zemin.js';
 import { agacEk } from './agac.js';
 import { Car } from './cars.js';
 import { steerTo } from './world.js';
+import { trioda, trioUz, KAV } from './trioyer.js';
 import { villa, kosk, taban } from './bina.js';
 import { arazi, araziY, kirY, kirda, kiyiD, sehirD, kiyiDoku, yolYak, YOL, H, YU, HN, HM, HC, HX0, HZ0, fbm, vn, yolAgi } from './kiyi.js';
 
@@ -23,7 +24,7 @@ kirMat.onBeforeCompile = s => {
   const mat2 R1=mat2(.8,.6,-.6,.8);float gU;
   void dk(float l,vec2 p,vec2 a,vec2 b,float m,out vec3 c,out vec3 n){p/=m;a/=m;b/=m;float w=gU>uSade?ss(.39,.61,vn(p*.31+l))*gU:0.;if(w<.996){c=textureGrad(tZ,vec3(p,l),a,b).rgb;n=textureGrad(tN,vec3(p,l),a,b).rgb;n.xy=n.xy*2.-1.;}if(w>.004){vec2 q=R1*p*.71+.37;vec3 c2=textureGrad(tZ,vec3(q,l),R1*a*.71,R1*b*.71).rgb,n2=textureGrad(tN,vec3(q,l),R1*a*.71,R1*b*.71).rgb;n2.xy=(n2.xy*2.-1.)*R1;if(w<.996){c=mix(c,c2,w);n=mix(n,n2,w);}else{c=c2;n=n2;}}}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-    if(vW.x>415.&&vW.x<481.&&vW.z>249.&&vW.z<305.)discard; float cd=distance(vW,cameraPosition);gU=1.-ss(80.,150.,cd);vec3 dX=dFdx(vW),dY=dFdy(vW);vec2 P=vW.xz,gx=dX.xz,gy=dY.xz;vec3 zn,zc,eg=vec3(0.),Nn=normalize(vGn);float rgh=1.;
+    float cd=distance(vW,cameraPosition);gU=1.-ss(80.,150.,cd);vec3 dX=dFdx(vW),dY=dFdy(vW);vec2 P=vW.xz,gx=dX.xz,gy=dY.xz;vec3 zn,zc,eg=vec3(0.),Nn=normalize(vGn);float rgh=1.;
     if(vX.x>.5){ // yol: asfalt, kenar ve orta çizgi, dağılan banket
       dk(0.,P,gx,gy,1.5,zc,zn);float n1=fbm(P*.12),n2=fbm(P*2.3),a=vX.y,l=vX.z,w=fwidth(a),hw=vX.w>0.?vX.w:-vX.w,ke=hw-abs(a);vec3 c=zc*vec3(.62,.60,.59)*(.75+.55*n1);eg=vec3(zn.x,0.,zn.y)*.5;rgh=.92-.1*zn.z;
       float tr=1.-ss(.2,.75,abs(abs(abs(a)-hw*.47)-.78));c*=1.-tr*.17;rgh-=tr*.12;vec2 cw=P+(vec2(vn(P*1.7),vn(P*1.7+9.))-.5)*.5;float ck=abs(fbm(cw*.33)-.5),cg=fwidth(ck);c*=1.-.6*(1.-ss(.003,.006+cg,ck))*ss(.42,.55,n1)*(1.-ss(40.,110.,cd));
@@ -84,7 +85,7 @@ const duzle = (x, z, r, y) => { for (let j = Math.floor((z - r - 14 - HZ0) / HC)
 export const evler = []; let zirve, fnr, gaz;
 function yerSec() { // yapıların oturacağı düzlükler: arazi ağı kurulmadan önce
   const r = rng(63), K = YOL[5], kon = (Y, i, k, of) => { const q = Y.s[i], t = Y.s[Math.min(Y.s.length - 1, i + 1)], dx = t[0] - q[0], dz = t[2] - q[2], l = Math.hypot(dx, dz), nx = dz / l * k, nz = -dx / l * k; return { x: q[0] + nx * of, z: q[2] + nz * of, y: q[1], nx, nz }; };
-  const dene = (Y, i, k, of, rad) => { const e = kon(Y, i, k, of); if (kiyiD(e.x, e.z) < 26 || sehirD(e.x, e.z) < rad + 6 || Math.abs(araziY(e.x, e.z) - e.y) > 5.5 || digerYol(-1, e.x, e.z) < rad - 1.5 || evler.some(o => Math.hypot(o.x - e.x, o.z - e.z) < rad + o.r + 3)) return; e.r = rad; duzle(e.x, e.z, rad + 1, e.y - .05); evler.push(e); return e; };
+  const dene = (Y, i, k, of, rad) => { const e = kon(Y, i, k, of); if (kiyiD(e.x, e.z) < 26 || trioUz(e.x, e.z) < rad + 7 || Math.hypot(e.x - KAV.x, e.z - KAV.z) < rad + 22 || sehirD(e.x, e.z) < rad + 6 || Math.abs(araziY(e.x, e.z) - e.y) > 5.5 || digerYol(-1, e.x, e.z) < rad - 1.5 || evler.some(o => Math.hypot(o.x - e.x, o.z - e.z) < rad + o.r + 3)) return; e.r = rad; duzle(e.x, e.z, rad + 1, e.y - .05); evler.push(e); return e; };
   for (let i = 40; i < 210; i += 6) for (const k of [-1, 1]) if (r() < .72) dene(K, i, k, 16 + r() * 5, 9); // köy
   for (const [yi, a, b, p] of [[0, 20, 60, .5], [0, 1560, 1660, .5], [2, 10, 70, .55], [6, 8, 60, .55], [8, 8, 60, .55], [3, 20, 230, .13], [0, 380, 1500, .05], [4, 6, 40, .5], [1, 6, 30, .5]]) for (let i = a; i < b; i += 7) for (const k of [-1, 1]) if (r() < p && YOL[yi].s[i + 1]) dene(YOL[yi], i, k, 16 + r() * 7, 9);
   { const Y = YOL[1]; let b = 0; Y.s.forEach((q, i) => { if (q[1] > Y.s[b][1]) b = i; }); zirve = null; for (const k of [1, -1]) { const e = kon(Y, b, k, 17); if (!zirve || araziY(e.x, e.z) < araziY(zirve.x, zirve.z)) zirve = e; } duzle(zirve.x, zirve.z, 14, zirve.y - .02); }
@@ -103,7 +104,7 @@ function yerKur() {
 // ---------- Bitki ve kaya ----------
 const kayaM = []; function bitki() {
   const r = rng(404), K = []; let n = 0; const A = G.tel ? 14 : 7;
-  for (let z = HZ0 + 20; z < 430; z += A) for (let x = HX0 + 20; x < HX0 + HN * HC - 20; x += A) { const X = x + r() * A, Z = z + r() * A, p = r(), s = sehirD(X, Z); if (s < 7) continue; const d = kiyiD(X, Z); if (d < 5) continue; const y = araziY(X, Z), e = egim(X, Z), yu = digerYolH(X, Z); if (yu < 4.2) continue; if (evler.some(q => Math.hypot(q.x - X, q.z - Z) < q.r + 3.5) || [zirve, fnr, gaz].some(q => Math.hypot(q.x - X, q.z - Z) < 19)) continue;
+  for (let z = HZ0 + 20; z < 430; z += A) for (let x = HX0 + 20; x < HX0 + HN * HC - 20; x += A) { const X = x + r() * A, Z = z + r() * A, p = r(), s = sehirD(X, Z); if (s < 7) continue; const d = kiyiD(X, Z); if (d < 5 || trioUz(X, Z) < 1.5 || Math.hypot(X - KAV.x, Z - KAV.z) < 19) continue; const y = araziY(X, Z), e = egim(X, Z), yu = digerYolH(X, Z); if (yu < 4.2) continue; if (evler.some(q => Math.hypot(q.x - X, q.z - Z) < q.r + 3.5) || [zirve, fnr, gaz].some(q => Math.hypot(q.x - X, q.z - Z) < 19)) continue;
     const or = orman(X, Z), kum = d < 22 && y < 2.2; if (kum) { if (p < .02 && d > 13) agacEk('palm', { x: X, y: y - .15, z: Z, s: r.range(.8, 1.15), rot: r() * 6 }); continue; }
     if (e > .62) { if (p < .05 && e < 1.3) K.push([X, y, Z, r.range(.8, 2.6), r]); continue; } const kenar = smooth(34, 8, s) * .5; if (p < .025 + or * .55 + kenar * .3) { const t = y > 34 || vn(X / 60, Z / 60) > .47 ? 'cam' : r() < .16 ? 'servi' : 'cinar'; agacEk(t, { x: X, y: y - .25, z: Z, s: t === 'cam' ? r.range(.75, 1.25) : t === 'servi' ? r.range(.7, 1.1) : r.range(.6, .95), rot: r() * 6.28 }); n++; if (yu < 30) Solid.add(X - .22, Z - .22, X + .22, Z + .22, y + 5, { thin: true, y0: y - 1 }); } else if (p < .16 + or * .62 + (d < 40 ? .1 : 0)) agacEk('cali', { x: X, y: y - .12, z: Z, s: r.range(.55, 1.35), rot: r() * 6.28 }); else if (p > .992) K.push([X, y, Z, r.range(.4, 1.5), r]); }
   const g = new THREE.IcosahedronGeometry(1, 3), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const v = V(P.getX(i), P.getY(i), P.getZ(i)), k = .72 + .5 * fbm(v.x * 1.3 + v.y * 2 + 5, v.z * 1.3 - v.y + 9, 3) + .12 * Math.round(vn(v.x * 2 + v.y, v.z * 2 + v.y) * 3) / 3; P.setXYZ(i, v.x * k, v.y * k * .72, v.z * k); } g.computeVertexNormals();
@@ -118,11 +119,11 @@ export function kirKur() {
 // ---------- Oyunla bağ ----------
 G.kirda = kirda; G.kirY = kirY;
 G.kirKiyi = (p, r = .3) => { // denize girilmez, sarp kayaya tırmanılmaz
-  if (!kirda(p.x, p.z)) return null; const Y = yolYak(p.x, p.z, 9); if (Y && Y.d < Y.w + 1.6) return null; const d = kiyiD(p.x, p.z), m = 1.5 + r; if (d < m) { const gx = kiyiD(p.x + 3, p.z) - kiyiD(p.x - 3, p.z), gz = kiyiD(p.x, p.z + 3) - kiyiD(p.x, p.z - 3), l = Math.hypot(gx, gz) || 1, e = Math.min(m - d, 3); p.x += gx / l * e; p.z += gz / l * e; return { nx: gx / l, nz: gz / l, d: e }; }
+  if (!kirda(p.x, p.z) || trioda(p.x, p.z)) return null; const Y = yolYak(p.x, p.z, 9); if (Y && Y.d < Y.w + 1.6) return null; const d = kiyiD(p.x, p.z), m = 1.5 + r; if (d < m) { const gx = kiyiD(p.x + 3, p.z) - kiyiD(p.x - 3, p.z), gz = kiyiD(p.x, p.z + 3) - kiyiD(p.x, p.z - 3), l = Math.hypot(gx, gz) || 1, e = Math.min(m - d, 3); p.x += gx / l * e; p.z += gz / l * e; return { nx: gx / l, nz: gz / l, d: e }; }
   const gx = (araziY(p.x + 1.2, p.z) - araziY(p.x - 1.2, p.z)) / 2.4, gz = (araziY(p.x, p.z + 1.2) - araziY(p.x, p.z - 1.2)) / 2.4, g = Math.hypot(gx, gz); if (g > .95) { const e = Math.min(.3, (g - .95) * .16); p.x -= gx / g * e; p.z -= gz / g * e; } return null;
 };
 G.kirEgim = c => { if (!kirda(c.x, c.z)) return 0; const s = Math.sin(c.a), k = Math.cos(c.a), a = kirY(c.x + s * 1.6, c.z + k * 1.6) - kirY(c.x - s * 1.6, c.z - k * 1.6); return clamp(a / 3.2, -1.2, 1.2); };
-G.cimKir = (x, z) => { const d = kiyiD(x, z); if (d < 14 || digerYolH(x, z) < 1.4 || egim(x, z) > .5) return null; return araziY(x, z); };
+G.cimKir = (x, z) => { const d = kiyiD(x, z); if (d < 14 || trioda(x, z) || Math.hypot(x - KAV.x, z - KAV.z) < 17.4 || digerYolH(x, z) < 1.4 || egim(x, z) > .5) return null; return araziY(x, z); };
 G.kirNokta = (p, a, b) => { if (!kirda(p.x, p.z)) return null; for (let k = 0; k < 60; k++) { const y = R.pick(YOL), q = R.pick(y.s), d = Math.hypot(q[0] - p.x, q[2] - p.z); if (d > a && d < b && kirda(q[0], q[2]) && !G.cars.some(o => Math.hypot(o.x - q[0], o.z - q[2]) < 9)) return [q[0], q[2]]; } return null; }; // yolda boş bir yer
 // kır trafiği: kavşaktan kavşağa, sağ şeritten
 const TT = ['sedan', 'sedan', 'kamyon', 'minibus', 'kucuk', 'coupe', 'sedan']; const yolda = []; let tT = 0;

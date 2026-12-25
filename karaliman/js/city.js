@@ -1,5 +1,5 @@
 // Görükle: gerçek sokak planı üzerine binalar, zemin, göl kıyısı, sokak eşyaları (plan: harita.js, gorukle.js)
-import { DIST, SEMT, districtAt, blocks, adalar, N, E, EVLER, OZEL, DUKYER, PARK, ham, at, isikli, phase, eksen, asfaltKur, asfalt, bos, cimMi, trioda, TRIO, CUKUR, halkaS, icinde, sokak } from './harita.js';
+import { DIST, SEMT, districtAt, blocks, adalar, N, E, EVLER, OZEL, DUKYER, PARK, ham, at, isikli, phase, eksen, asfaltKur, asfalt, bos, cimMi, halkaS, icinde, sokak } from './harita.js';
 export { DIST, districtAt, blocks, phase }; export { nearestNode, findPath } from './harita.js';
 import { kirGuncelle, kirKur } from './kir.js';
 import { THREE, G, GeoB, Solid, dondur, don, donXZ, NOISE, rng, lin, clamp, V, dist2, lerp, smooth } from './util.js';
@@ -104,9 +104,16 @@ cityMat.onBeforeCompile = s => {
       vec3 kc=diffuseColor.rgb*(.62+.72*t);kc=mix(kc,vec3(.16,.17,.09),smoothstep(.55,.8,vn(vQ*1.3+3.))*.45);kc*=mix(1.,(.66+.34*yv)*mix(.42,1.,et)*(1.05-.2*a.y),sy);diffuseColor.rgb=kc;hB=(yv*.5+a.y*-.6)*sy*3.;rgh=.86;
     }else if(ty==14.){vec2 q=vQ*vec2(3.2,4.6);q.x+=.5*mod(floor(q.y),2.);vec2 qw=fwidth(q),a=fract(q);float t=h21(floor(q)),sy=1.-smoothstep(.35,1.1,max(qw.x,qw.y));float j=bx(a,vec2(.03,.05),vec2(.97,.98),qw);diffuseColor.rgb*=(.7+.55*t)*mix(1.,mix(.45,1.,j)*(.8+.25*a.y),sy);hB=(t-a.y*.5)*sy;rgh=.55+.25*t;
     }else if(ty==15.){vec2 q=vW.xz,b5=vec2(q.x/1.05,q.y/7.+.37*floor(q.x/1.05)),a=fract(b5),w5=fwidth(b5);float t=h21(floor(b5));diffuseColor.rgb*=(.82+.3*t)*mix(1.,mix(.55,1.,smoothstep(0.,.05,a.x)),1.-smoothstep(.1,.5,w5.x));float su5=smoothstep(.56,.66,fbm(q*.22+5.));diffuseColor.rgb*=1.-.3*su5;rgh=mix(.95,.55,su5);diffuseColor.rgb+=.03*step(.86,vn(q*26.))*step(cd,30.);
+    }else if(ty==16.){ // cam cephe: her hücre bir doğrama; vE.w .5 üstü dükkân
+      float h=h21(c+sd*3.1),hh=h21(c*1.7+sd*5.3),shp=step(.5,vE.w),lit=step(h,vE.z)*max(uNight,.3*shp);float g=bx(f,vec2(.022,.02),vec2(.978,.98),w)*smoothstep(.010,.010+w.x,abs(f.x-.5));if(shp<.5)g*=smoothstep(.013,.013+w.y,abs(f.y-.36));g=mix(g,.93,far);
+      float cur=(1.-shp)*step(.55,hh)*smoothstep(.02,.06,abs(f.x-.5)-.5+.62*hh);vec3 tn=diffuseColor.rgb,lc=mix(vec3(1.,.66,.32),vec3(.95,.82,.6),hh);float fr;vec3 yr=yansi(Rv,Ng,h,fr);
+      vec3 rm=nr>0.?oda(clamp(f,0.,1.),vec2(3.,2.9),4.6,Tg,Ng,Rv,h,hh,lc,shp,lit):lc*lit*.5;rm=mix(lc*lit*.5,rm,nr);rm=mix(rm,vec3(.42,.44,.40)*(.8+.2*sin(f.x*120.))*(.35*(1.-uNight)+lit*.8*lc),cur*.85);
+      diffuseColor.rgb=mix(vec3(.045,.05,.056),tn*.10,g);em=g*(rm*mix(vec3(1.),tn*1.6,.45)+yr*tn*(fr*1.1+.16*(1.-shp*.6)));rgh=mix(.5,.08,g);hB=0.;
+    }else if(ty==17.){ // dikişli metal kaplama
+      float s17=abs(fract(vQ.x*2.1)-.5),w17=fwidth(vQ.x*2.1);float k17=1.-smoothstep(.25,.8,w17);diffuseColor.rgb*=mix(.94,mix(.62,1.,smoothstep(.02,.02+max(w17,.03),s17)),k17)*(.92+.14*vn(vQ*vec2(.9,.23)+sd));hB=smoothstep(.07,.0,s17)*3.*k17;rgh=.46;
     }
     if(ty==2.)hB*=1.-step(rgh,.3);
-    float yK=vW.y<-2.?vW.y+4.4:vW.y;if(yK<1.2&&(ty<5.||ty==12.))diffuseColor.rgb*=.78+.18*yK;`)
+    if(vW.y<1.2&&(ty<5.||ty==12.))diffuseColor.rgb*=.78+.18*vW.y;`)
     .replace('#include <roughnessmap_fragment>', `float roughnessFactor=mix(rgh,rgh*.6,uWet*.6);`)
     .replace('#include <normal_fragment_maps>', `if(cd<45.&&hB!=0.){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*(dFdx(hB)*r1+dFdy(hB)*r2)*.010*(1.-smoothstep(15.,45.,cd)));}`)
     .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=em;`);
@@ -217,11 +224,11 @@ export function buildCity() {
   makeSignMat(); shopTex.value = shopAtlas(); asfaltKur(); const gb = new GeoB(), T = (x0, x1, z0, z1, y, col, t) => (t === 2 ? cimler.push([x0, x1, z0, z1, y]) : y > .16 && cimsiz.push([x0, x1, z0, z1]), gb.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, [t, 9, 0, 0]));
   const slab = (x0, x1, z0, z1, col, t) => { T(x0, x1, z0, z1, .15, col, t); const c = lin(0x77736a), e = [1, 0, 0, 0]; gb.quad([x0, 0, z1], [x1, 0, z1], [x1, .15, z1], [x0, .15, z1], c, e); gb.quad([x1, 0, z0], [x0, 0, z0], [x0, .15, z0], [x1, .15, z0], c, e); gb.quad([x1, 0, z1], [x1, 0, z0], [x1, .15, z0], [x1, .15, z1], c, e); gb.quad([x0, 0, z0], [x0, 0, z1], [x0, .15, z1], [x0, .15, z0], c, e); };
   const W1 = lin(0xffffff), pave = lin(0x827c70), grass = lin(0x3f5426), cobble = lin(0x7c7264), yard = lin(0x6a665e), kc = lin(0x77736a);
-  { const d = CUKUR.delik.flat().map(v => v * 100); yuzey(gb, [[-52400, -39000, 52400, -39000, 52400, 34100, -52400, 34100], d], -.03, W1, [0, 9, 0, 0]); yuzey(gb, [TRIO.ic.flat().map(v => v * 100), d], .15, cobble, [4, 9, 0, 0]); } T(-470, -50, 341, 450, 0, yard, 3); yollar(gb, W1);
+  T(-524, 524, -390, 341, -.03, W1, 0); T(-470, -50, 341, 450, 0, yard, 3); yollar(gb, W1);
   const add = (b, sg) => { if (b.p.length) { const m = new THREE.Mesh(b.build(), cityMat); m.castShadow = m.receiveShadow = true; scene.add(m); b.ag = m; } if (sg.p.length) { const k = Math.floor(sg.p[0] / 230) + '_' + Math.floor(sg.p[2] / 230), g = tabK[k] ||= new GeoB(); for (const q of 'pnuce') for (const v of sg[q]) g[q].push(v); } };
   // Yapı adaları: kaldırım, iç yüzey, bordür
   ham.F.forEach((f, i) => { const B = blocks[i], tas = B.d === 'eskicarsi' && B.tip !== 2; for (const p of f[3]) yuzey(gb, p, .15, tas ? cobble : pave, [tas ? 4 : 1, 9, 0, 0]);
-    if (B !== TRIO.b) for (const [t0, p] of f[4]) { const t = t0; yuzey(gb, p, .15, t === 4 ? cobble : t === 2 ? grass : t === 3 ? yard : B.d === 'eskicarsi' || B.d === 'rihtim' ? cobble : pave, [t === 1 && (B.d === 'eskicarsi' || B.d === 'rihtim') ? 4 : t, 9, 0, 0]); }
+    for (const [t, p] of f[4]) yuzey(gb, p, .15, t === 4 ? cobble : t === 2 ? grass : t === 3 ? yard : B.d === 'eskicarsi' || B.d === 'rihtim' ? cobble : pave, [t === 1 && (B.d === 'eskicarsi' || B.d === 'rihtim') ? 4 : t, 9, 0, 0]);
     for (const h of f[6]) { let L = cz2(h); const n = L.length; let al = 0; for (let k = 0; k < n; k++) { const p = L[k], q = L[(k + 1) % n]; al += p[0] * q[1] - q[0] * p[1]; } const disa = (al > 0) !== (h !== f[6][0]) ? 1 : -1; if (B.tip === 2 && h === f[6][0]) continue; // şehrin dış sınırında bordür yok
       const nr = L.map((p, k) => { const a = L[(k + n - 1) % n], b = L[(k + 1) % n], u = [p[0] - a[0], p[1] - a[1]], v = [b[0] - p[0], b[1] - p[1]], lu = Math.hypot(...u) || 1, lv = Math.hypot(...v) || 1, m = [u[1] / lu + v[1] / lv, -u[0] / lu - v[0] / lv], q = 2 / Math.max(1, m[0] * m[0] + m[1] * m[1]); return [m[0] * q * disa, m[1] * q * disa]; }); let s = 0;
       for (let k = 0; k < n; k++) { const j = (k + 1) % n, p = L[k], q = L[j], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < .01) continue; const ic = (o, m) => [o[0] - m[0] * .3, .157, o[1] - m[1] * .3], P1 = [p[0], .157, p[1]], Q1 = [q[0], .157, q[1]], P2 = ic(p, nr[k]), Q2 = ic(q, nr[j]), quad = (a, b, c, d, y0, y1) => { const bas = gb.e.length; gb.quad(a, b, c, d, kc, [1, 0, 0, 0]); [[y0, s], [y0, s + l], [y1, s + l], [y0, s], [y1, s + l], [y1, s]].forEach((v, w) => { gb.e[bas + w * 4 + 1] = v[0]; gb.e[bas + w * 4 + 2] = v[1]; }); };
@@ -336,7 +343,7 @@ function streetProps() {
   const deco = (x, z, rot, nx, nz, e) => { const d = districtAt(x, z), t = r(); if (t < .42 && d !== 'dumanli') tree(d === 'camlitepe' ? 'cam' : 'cinar', x, z, r, .8); else if (t < .54) put('cop', x, z, 0, 1, 0xffffff, .15); else if (t < .60) put('musluk', x, z, rot, 1, 0xffffff, .15); else if (t < .62 && d === 'neonluk' && e.ana && !Solid.near(x + nx * 1.2, z + nz * 1.2, 1.9).length) { const X = x + nx * .9, Z = z + nz * .9; put('bufe', X, Z, rot, 1, 0xffffff, .15); Solid.add(X - 1.2, Z - 1.2, X + 1.2, Z + 1.2, 2.4); } };
   kenarGez(14, 0, (x, z, nx, nz, rot, k, y, e) => k % 2 === (y > 0 ? 0 : 1) ? lamp(x, z, rot) : deco(x, z, rot, nx, nz, e));
   // Parklar: ağaç, bank, çeşme; çimenli avlularda ağaçlar
-  for (const p of PARK) for (let k = 0, n = 0; k < 90 && n < (p.k === 'park' ? 9 : 26); k++) { const a = r() * 6.283, R = r.range(2, p.k === 'park' ? 17 : 44), x = p.x + Math.sin(a) * R, z = p.z + Math.cos(a) * R; if (trioda(x, z) || !bos(x, z, 3.4) || Solid.near(x, z, 2).length) continue; n++; if (p.k === 'park' && k % 4 === 0) put('bank', x, z, a + Math.PI, 1, 0xffffff, .15); else tree(p.k === 'park' ? r.pick(['cinar', 'cam', 'cinar']) : 'servi', x, z, r); }
+  for (const p of PARK) for (let k = 0, n = 0; k < 90 && n < (p.k === 'park' ? 9 : 26); k++) { const a = r() * 6.283, R = r.range(2, p.k === 'park' ? 17 : 44), x = p.x + Math.sin(a) * R, z = p.z + Math.cos(a) * R; if (!bos(x, z, 3.4) || Solid.near(x, z, 2).length) continue; n++; if (p.k === 'park' && k % 4 === 0) put('bank', x, z, a + Math.PI, 1, 0xffffff, .15); else tree(p.k === 'park' ? r.pick(['cinar', 'cam', 'cinar']) : 'servi', x, z, r); }
   for (let k = 0; k < 2600; k++) { const x = r.range(-512, 512), z = r.range(-380, 334); if (!cimMi(x, z) || !bos(x, z, 3.6) || Solid.near(x, z, 2.2).length) continue; const d = districtAt(x, z); if (r() < .55) tree(d === 'camlitepe' ? 'cam' : r.pick(['cinar', 'servi', 'cinar']), x, z, r, r.range(.6, .95)); }
 }
 function lightDecals() { // lamba altı ışık havuzları ve haleler

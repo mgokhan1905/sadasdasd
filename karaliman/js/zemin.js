@@ -24,7 +24,7 @@ export async function zeminYukle(say) {
   await Promise.all([dizi('z', gl.SRGB8_ALPHA8, tZ), dizi('n', gl.RGBA8, tN)]);
 }
 
-// ---------- Zemin ----------  tür: 0 asfalt, 1 kaldırım, 2 çimen/toprak, 3 beton saha, 4 parke taşı
+// ---------- Zemin ----------  tür: 0 asfalt, 1 kaldırım, 2 çimen/toprak, 3 beton saha, 4 parke taşı, 5 granit plak, 6 yıkanmış çakıl
 export const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95 });
 groundMat.onBeforeCompile = s => {
   Object.assign(s.uniforms, { uNight: U.uNight, uTime: U.uTime, uWet: U.uWet, uRain: U.uRain, tRef: U.tRef, uRefM: U.uRefM, uRefOn: U.uRefOn, uSade, tZ, tN });
@@ -62,6 +62,10 @@ groundMat.onBeforeCompile = s => {
         {vec2 u=vec2(a-ha*.32,mod(l,43.)-20.);float mh=length(u);if(mh<.52&&uc>3.){float ic=step(mh,.45);vec2 iz=abs(fract(u*R1*11.)-.5);float kb=ss(.2,.28,max(iz.x,iz.y));as=mix(as*.55,vec3(.075,.072,.07)*(.55+.6*kb),ic)*(1.-.8*(1.-ss(.0,.012+fwidth(mh),abs(mh-.45))));rgh=mix(rgh,.38+.2*n2,ic);eg*=1.-ic;m=0.;yk=kb;}}}
       m*=ss(.12,.5,n2*.75+yk*.5-.1)*(1.-tr*.35);as=mix(as,mc*(.75+.35*yk),m*.9);rgh=mix(rgh,.72,m);diffuseColor.rgb=as;
       pud=ss(.50,.66,n1*.75+n2*.12+.18*ss(4.,8.,yol>.5?abs(a):0.)+tr*.05);
+    }else if(vT>4.5){
+      vec3 vc=diffuseColor.rgb;if(vT<5.5){doku(3.,P,1.4,.5,zc,zn);yk=zn.z;vec2 p=vec2(P.x*.702-P.y*.712,P.x*.712+P.y*.702),g=p/vec2(.9,.45);g.x+=.5*mod(floor(g.y),2.);vec2 w=fwidth(g),c=floor(g),f=fract(g);float h=h21(c),j=min(min(f.x,1.-f.x)*2.,min(f.y,1.-f.y)),jw=max(w.x*2.,w.y),nr=1.-ss(.25,.9,jw),gz=(1.-ss(.008,.02+jw,j))*nr;
+        float lm=dot(zc,vec3(.3,.6,.1));diffuseColor.rgb=vc*(.36+1.5*lm)*(.84+.3*n1)*mix(1.,.84+.32*h,nr)*(1.-.5*gz)*(1.-.22*ss(.62,.85,vn(P*.55+13.)));eg=zn.xy*.16;rgh=.62+.2*n2;pud=ss(.62,.8,n1+n2*.15)*.7;
+      }else{doku(4.,P,.42,.8,zc,zn);yk=zn.z;float lm=dot(zc,vec3(.3,.6,.1));diffuseColor.rgb=vc*.62*mix(1.,.3+4.6*lm,fd)*(.8+.4*n1);eg=zn.xy*.7*fd;rgh=.92;pud=ss(.62,.8,n1)*.6;}
     }else if(vT<1.5||vT>3.5){
       float ke=vE.x;float bo=max(dik,1.-ss(.29,.3+fwidth(ke),ke));vec3 vc=diffuseColor.rgb;
       if(vT<1.5){doku(1.,P,2.,.6,zc,zn);yk=zn.z;vec2 q=P/.45,w=fwidth(q),c=floor(q),f=fract(q);float h=h21(c),h2=h21(c+51.),j=min(min(f.x,f.y),min(1.-f.x,1.-f.y)),jw=max(w.x,w.y),nr=1.-ss(.25,.9,jw);
@@ -89,7 +93,7 @@ groundMat.onBeforeCompile = s => {
     .replace('#include <roughnessmap_fragment>', `float roughnessFactor=mix(mix(rgh,rgh*.62,uWet*.8),.1,dol*(vT>1.5&&vT<2.5?.3:1.));`)
     .replace('#include <normal_fragment_maps>', `normal=normalize(normal+(viewMatrix*vec4(eg.x,0.,eg.y,0.)).xyz);`)
     .replace('#include <opaque_fragment>', `
-    if(uRefOn>.5&&wt>.03&&dik<.5&&vW.y>-2.){vec3 vd=normalize(cameraPosition-vW);float fr=.05+.95*pow(1.-max(vd.y,0.),4.);
+    if(uRefOn>.5&&wt>.03&&dik<.5){vec3 vd=normalize(cameraPosition-vW);float fr=.05+.95*pow(1.-max(vd.y,0.),4.);
       vec2 rp=(vec2(vn(P*3.+uTime*1.3),vn(P*3.+7.-uTime*1.1))-.5)*(.002+.005*uRain)+eg*.03*(1.-pud*.9);
       vec2 ru=vR.xy/vR.w+rp;float bl=.004+.02*(1.-pud);vec3 rc=vec3(0.);for(int i=-2;i<=2;i++)rc+=texture2D(tRef,clamp(ru+vec2(0.,float(i)*bl),.002,.998)).rgb;rc=min(rc*.2,vec3(6.));
       outgoingLight=mix(outgoingLight,rc,clamp(wt*fr*(.35+.8*max(pud*.8,dol)),0.,.9));}
@@ -110,7 +114,7 @@ export const dalgaMat = () => new THREE.ShaderMaterial({
   const mat2 R=mat2(.8,.6,-.6,.8),Q=mat2(.29,.957,-.957,.29);
   vec3 D(vec2 p){vec3 q=texture(tN,vec3(p,5.)).rgb;return vec3(q.xy*2.-1.,q.z);}
   ${KARA}
-  void main(){if(w.x>415.&&w.x<481.&&w.z>249.&&w.z<305.)discard;vec2 p=w.xz+sea;float d=distance(cameraPosition,w),t=uTime,uz=ss(40.,600.,d),sert=1.+uRain*.5+uFir*1.2;
+  void main(){vec2 p=w.xz+sea;float d=distance(cameraPosition,w),t=uTime,uz=ss(40.,600.,d),sert=1.+uRain*.5+uFir*1.2;
     vec3 a=D(p/41.+vec2(t*.022,t*.013)),b=D(R*p/15.+vec2(-t*.05,t*.034)),c=D(Q*p/5.1+vec2(t*.09,-t*.06)),e=D(R*Q*p/1.7+vec2(-t*.16,t*.13));
     float yuk=a.z*.6+b.z*.4;vec2 g=a.xy*.42+(b.xy*R)*.40+(c.xy*Q)*.30+(e.xy*(R*Q))*.20*(1.-ss(15.,60.,d));g*=.62*sert;g*=1.-.55*uz;
     if(uRain>.05&&d<40.){vec2 q=p*2.2,ci=floor(q);float h=h21(ci),ft=fract(t*1.1+h*7.);vec2 o=fract(q)-.5-(vec2(h21(ci+3.),h21(ci+5.))-.5)*.5;float l=length(o),hl=sin((l-ft*.45)*45.)*ss(.09,.0,abs(l-ft*.45))*(1.-ft);g+=o/max(l,.01)*hl*uRain*.5*(1.-d/40.);}

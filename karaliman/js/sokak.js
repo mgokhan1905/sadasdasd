@@ -1,4 +1,5 @@
 // Sokak donanımı: telefon kulübesi, pazar, afişler, kuşlar, rüzgârda uçuşanlar
+import { yer } from './trioyer.js';
 import { THREE, G, GeoB, Solid, lin, V, rng, clamp, damp, dist2, wrap, R, lerp } from './util.js';
 import { scene, U } from './render.js';
 import { cityMat, kenarGez } from './city.js';
@@ -58,7 +59,7 @@ function updatePapers(dt) { const P = G.player, wet = G.wet > .5; pap.visible = 
 
 export function buildLife() { birds(); papers(); buildVapur(); }
 let stT = 0; export function updateLife(dt) {
-  const P = G.player; G.inside = null; for (const k in rooms) { const r = rooms[k], d = Math.hypot(Math.max(r.x0 - P.x, 0, P.x - r.x1), Math.max(r.z0 - P.z, 0, P.z - r.z1)); r.mesh.visible = d < 55 && P.z > r.z0 - 30; if (d === 0 && P.y - (r.y || 0) < r.h) G.inside = k; }
+  const P = G.player; G.inside = null; for (const k in rooms) { const r = rooms[k], [x, z] = r.F ? yer(r.F, P.x, P.z) : [P.x, P.z], d = Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.z0 - z, 0, z - r.z1)); r.mesh.visible = d < 55 && z > r.z0 - 30; if (d === 0 && P.y - (r.y || 0) < r.h) G.inside = k; }
   updateBirds(dt); updatePapers(dt); updateVapur(dt, U);
   if ((stT -= dt) < 0) { stT = .12; const q = sokak(P.x, P.z), e = q.e, k = Math.round((q.s - 20) / 43) * 43 + 20, c = k > e.t0 + 3 && k < e.len - e.t1 - 3 ? at(e, k) : null, x = c && c.x - c.tz * e.hw * .32, z = c && c.z + c.tx * e.hw * .32; if (c && Math.hypot(x - P.x, z - P.z) < 60 && !G.deniz && !G.inside && (G.night > .3 || G.hour < 9)) G.fx.smoke(x, .15, z, .16, .8); }
 }

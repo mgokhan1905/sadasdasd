@@ -25,7 +25,7 @@ export const at = (e, s) => { s = clamp(s, 0, e.len); let k = 0; while (k < e.L.
 const AX = -522, AZ = -388, AK = .4, AW = 2610, AH = 1824; let AM = null;
 export function asfaltKur() { const k = document.createElement('canvas'); k.width = AW; k.height = AH; const x = k.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#000'; x.fillRect(0, 0, AW, AH); x.setTransform(1 / AK, 0, 0, 1 / AK, -AX / AK, -AZ / AK); x.fillStyle = '#fff'; for (const f of D.F) { x.beginPath(); for (const h of f[6]) for (let i = 0; i < h.length; i += 2) i ? x.lineTo(c(h[i]), c(h[i + 1])) : x.moveTo(c(h[i]), c(h[i + 1])); x.closePath(); x.fill('evenodd'); } x.fillStyle = '#ff0'; for (const f of D.F) for (const [t, p] of f[4]) if (t === 2) { x.beginPath(); for (const h of p) { for (let i = 0; i < h.length; i += 2) i ? x.lineTo(c(h[i]), c(h[i + 1])) : x.moveTo(c(h[i]), c(h[i + 1])); x.closePath(); } x.fill('evenodd'); } AM = new Uint8Array(AW * AH); for (let y = 0; y < AH; y += 256) { const h = Math.min(256, AH - y), d = x.getImageData(0, y, AW, h).data; for (let i = 0; i < AW * h; i++) AM[y * AW + i] = d[i * 4] > 127 ? d[i * 4 + 2] < 128 ? 2 : 1 : 0; } }
 const hucre = (x, z) => { const i = Math.floor((x - AX) / AK), j = Math.floor((z - AZ) / AK); return i >= 0 && j >= 0 && i < AW && j < AH ? AM[j * AW + i] : 1; };
-export const asfalt = (x, z) => hucre(x, z) === 0, cimMi = (x, z) => hucre(x, z) === 2 && !trioda(x, z);
+export const asfalt = (x, z) => hucre(x, z) === 0, cimMi = (x, z) => hucre(x, z) === 2;
 export const icinde = (b, x, z) => { let r = false; const P = b.kn; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) r = !r; return r; };
 export const bos = (x, z, r) => !asfalt(x, z) && !asfalt(x + r, z) && !asfalt(x - r, z) && !asfalt(x, z + r) && !asfalt(x, z - r); // çevresinde asfalt yok
 
@@ -43,23 +43,12 @@ export const yakinKaldirim = (x, z) => { const b = ada(x, z); return kaldirim(b,
 // Oyuncunun çevresinde düz bir kaldırım parçası
 export function kaldirimSec(p, r0, r1, uy, duz = 5) { const Y = adalar.filter(b => p.x > b.x0 - r1 && p.x < b.x1 + r1 && p.z > b.z0 - r1 && p.z < b.z1 + r1 && (!uy || uy(b))); if (!Y.length) return null; for (let k = 0; k < 70; k++) { const b = R.pick(Y), s = R() * b.L, q = halka(b, s), d = Math.hypot(q.x - p.x, q.z - p.z); if (d < r0 || d > r1) continue; const m = halka(b, s - duz), n = halka(b, s + duz); if (m.tx * q.tx + m.tz * q.tz < .97 || n.tx * q.tx + n.tz * q.tz < .97) continue; return yerel(q); } return null; }
 
-// Trio Meydan: gerçek yeri haritanın 300 m dışında kalır; oraya en yakın ada ona ayrıldı
-export const TRIO = { cx: 447, cz: 284, b: blocks.find(b => b.l.length > 2 && icinde(b, 440, 285)) };
-// Trio'nun çukur avlusu: yol seviyesinin 4,4 m altı. Ana merdiven güneyde, dar merdiven iki pubın arasında
-export const CUKUR = { d: 4.4, y: -4.25, delik: [[416, 250], [479.8, 250], [479.8, 270.6], [467.6, 290], [456, 290], [456, 304], [437, 304], [437, 290], [436, 290], [436, 300], [417, 300], [417, 290], [416, 290]] };
-export function cukurY(x, z) { // çukurda zemin yüksekliği, dışında null
-  if (x < 416 || x > 479.8 || z < 250 || z > 304) return null; const y = CUKUR.y;
-  if (z < 264) return x > 435 && x < 438.4 ? .15 - 4.4 * clamp((z - 250.5) / 13, 0, 1) : y; if (z < 290) return z < 270.6 || x < 479.8 - (z - 270.6) * 12.2 / 19.4 ? y : null;
-  if (x >= 437 && x <= 456) return y; if (z >= 300 || x < 417 || x > 436) return null; return x > 421 && x < 431 ? y + .44 * (z - 290) : y + .44 * Math.min(10, Math.floor(z - 290) + 1);
-}
-{ const [p, q] = TRIO.b ? D.F[TRIO.b.i][4].map(k => cift(k[1][0])) : [], u = p.findIndex(v => v[0] === 452.06), i = q.findIndex(v => v[0] === 452.69), j = q.findIndex(v => v[0] === 476.24), s = [...q.slice(i + 1), ...q.slice(0, j + 1)]; TRIO.ic = [...p.slice(0, u), ...s, ...p.slice(u + 2)]; } // adanın içi tek parça
-export const GAGA = { x0: 370, x1: 393, z0: 293.5, z1: 311.5 }, gagada = (x, z) => x > GAGA.x0 && x < GAGA.x1 && z > GAGA.z0 && z < GAGA.z1; // Trio'nun karşısı
-export function trioda(x, z) { const b = TRIO.b; return x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && icinde(b, x, z); }
+export const GAGA = { x0: 370, x1: 393, z0: 293.5, z1: 311.5 }, gagada = (x, z) => x > GAGA.x0 && x < GAGA.x1 && z > GAGA.z0 && z < GAGA.z1;
 
 // ---------- Özel yerler ----------  eski ada adları hikâyede kullanılmayı sürdürür
 export const OZEL = Object.fromEntries(Object.entries(D.Y).map(([id, q]) => { const [x0, z0, x1, z1] = q.map(c), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; return [id, { id, x0, z0, x1, z1, cx, cz, d: districtAt(cx, cz), open: 1 }]; }));
 export const DUKYER = Object.fromEntries(Object.entries(D.D).map(([k, q]) => [k, q.map(c)]));
-export const EVLER = D.B.map(([x, z, a, w, d, fl, tip, ac, on]) => ({ x: c(x), z: c(z), a: a / 1000, w: c(w), d: c(d), fl, tip, ac, on })).map(e => trioda(e.x, e.z) || gagada(e.x, e.z) ? { ...e, tip: -1, on: 0 } : e); // Trio adasındaki evler kalkar, sıra numaraları bozulmaz
+export const EVLER = D.B.map(([x, z, a, w, d, fl, tip, ac, on]) => ({ x: c(x), z: c(z), a: a / 1000, w: c(w), d: c(d), fl, tip, ac, on })).map(e => gagada(e.x, e.z) ? { ...e, tip: -1, on: 0 } : e); // oyun salonunun yerindeki ev kalkar, sıra numaraları bozulmaz
 export const PARK = D.P.map(([ad, x, z, k]) => ({ ad, x: c(x), z: c(z), k }));
 export const ham = D;
 const EX = [-478, -392, -300, -214, -130, -42, 42, 130, 214, 300, 392, 478], EZ = [-350, -264, -176, -90, -4, 82, 168, 250, 330];

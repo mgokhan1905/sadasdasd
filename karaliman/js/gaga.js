@@ -1,4 +1,4 @@
-// Gaga Game: Trio'nun karşısındaki oyun salonu. Konsol futbolu, yarış simülatörü, karaoke sahnesi, dörtleme, maç ekranı, büfe.
+// Gaga Game: oyun salonu. Konsol futbolu, yarış simülatörü, karaoke sahnesi, dörtleme, maç ekranı, büfe.
 import { THREE, G, GeoB, Solid, R, lin, dist2, dampAng, clamp } from './util.js';
 import { scene } from './render.js';
 import { cityMat, places } from './city.js';
@@ -114,7 +114,7 @@ async function bufe() { const L = [['Tost ve ayran (₺25)', () => { if (ode(25)
 // ---------- Yapı ----------
 export function gagaKur() {
   const b = new GeoB(), dc = X0 + 19.4, H = 8.8, X = v => X0 + v, Z = v => Z0 + v; r = rooms.gaga || hollow('gaga', b, { ...GAGA, h: 4, H, dc, dw: 2.2, dh: 2.8, vit: [X(6.4), X(16.4)], col: lin(0x2a2438), ext: O, wall: lin(0x34264c), wallE: O, floor: lin(0x3a3844), floorE: [8, 0, 0, .7], ceil: lin(0x1c1826), skirt: 0x5a2a8a }); const c = r.b, S1 = (x, z, hx, hz, top, o) => Solid.add(X(x) - hx, Z(z) - hz, X(x) + hx, Z(z) + hz, top, o), L = (x, y, z, cc, q) => roomLamba(r, X(x), y, Z(z), cc, q), Dz = Z1 - Z0, trim = lin(0x4a3a6a);
-  // cephe: güney kapı, doğu yüzü Trio'ya bakar
+  // cephe: güney kapı, doğu yüzü yan sokağa bakar
   for (const q of [2.6, 6.4, 10.2, 14, 19.4]) { b.box(X(q), 5.5, Z1 + .05, 2.2, 1.9, .12, lin(0xffffff), [7, q, .7, 0], { cw: 2.2, ch: 1.9 }); b.box(X(q), 5.34, Z1 + .12, 2.5, .14, .3, trim); } for (const q of [2.6, 7, 11.4, 15.6]) { b.box(X1 + .05, 5.5, Z(q), .12, 1.9, 2.2, lin(0xffffff), [7, q, .7, 0], { cw: 2.2, ch: 1.9 }); b.box(X1 + .12, 5.34, Z(q), .3, .14, 2.5, trim); }
   b.box(X(W / 2), H, Z(Dz / 2), W + .7, .35, Dz + .7, trim); for (const [y, cc] of [[4.45, mor], [H + .36, pembe]]) { b.box(X(W / 2), y, Z1 + .3, W + .6, .08, .08, cc, GD(6)); b.box(X1 + .3, y, Z(Dz / 2), .08, .08, Dz + .6, cc, GD(6)); }
   tabela('GAGA GAME', '#ff6ad0', 9.6, 1.25, X(8.6), 3.76, Z1 + .26); b.box(X(8.6), 3.08, Z1 + .13, 9.8, 1.36, .2, kara); b.box(X1 + .13, 1.1, Z(9), .2, 3, 13, kara); tabela('GAGA GAME', '#ff6ad0', 12.6, 2.7, X1 + .26, 2.6, Z(9), Math.PI / 2); // Trio'dan okunan büyük tabela
@@ -153,5 +153,5 @@ export const gagaIkon = () => !G.gece && !G.ortak ? [{ x: GAGA.x1 - 6, z: (Z0 + 
 let sT = 0;
 export function gagaKare(dt) {
   if (!r) return; const p = P(), d = Math.hypot(p.x - (X0 + X1) / 2, p.z - (Z0 + Z1) / 2); if (d < 30 && ekran && !G.modal && (ekran.t -= dt) < 0) { ekran.t = .09; for (let i = 0; i < 3; i++) macAdim(ekran.M, .032); if (ekran.M.s[0] + ekran.M.s[1] > 9) ekran.M = macKur(); macCiz(ekran.g, ekran.M, 448, 256); ekran.map.needsUpdate = true; }
-  if ((sT -= dt) < 0) { sT = 1; if (d < 26 && !active() && S.m > 0 && !G.cut && !G.gece && !G.ortak && !S.trio?.gg) { (S.trio ||= {}).gg = 1; ui.card('Gaga Game', 'Trio’nun karşısı', 'Konsol, yarış simülatörü, karaoke, kutu oyunları'); } }
+  if ((sT -= dt) < 0) { sT = 1; if (d < 26 && !active() && S.m > 0 && !G.cut && !G.gece && !G.ortak && !S.trio?.gg) { (S.trio ||= {}).gg = 1; ui.card('Gaga Game', 'Çevre Yolu’nun oyun salonu', 'Konsol, yarış simülatörü, karaoke, kutu oyunları'); } }
 }
