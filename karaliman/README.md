@@ -39,7 +39,7 @@ Oyun kolu ve dokunmatik ekran da desteklenir.
 
 ## Grafik
 
-Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: görüntü 3840x2160 piksel (başka oranlı ekranda aynı piksel sayısı) çizilir, kare hızı düşerse çözünürlük kendiliğinden azalır. Otomatik ayar, ekran kartı yetişiyorsa 4K'ya kadar çıkar.
+Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: görüntü 3840x2160 piksel (başka oranlı ekranda aynı piksel sayısı) çizilir, kare hızı düşerse çözünürlük kendiliğinden azalır. Otomatik ayar en çok Yüksek'e çıkar, 4K elle seçilir; oyun ağırlaşırsa birkaç saniyede kendini uydurur. Ekran kartı kullanılamıyorsa menüde uyarı çıkar.
 
 ## Modlar
 

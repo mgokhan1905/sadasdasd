@@ -10,8 +10,8 @@ export const U = { // malzemelerin paylaştığı uniform'lar
 const Q = {
   dusuk: { dpr: .7, shadow: 0, ref: 0, msaa: 0, lamps: 2, far: 420, es: .6 },
   orta: { dpr: 1, shadow: 2048, far2: 1536, ref: .33, msaa: 2, lamps: 4, far: 700, ao: 8, vol: 1, es: 1, yar: 1 },
-  yuksek: { dpr: 1.5, shadow: 4096, far2: 3072, ref: .5, msaa: 4, lamps: 6, far: 1100, ao: 14, vol: 1, ray: 14, lens: 1, es: 1.7 },
-  '4k': { dpr: 2, uhd: 1, shadow: 4096, far2: 4096, ref: .4, msaa: 2, lamps: 8, far: 1300, ao: 14, vol: 1, ray: 14, lens: 1, es: 2 }, // uhd: ekran küçük olsa da 3840x2160 piksel çizilir
+  yuksek: { dpr: 1.5, shadow: 4096, far2: 3072, ref: .5, msaa: 2, yar: 1, lamps: 6, far: 1100, ao: 14, vol: 1, ray: 14, lens: 1, es: 1.7 },
+  '4k': { dpr: 2, uhd: 1, shadow: 4096, far2: 4096, ref: .4, msaa: 2, yar: 1, lamps: 8, far: 1300, ao: 14, vol: 1, ray: 14, lens: 1, es: 2 }, // uhd: ekran küçük olsa da 3840x2160 piksel çizilir
 };
 export let sun, sun2, hemi, lampLights = [], spot, flash;
 let sky, rtMain, rtRef, bl = [], fsq, fsCam, fsScene, mDown, mUp, mComp, refCam, rain, pmrem, envScene, envSky, envRT, envT = 0;
@@ -62,7 +62,7 @@ export function setQuality(n) {
   while (lampLights.length) scene.remove(lampLights.pop());
   for (let i = 0; i < q.lamps; i++) { const l = new THREE.PointLight(0xffb469, 0, 26, 1.5); scene.add(l); lampLights.push(l); }
   scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
-  camera.far = q.far; rain.material.uniforms.kal.value = q.uhd ? 1.8 : 1; dynScale = 1; bekle = 150; iyi = 0; resize();
+  camera.far = q.far; rain.material.uniforms.kal.value = q.uhd ? 1.8 : 1; dynScale = 1; bekle = 1500; iyi = 0; resize();
 }
 export function resize() {
   const w = innerWidth, h = innerHeight; if (!w || !h) return;
@@ -204,7 +204,7 @@ export function updateSky(dt, focus) {
   const near = Math.min(Math.abs(h - 5.6), Math.abs(h - 20)); sun.color.copy(sc); sun.intensity = si * clamp(near * 3, 0, 1);
   const tex = 140 / (q.shadow || 1024); sun.target.position.set(Math.round(focus.x / tex) * tex, 0, Math.round(focus.z / tex) * tex);
   sun.position.copy(sun.target.position).addScaledVector(U.uSun.value, 200);
-  if (sun2.visible) { sun2.color.copy(sun.color); sun2.intensity = sun.intensity; if ((s2T -= dt) < 0 || Math.hypot(focus.x - s2x, focus.z - s2z) > 60) { s2T = 6; s2x = Math.round(focus.x / 8) * 8; s2z = Math.round(focus.z / 8) * 8; sun2.target.position.set(s2x, 0, s2z); sun2.position.copy(sun2.target.position).addScaledVector(U.uSun.value, 520); sun2.target.updateMatrixWorld(); sun2.shadow.needsUpdate = true; } }
+  if (sun2.visible) { sun2.color.copy(sun.color); sun2.intensity = sun.intensity; if ((s2T -= dt) < 0 || Math.hypot(focus.x - s2x, focus.z - s2z) > 90) { s2T = 12; s2x = Math.round(focus.x / 8) * 8; s2z = Math.round(focus.z / 8) * 8; sun2.target.position.set(s2x, 0, s2z); sun2.position.copy(sun2.target.position).addScaledVector(U.uSun.value, 520); sun2.target.updateMatrixWorld(); sun2.shadow.needsUpdate = true; } }
   inn = damp(inn, G.inside ? 1 : 0, 5, dt); U.uSkyT.value.copy(u.top.value);
   hemi.color.copy(u.top.value).lerp(u.hor.value, .5).multiplyScalar(1.6); hemi.groundColor.copy(u.hor.value).multiplyScalar(.5); hemi.intensity = lerp(a[5], b[5], t) * lerp(2.05, 1.75, G.night) * (1 - .55 * inn);
   // şimşek
@@ -251,17 +251,24 @@ function birlestir(W, H, D) { // çağrılırken camera.projectionMatrix kaydır
   mKop.uniforms.t.value = rtT[tI].texture; pass(mKop, rtA); const u = rain.material.uniforms; u.der.value = 1; u.tD.value = D; rain.visible = true; renderer.autoClear = false; renderer.render(rain, camera); renderer.autoClear = true; u.der.value = 0; return rtA.texture;
 }
 const tEski = new THREE.Vector3(); let yagmur = false; const kaydir = (k, W, H) => { const e = camera.projectionMatrix.elements, j = HLT[tK]; e[8] += k * j[0] * 2 / W; e[9] += k * j[1] * 2 / H; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); };
-// Kare süresine göre çözünürlük, sonra kalite basamağı. Çıkış denenir; tutmazsa geri inilir ve bir daha zorlanmaz
-let slow = 0, bekle = 150, iyi = 0, tut = 8, sonCik = -1e9, cik = 0; const BAS = ['dusuk', 'orta', 'yuksek', '4k']; export const fps = { v: 60, ek: 0 }; export const cozunurluk = () => dynScale, boyut = () => renderer.domElement.width + '×' + renderer.domElement.height;
+// Kare süresine göre çözünürlük ve kalite. Kare değil süre sayılır: oyun ağırken de bir saniyede karar verir.
+// Otomatik en çok Yüksek'e çıkar (4K yalnız elle seçilir); çıkış oyun dururken denenir, tutmazsa geri inilir.
+let bekle = 2500, iyi = 0, tut = 8, sonCik = -1e9, cik = 0, kotu = 0, top = 0; const pen = [], BAS = ['dusuk', 'orta', 'yuksek', '4k']; export const fps = { v: 60, ek: 0 }; export const cozunurluk = () => dynScale, boyut = () => renderer.domElement.width + '×' + renderer.domElement.height;
 export function uyarla(ms) {
-  ftAvg = lerp(ftAvg, clamp(ms, 4, 100), .03); fps.v = 1000 / ftAvg; if (G.noDyn || document.hidden) return; if (bekle > 0) { bekle--; if (!bekle) ftAvg = clamp(ms, 4, 100); return; }
+  ftAvg = lerp(ftAvg, clamp(ms, 4, 250), Math.min(.3, .002 * ms)); fps.v = 1000 / ftAvg; if (G.noDyn || document.hidden) { pen.length = top = 0; return; }
   const S = G.settings, oto = S.oto !== 0, T = S.tas ? 33.4 : 16.7, i = BAS.indexOf(S.quality), sn = performance.now() / 1000;
+  if (oto && i > 2) return setQuality('yuksek');
+  if (bekle > 0) { bekle -= Math.min(ms, 400); pen.length = top = 0; return; }
   if (cik && oto && (G.paused || G.modal || G.menu || post.fade > .9)) { cik = 0; sonCik = sn; setQuality(BAS[i + 1]); return; }
-  if ((G.frame = (G.frame || 0) + 1) % 90) return; const o = dynScale;
-  if (ftAvg > T * 1.42) { if (sn - sonCik < 25) { tut = Math.min(240, tut * 2); if (sn - sonCik < 25 && dynScale === 1 && i > 0 && oto) { S.tavan = i - 1; setQuality(BAS[i - 1]); return; } } iyi = 0; cik = 0; dynScale = Math.max(.6, dynScale - .1); slow = dynScale < .65 ? slow + 1 : 0; if (slow > 2 && i > 0 && oto) { slow = 0; S.tavan = i - 1; setQuality(BAS[i - 1]); G.ui?.toast('Akıcılık için grafik düşürüldü', 'Ayarlar’dan sabitleyebilirsin'); return; } }
-  else if (ftAvg < T * 1.14) { slow = 0; iyi += 1.5; if (dynScale < 1 && iyi > tut) { dynScale = Math.min(1, dynScale + .1); iyi = 0; sonCik = sn; } else if (dynScale === 1 && iyi > 30 && oto && i < Math.min(S.tavan ?? 3, G.tel ? 1 : 3)) { iyi = 0; cik = 1; } }
-  if (o !== dynScale) resize();
+  pen.push(ms); top += ms; if (top < 1000 || pen.length < 5) return; const m = pen.sort((a, b) => a - b)[pen.length >> 1], o = dynScale; pen.length = top = 0; // ortanca: tek tük takılma sayılmaz
+  if (m > T * 1.42) {
+    iyi = 0; if (++kotu < 2 && m < T * 2.4) return; cik = 0; if (sn - sonCik < 25) { tut = Math.min(240, tut * 2); sonCik = -1e9; if (dynScale === 1 && i > 0 && oto) return in1(i - 1, oto); }
+    const h = dynScale * Math.sqrt(T * 1.15 / m), en = i ? .6 : .5; if (i > 0 && (h < en - .06 || dynScale <= en + .01) && (oto || m > 38 && !S.israr)) return in1(m > T * 5 && i > 1 ? i - 2 : i - 1, oto);
+    dynScale = Math.max(en, Math.min(dynScale - .1, Math.floor(h * 10) / 10)); kotu = 0;
+  } else { kotu = 0; if (m < T * 1.14) { iyi += 1; if (dynScale < 1 && iyi > tut) { dynScale = Math.min(1, dynScale + .1); iyi = 0; sonCik = sn; } else if (dynScale === 1 && iyi > 30 && oto && i < Math.min(S.tavan ?? 2, G.tel ? 1 : 2)) { iyi = 0; cik = 1; } } }
+  if (o !== dynScale) { dynScale = Math.round(dynScale * 10) / 10; bekle = 500; resize(); }
 }
+function in1(k, oto) { const S = G.settings; kotu = 0; S.tavan = k; S.oto = 1; S.sonK = S.quality; setQuality(BAS[k]); G.ui?.toast('Akıcılık için grafik düşürüldü', oto ? 'Ayarlar’dan sabitleyebilirsin' : 'Seçtiğin kalite ağır geldi, yeniden seçersen sabit kalır'); }
 export function draw(ms) {
   uyarla(ms);
   sky.position.copy(camera.position); rain.material.uniforms.cam.value.copy(camera.position);
