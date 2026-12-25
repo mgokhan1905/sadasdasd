@@ -81,7 +81,7 @@ G.Terrain = class {
       for (let j = 0; j < V; j++) for (let i = 0; i < V; i++) put(j * V + i, i, j, 0); for (let e = 0; e < 4; e++) for (let i = 0; i < V; i++) put(V * V + e * V + i, e < 2 ? i : e === 2 ? 0 : S, e < 2 ? (e ? S : 0) : i, 7);
       if (hi < -14) continue; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nn, 4, true));
       const cx = (ci + .5) * S * TC - TS / 2, cz = (cj + .5) * S * TC - TS / 2; geo.boundingSphere = new THREE.Sphere(V3(cx, (lo + hi) / 2, cz), Math.hypot(S * TC * .71, (hi - lo) / 2 + 7)); geo.setIndex(idx[0]);
-      const m = new THREE.Mesh(geo, mats.terrain); m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); this.chunks.push({ m, cx, cz, l: 0 });
+      const m = new THREE.Mesh(geo, mats.terrain); m.receiveShadow = true; m.matrixAutoUpdate = false; m.renderOrder = 2; /* en son: önündekilerin arkasını boyama */ g.add(m); this.chunks.push({ m, cx, cz, l: 0 });
     }
     this.idx = idx;
     // uzak halka
@@ -132,9 +132,16 @@ G.groundMats = async r => {
       vec3 dn=gT(tDn,p.xz*.23).xyz*2.-1.;
 ${HQ ? `      float nr=1.-smoothstep(10.,45.,dist); vec3 dn2=gT(tDn,p.zx*.97).xyz*2.-1.; dn+=dn2*vec3(.8,.8,.8)*nr; { float t=dot(gT(tD,p.zx*.97).rgb,vec3(.33)); dirt*=mix(1.,.45+4.2*t,nr*.75); float u=dot(gT(tG,p.zx*.93).rgb,vec3(.33)); grass*=mix(1.,.5+3.2*u,nr*.6); }` : ''}
       // kaya: üç düzlemli
-      vec3 w=pow(abs(n),vec3(5.)); w/=w.x+w.y+w.z; float rs=.075; vec4 rx=gT(tR,p.zy*rs), ry=gT(tR,p.xz*rs), rz=gT(tR,p.xy*rs); vec4 r=rx*w.x+ry*w.y+rz*w.z; vec4 rf=gT(tR,(abs(n.x)>abs(n.z)?p.zy:p.xy)*.017);
-      vec3 rn=vec3(0,(rx.y*2.-1.),(rx.x*2.-1.))*w.x+vec3(ry.x*2.-1.,0,ry.y*2.-1.)*w.y+vec3(rz.x*2.-1.,rz.y*2.-1.,0)*w.z; vec3 rn2=abs(n.x)>abs(n.z)?vec3(0,rf.y*2.-1.,rf.x*2.-1.):vec3(rf.x*2.-1.,rf.y*2.-1.,0);
-      vec3 rock=mix(vec3(.105,.103,.100),vec3(.345,.330,.305),r.z)*(.62+.75*r.w)*(.7+.55*rf.z);${HQ ? ` { float kn=1.-smoothstep(25.,130.,dist); vec4 ax=gT(tR,p.zy*.41), ay=gT(tR,p.xz*.41), az=gT(tR,p.xy*.41); vec4 q=ax*w.x+ay*w.y+az*w.z; rock*=mix(1.,.55+.95*q.z,kn*.85); rn+=(vec3(0,ax.y*2.-1.,ax.x*2.-1.)*w.x+vec3(ay.x*2.-1.,0,ay.y*2.-1.)*w.y+vec3(az.x*2.-1.,az.y*2.-1.,0)*w.z)*.55*kn; }` : ''} rock=mix(rock,rock*vec3(1.18,.92,.7),smoothstep(.5,.7,m.b+rf.w*.3)*.5);
+      // kaya yalnız eğimli ya da karlı yerde okunur: düz çimde 4-7 doku okuması boşa gitmesin
+      vec4 r=vec4(.5), rf=vec4(.5); vec3 rn=vec3(0), rn2=vec3(0), rock=vec3(.2), pdx=dFdx(p)*exp2(gBias), pdy=dFdy(p)*exp2(gBias);
+      #define gR(u,k,sw) textureGrad(tR,(u)*(k),pdx.sw*(k),pdy.sw*(k))
+      #ifndef VERGE
+      if(sl>.07||p.y>300.){
+      vec3 w=pow(abs(n),vec3(5.)); w/=w.x+w.y+w.z; float rs=.075; vec4 rx=gR(p.zy,rs,zy), ry=gR(p.xz,rs,xz), rz=gR(p.xy,rs,xy); r=rx*w.x+ry*w.y+rz*w.z; rf=abs(n.x)>abs(n.z)?gR(p.zy,.017,zy):gR(p.xy,.017,xy);
+      rn=vec3(0,(rx.y*2.-1.),(rx.x*2.-1.))*w.x+vec3(ry.x*2.-1.,0,ry.y*2.-1.)*w.y+vec3(rz.x*2.-1.,rz.y*2.-1.,0)*w.z; rn2=abs(n.x)>abs(n.z)?vec3(0,rf.y*2.-1.,rf.x*2.-1.):vec3(rf.x*2.-1.,rf.y*2.-1.,0);
+      rock=mix(vec3(.105,.103,.100),vec3(.345,.330,.305),r.z)*(.62+.75*r.w)*(.7+.55*rf.z);${HQ ? ` { float kn=1.-smoothstep(25.,130.,dist); if(kn>.01){ vec4 ax=gR(p.zy,.41,zy), ay=gR(p.xz,.41,xz), az=gR(p.xy,.41,xy); vec4 q=ax*w.x+ay*w.y+az*w.z; rock*=mix(1.,.55+.95*q.z,kn*.85); rn+=(vec3(0,ax.y*2.-1.,ax.x*2.-1.)*w.x+vec3(ay.x*2.-1.,0,ay.y*2.-1.)*w.y+vec3(az.x*2.-1.,az.y*2.-1.,0)*w.z)*.55*kn; } }` : ''} rock=mix(rock,rock*vec3(1.18,.92,.7),smoothstep(.5,.7,m.b+rf.w*.3)*.5);
+      }
+      #endif
       vec3 sand=vec3(.60,.50,.355)*(.8+.4*m3.r);
       float kR=smoothstep(.24,.40,sl+(r.z-.5)*.13+(m2.r-.5)*.12); float hi=smoothstep(330.,520.,p.y+m2.r*160.); kR=max(kR,hi*smoothstep(.05,.14,sl)*.8);
       float kD=smoothstep(.07,.17,sl+(m2.g-.5)*.16+(m3.r-.5)*.05); kD=max(kD,smoothstep(.63,.72,m2.r)*.7); float kS=1.-smoothstep(1.4,4.6,p.y+(m2.r-.5)*4.);
