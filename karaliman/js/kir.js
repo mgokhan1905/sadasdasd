@@ -23,7 +23,7 @@ kirMat.onBeforeCompile = s => {
   const mat2 R1=mat2(.8,.6,-.6,.8);float gU;
   void dk(float l,vec2 p,vec2 a,vec2 b,float m,out vec3 c,out vec3 n){p/=m;a/=m;b/=m;float w=gU>uSade?ss(.39,.61,vn(p*.31+l))*gU:0.;if(w<.996){c=textureGrad(tZ,vec3(p,l),a,b).rgb;n=textureGrad(tN,vec3(p,l),a,b).rgb;n.xy=n.xy*2.-1.;}if(w>.004){vec2 q=R1*p*.71+.37;vec3 c2=textureGrad(tZ,vec3(q,l),R1*a*.71,R1*b*.71).rgb,n2=textureGrad(tN,vec3(q,l),R1*a*.71,R1*b*.71).rgb;n2.xy=(n2.xy*2.-1.)*R1;if(w<.996){c=mix(c,c2,w);n=mix(n,n2,w);}else{c=c2;n=n2;}}}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
-    float cd=distance(vW,cameraPosition);gU=1.-ss(80.,150.,cd);vec3 dX=dFdx(vW),dY=dFdy(vW);vec2 P=vW.xz,gx=dX.xz,gy=dY.xz;vec3 zn,zc,eg=vec3(0.),Nn=normalize(vGn);float rgh=1.;
+    if(vW.x>415.&&vW.x<481.&&vW.z>249.&&vW.z<305.)discard; float cd=distance(vW,cameraPosition);gU=1.-ss(80.,150.,cd);vec3 dX=dFdx(vW),dY=dFdy(vW);vec2 P=vW.xz,gx=dX.xz,gy=dY.xz;vec3 zn,zc,eg=vec3(0.),Nn=normalize(vGn);float rgh=1.;
     if(vX.x>.5){ // yol: asfalt, kenar ve orta çizgi, dağılan banket
       dk(0.,P,gx,gy,1.5,zc,zn);float n1=fbm(P*.12),n2=fbm(P*2.3),a=vX.y,l=vX.z,w=fwidth(a),hw=vX.w>0.?vX.w:-vX.w,ke=hw-abs(a);vec3 c=zc*vec3(.62,.60,.59)*(.75+.55*n1);eg=vec3(zn.x,0.,zn.y)*.5;rgh=.92-.1*zn.z;
       float tr=1.-ss(.2,.75,abs(abs(abs(a)-hw*.47)-.78));c*=1.-tr*.17;rgh-=tr*.12;vec2 cw=P+(vec2(vn(P*1.7),vn(P*1.7+9.))-.5)*.5;float ck=abs(fbm(cw*.33)-.5),cg=fwidth(ck);c*=1.-.6*(1.-ss(.003,.006+cg,ck))*ss(.42,.55,n1)*(1.-ss(40.,110.,cd));

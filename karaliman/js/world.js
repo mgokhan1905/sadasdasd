@@ -2,7 +2,7 @@
 import { THREE, G, Solid, V, clamp, lerp, damp, dampAng, wrap, dist2, R } from './util.js';
 import { camera } from './render.js';
 import { sites } from './city.js';
-import { adalar, findPath, phase, districtAt, asfalt, halka, halkaS, ada, serit, sonraki, rastgeleSerit, isikli, eksen, N, E, at, kavsaklar } from './harita.js';
+import { cukurY, adalar, findPath, phase, districtAt, asfalt, halka, halkaS, ada, serit, sonraki, rastgeleSerit, isikli, eksen, N, E, at, kavsaklar } from './harita.js';
 import { LOOKS, thugLook, pedLook } from './humans.js';
 import { Human } from './anim.js';
 import { onDeck, VP } from './mekan.js';
@@ -17,7 +17,14 @@ export const WEAPONS = {
   tufek: { ad: 'Nişancı Tüfeği', dmg: 62, rate: .55, tep: [.05, .008, .75], dol: 1.85, mag: 10, res: 50, spread: .003, range: 180, rec: 1.3, snd: 'rifle', zoom: 26, fiyat: 2400 },
   dinamit: { ad: 'Dinamit', throw: 1, rate: 1, mag: 1, res: 6, fiyat: 150 },
 };
-G.groundY = (x, z) => { if (G.kirda(x, z)) return G.kirY(x, z); if (z < -1000) return G.trenY?.(x, z) ?? 0; if (z > 2400) return G.dipY(x, z); if (z > 700) return onDeck(x, z) ? VP.y : z > 1000 && !G.deniz ? G.adaY(x, z) : -1.4; if (z > 341) return x < -50 && x > -470 ? 0 : .15; return asfalt(x, z) ? 0 : .15; };
+// Sokakla Trio avlusu arasında yürüyenler merdivene yönelir: [ara hedef] ya da null
+function merdiven(n, tx, tz) {
+  const a = G.cukur(n.x, n.z), b = G.cukur(tx, tz); if (a === b) return null; const U = (x, z) => Math.hypot(n.x - x, n.z - z);
+  if (a) { if (n.z > 289 && n.x < 436) return [clamp(n.x, 422, 430), 303]; if (tz < 262 || n.z < 263.5 && n.x > 435 && n.x < 438.4) return U(436.7, 265.5) < 1.5 || n.z < 264.5 && n.x > 435 && n.x < 438.4 ? [436.7, 246.5] : [436.7, 265.5]; return [427.6, 291]; }
+  if (n.z < 250.4) return Math.abs(n.x - 437.4) < 1.2 && n.z > 246 ? [436.9, 262] : [437.6, 247.6]; if (n.x < 416 && n.z < 301) return [411, 303]; if (n.x > 456 && n.z < 303) return [Math.max(459, 480 - Math.max(0, n.z - 271) * .7) + 3, Math.min(306, n.z + 8)]; return n.x > 421 && n.x < 431 && n.z < 304.5 ? [n.x, 289] : [427.6, 303.4];
+}
+G.cukur = (x, z) => x > 416 && x < 479.8 && z > 250 && z < 304 && cukurY(x, z) !== null;
+G.groundY = (x, z) => { if (x > 416 && x < 479.8 && z > 250 && z < 304) { const y = cukurY(x, z); if (y !== null) return y; } if (G.kirda(x, z)) return G.kirY(x, z); if (z < -1000) return G.trenY?.(x, z) ?? 0; if (z > 2400) return G.dipY(x, z); if (z > 700) return onDeck(x, z) ? VP.y : z > 1000 && !G.deniz ? G.adaY(x, z) : -1.4; if (z > 341) return x < -50 && x > -470 ? 0 : .15; return asfalt(x, z) ? 0 : .15; };
 
 // ---------- Işın testleri ----------
 const vA = V();
@@ -33,7 +40,7 @@ G.goods = [];
 
 export function shoot(by, o, d, W, from) { // o: göz noktası, from: namlu
   const max = W.range, w = Solid.ray(o, d, max), t0 = w ? w.t : max; const p = hitPerson(o, d, t0, by), c = hitCar(o, d, p ? p.t : t0, by.car), g = by === G.player ? hitGoods(o, d, c ? c.t : p ? p.t : t0 + 1.2) : null; let t = t0, res = null;
-  if (o.z > 900 || o.z < -1000 || G.kirda(o.x, o.z) || G.kirda(o.x + d.x * t, o.z + d.z * t)) { for (let q = 2; q < t; q += 2) if (o.y + d.y * q < G.groundY(o.x + d.x * q, o.z + d.z * q)) { t = q; break; } } else if (d.y < 0 && -o.y / d.y < t) t = -o.y / d.y;
+  if (o.z > 900 || o.z < -1000 || G.kirda(o.x, o.z) || G.kirda(o.x + d.x * t, o.z + d.z * t) || G.cukur(o.x, o.z) || G.cukur(o.x + d.x * t, o.z + d.z * t)) { for (let q = 2; q < t; q += 2) if (o.y + d.y * q < G.groundY(o.x + d.x * q, o.z + d.z * q)) { t = q; break; } } else if (d.y < 0 && -o.y / d.y < t) t = -o.y / d.y;
   if (by === G.player && G.lambaVur) G.lambaVur(o, d, g ? g.t : c ? c.t : p ? p.t : t); if (g) { t = g.t; } else if (c) t = c.t; else if (p) t = p.t; const e = o.clone().addScaledVector(d, t); if (!from.none) G.fx.tracer(from, e);
   if (g) { g.g.hit(W.dmg); G.fx.dust(e, V(-d.x, .3, -d.z), .3); res = 'g'; }
   else if (c) { G.fx.sparks(e.x, e.y, e.z, 4); const cam = c.c.vurul(e, d); if (!cam) G.sfx.at('metal', e.x, e.z); c.c.killer = by; c.c.hurt(W.dmg * .16 * (c.c.armor || 1)); if (c.c === G.player.car) damage(G.player, W.dmg * (c.c.d.motor ? .5 : .22), by); else if (c.c.crew?.length && R() < .12 && by === G.player) c.c.hurt(8); if (by === G.player) { c.c.shot = G.t; if (c.c.ai) c.c.ai.panic = 12; if (c.c.police) crime(12, c.c); } res = 'c'; }
@@ -65,7 +72,7 @@ export class NPC {
   remove() { if (this.gone) return; this.gone = true; this.h.dispose(); const i = G.people.indexOf(this); if (i >= 0) G.people.splice(i, 1); }
   alert(all) { if (this.dead || this.ally || this.kind !== 'thug') return; if (this.st !== 'combat') { this.st = 'combat'; G.kn = { x: G.player.x, z: G.player.z, t: G.t }; this.sinT = 0; if (this.armed) this.h.setGun(this.weapon); this.cd = R.range(.4, 1.1); this.cover = null; if (R() < .4) G.ui?.bark(this, R.pick(['Orada! Taksici orada!', 'Defteri alın!', 'Siper alın!', 'Kaçırmayın!', 'Konsey’in selamı var!'])); } if (this.site || all) for (const p of G.people) if (p !== this && p.kind === 'thug' && !p.ally && p.st !== 'combat' && dist2(p, this) < 20) { p.st = 'combat'; if (p.armed) p.h.setGun(p.weapon); p.cd = R.range(.6, 2); } }
   flee(from, t) { if (this.dead) return; this.st = 'flee'; this.ft = t; const a = Math.atan2(this.x - from.x, this.z - from.z) + R.range(-.6, .6); this.fa = a; }
-  go(tx, tz, sp, dt) { let dx = tx - this.x, dz = tz - this.z; const d = Math.hypot(dx, dz); if (d < .35) { this.speed = damp(this.speed, 0, 12, dt); return true; } let a = Math.atan2(dx, dz); if (this.av > 0) { this.av -= dt; a += this.as; } this.a = dampAng(this.a, a, 9, dt); if (this.h.limp > 0) sp *= .55; this.speed = damp(this.speed, Math.min(sp, d * 3 + .6), 8, dt); this.vx = Math.sin(this.a) * this.speed; this.vz = Math.cos(this.a) * this.speed; return false; }
+  go(tx, tz, sp, dt) { if (tx > 380 && tz > 215 || this.x > 380 && this.z > 215) { const q = merdiven(this, tx, tz); if (q) [tx, tz] = q; } let dx = tx - this.x, dz = tz - this.z; const d = Math.hypot(dx, dz); if (d < .35) { this.speed = damp(this.speed, 0, 12, dt); return true; } let a = Math.atan2(dx, dz); if (this.av > 0) { this.av -= dt; a += this.as; } this.a = dampAng(this.a, a, 9, dt); if (this.h.limp > 0) sp *= .55; this.speed = damp(this.speed, Math.min(sp, d * 3 + .6), 8, dt); this.vx = Math.sin(this.a) * this.speed; this.vz = Math.cos(this.a) * this.speed; return false; }
   face(p, dt, k = 10) { this.a = dampAng(this.a, Math.atan2(p.x - this.x, p.z - this.z), k, dt); }
   update(dt) {
     const P = G.player, d = dist2(this, P); if (this.dead) { this.deadT += dt; this.draw({ dead: 1 }, dt, d); if (this.deadT > 25 && d > 25 || this.deadT > 70) this.remove(); return; }

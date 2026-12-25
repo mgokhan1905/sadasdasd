@@ -45,6 +45,14 @@ export function kaldirimSec(p, r0, r1, uy, duz = 5) { const Y = adalar.filter(b 
 
 // Trio Meydan: gerçek yeri haritanın 300 m dışında kalır; oraya en yakın ada ona ayrıldı
 export const TRIO = { cx: 447, cz: 284, b: blocks.find(b => b.l.length > 2 && icinde(b, 440, 285)) };
+// Trio'nun çukur avlusu: yol seviyesinin 4,4 m altı. Ana merdiven güneyde, dar merdiven iki pubın arasında
+export const CUKUR = { d: 4.4, y: -4.25, delik: [[416, 250], [479.8, 250], [479.8, 270.6], [467.6, 290], [456, 290], [456, 304], [437, 304], [437, 290], [436, 290], [436, 300], [417, 300], [417, 290], [416, 290]] };
+export function cukurY(x, z) { // çukurda zemin yüksekliği, dışında null
+  if (x < 416 || x > 479.8 || z < 250 || z > 304) return null; const y = CUKUR.y;
+  if (z < 264) return x > 435 && x < 438.4 ? .15 - 4.4 * clamp((z - 250.5) / 13, 0, 1) : y; if (z < 290) return z < 270.6 || x < 479.8 - (z - 270.6) * 12.2 / 19.4 ? y : null;
+  if (x >= 437 && x <= 456) return y; if (z >= 300 || x < 417 || x > 436) return null; return x > 421 && x < 431 ? y + .44 * (z - 290) : y + .44 * Math.min(10, Math.floor(z - 290) + 1);
+}
+{ const [p, q] = TRIO.b ? D.F[TRIO.b.i][4].map(k => cift(k[1][0])) : [], u = p.findIndex(v => v[0] === 452.06), i = q.findIndex(v => v[0] === 452.69), j = q.findIndex(v => v[0] === 476.24), s = [...q.slice(i + 1), ...q.slice(0, j + 1)]; TRIO.ic = [...p.slice(0, u), ...s, ...p.slice(u + 2)]; } // adanın içi tek parça
 export const GAGA = { x0: 370, x1: 393, z0: 293.5, z1: 311.5 }, gagada = (x, z) => x > GAGA.x0 && x < GAGA.x1 && z > GAGA.z0 && z < GAGA.z1; // Trio'nun karşısı
 export function trioda(x, z) { const b = TRIO.b; return x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && icinde(b, x, z); }
 

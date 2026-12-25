@@ -5,7 +5,7 @@ import { Solid, G, V, clamp, damp, dist2, wrap, R } from './util.js';
 import { camera } from './render.js';
 import { YOL, H, HN, HM, HC, HX0, HZ0, kiyiD, sehirD, kiyiCiz, kirda, yolYak, fbm } from './kiyi.js';
 import { sites, places } from './city.js';
-import { blocks, DIST, districtAt, findPath, E as SOKAK, EVLER, TRIO, GAGA, ham, PARK, sokak, at as sokakta } from './harita.js';
+import { blocks, DIST, districtAt, findPath, E as SOKAK, EVLER, TRIO, CUKUR, GAGA, ham, PARK, sokak, at as sokakta } from './harita.js';
 import { WEAPONS } from './world.js';
 import { STATIONS, station } from './audio.js';
 export const $ = s => document.querySelector(s); const el = (h, c) => { const d = document.createElement('div'); d.innerHTML = h; if (c) d.className = c; return d; };
@@ -25,7 +25,7 @@ function drawBase() {
   for (const e of SOKAK) { const p = e.kapi ? Y2.kir : e.hw > 5.6 || e.ana ? Y2.ana : Y2.dar; e.P.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); }
   for (const y of YOL) y.s.forEach((q, i) => i ? (i % 2 && i < y.s.length - 1) || Y2.kir.lineTo(q[0], q[2]) : Y2.kir.moveTo(q[0], q[2]));
 }
-let trioP; function trioHarita(c) { if (!trioP) { trioP = new Path2D(); TRIO.b.l.forEach((q, i) => i ? trioP.lineTo(q[0], q[1]) : trioP.moveTo(q[0], q[1])); trioP.closePath(); } c.fillStyle = '#9a3cffa0'; c.fill(trioP); c.strokeStyle = '#d9a6ff'; c.lineWidth = 3.5; c.stroke(trioP); c.fillStyle = '#ff4fc8'; c.fillRect(GAGA.x0, GAGA.z0, GAGA.x1 - GAGA.x0, GAGA.z1 - GAGA.z0); }
+let trioP; function trioHarita(c) { if (!trioP) { trioP = new Path2D(); TRIO.b.l.forEach((q, i) => i ? trioP.lineTo(q[0], q[1]) : trioP.moveTo(q[0], q[1])); trioP.closePath(); } c.fillStyle = '#9a3cffa0'; c.fill(trioP); c.strokeStyle = '#d9a6ff'; c.lineWidth = 3.5; c.stroke(trioP); c.beginPath(); CUKUR.delik.forEach((q, i) => i ? c.lineTo(...q) : c.moveTo(...q)); c.closePath(); c.fillStyle = '#4a1488b0'; c.fill(); c.fillStyle = '#ff4fc8'; c.fillRect(GAGA.x0, GAGA.z0, GAGA.x1 - GAGA.x0, GAGA.z1 - GAGA.z0); }
 function zemin(c, k) { // k: ekran pikseli / metre
   c.lineJoin = c.lineCap = 'round'; c.strokeStyle = '#6f97a8'; c.lineWidth = 34; c.stroke(Y2.kara); c.strokeStyle = '#7ba3b1'; c.lineWidth = 14; c.stroke(Y2.kara); c.fillStyle = '#3a3e3c'; c.fill(Y2.kara); c.save(); c.clip(Y2.kara); c.imageSmoothingEnabled = true; c.drawImage(base, HX0 - HC / 2, HZ0 - HC / 2, (HN + 1) * HC, (HM + 1) * HC); c.restore(); c.fillStyle = '#5b8296'; c.fill(Y2.gol); c.fillStyle = '#464b49'; c.fill(Y2.rih);
   for (const d in Y2.blok) { c.fillStyle = DOLU[d]; c.fill(Y2.blok[d]); } c.fillStyle = '#4d6a42'; c.fill(Y2.park); c.fillStyle = '#5d6462'; c.fill(Y2.yer); c.fillStyle = '#7b7d74'; c.fill(Y2.bina); G.adaHarita?.(c, v => v, v => v); trioHarita(c);

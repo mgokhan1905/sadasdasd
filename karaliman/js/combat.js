@@ -41,7 +41,7 @@ export const P2 = {
     const c = this.cv || findCover(this, G.camYaw, .9); if (!c || !c.low || c.thick > 2.3 || !this.cv && (Math.sin(G.camYaw) * c.nx + Math.cos(G.camYaw) * c.nz) > -.6) return false; const q = at({ ...c, nl: -c.nl, nf: -c.nf }, c.t, .5), t = { ...q }; if (Solid.push(t, .3, this.y) && Math.hypot(t.x - q.x, t.z - q.z) > .35) return false;
     this.leaveCover(); this.vt = { t: 0, x0: this.x, z0: this.z, x1: q.x, z1: q.z, y: this.y, top: c.top, d: c.thick > 1.4 ? .72 : .56 }; sfx.step(true); return true;
   },
-  vaulting(dt) { const v = this.vt; v.t += dt; const u = clamp(v.t / v.d, 0, 1), e = smooth(0, 1, u); this.x = v.x0 + (v.x1 - v.x0) * e; this.z = v.z0 + (v.z1 - v.z0) * e; this.y = v.y + Math.sin(Math.min(1, u * 1.05) * Math.PI) * Math.max(.5, v.top - v.y - .35); this.a = dampAng(this.a, Math.atan2(v.x1 - v.x0, v.z1 - v.z0), 16, dt); this.ma = this.a; this.vy = 0; if (u >= 1) { this.vt = null; this.y = Math.max(G.groundY(this.x, this.z), Solid.topAt(this.x, this.z, this.y)); sfx.step(true); } return { speed: 1, air: 1 }; },
+  vaulting(dt) { const v = this.vt; v.t += dt; const u = clamp(v.t / v.d, 0, 1), e = smooth(0, 1, u); this.x = v.x0 + (v.x1 - v.x0) * e; this.z = v.z0 + (v.z1 - v.z0) * e; this.y = v.y + Math.sin(Math.min(1, u * 1.05) * Math.PI) * Math.max(.5, v.top - v.y - .35); this.a = dampAng(this.a, Math.atan2(v.x1 - v.x0, v.z1 - v.z0), 16, dt); this.ma = this.a; this.vy = 0; if (u >= 1) { this.vt = null; { const y = Math.max(G.groundY(this.x, this.z), Solid.topAt(this.x, this.z, this.y)); if (this.y - y < 1.2) this.y = y; } sfx.step(true); } return { speed: 1, air: 1 }; },
 
   // ---------- Yumruk dizisi ----------
   melee(dt, W) {

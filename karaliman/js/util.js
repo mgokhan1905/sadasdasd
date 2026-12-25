@@ -83,7 +83,7 @@ export const Solid = {
     if (p.z > 900 || p.z < -1000) G.kiyi?.(p, r); else if (p.x > 515 || p.x < -515 || p.z < -380) return G.kirKiyi?.(p, r) || hit; return hit;
   },
   topAt(x, z, y) { // ayağın altındaki en yüksek kutu
-    let h = 0; for (const b of this.near(x, z, 0.2, _near2)) if (b.top <= y + 0.36 && b.top > h) h = b.top; return h;
+    let h = -1e9; for (const b of this.near(x, z, 0.2, _near2)) if (b.top <= y + 0.36 && b.top > h) h = b.top; return h;
   },
   // Işın: en yakın kesişme {t, b, n}
   ray(o, d, max, ignoreLow = 0) {

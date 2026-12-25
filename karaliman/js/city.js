@@ -1,5 +1,5 @@
 // Görükle: gerçek sokak planı üzerine binalar, zemin, göl kıyısı, sokak eşyaları (plan: harita.js, gorukle.js)
-import { DIST, SEMT, districtAt, blocks, adalar, N, E, EVLER, OZEL, DUKYER, PARK, ham, at, isikli, phase, eksen, asfaltKur, asfalt, bos, cimMi, trioda, TRIO, halkaS, icinde, sokak } from './harita.js';
+import { DIST, SEMT, districtAt, blocks, adalar, N, E, EVLER, OZEL, DUKYER, PARK, ham, at, isikli, phase, eksen, asfaltKur, asfalt, bos, cimMi, trioda, TRIO, CUKUR, halkaS, icinde, sokak } from './harita.js';
 export { DIST, districtAt, blocks, phase }; export { nearestNode, findPath } from './harita.js';
 import { kirGuncelle, kirKur } from './kir.js';
 import { THREE, G, GeoB, Solid, dondur, don, donXZ, NOISE, rng, lin, clamp, V, dist2, lerp, smooth } from './util.js';
@@ -106,7 +106,7 @@ cityMat.onBeforeCompile = s => {
     }else if(ty==15.){vec2 q=vW.xz,b5=vec2(q.x/1.05,q.y/7.+.37*floor(q.x/1.05)),a=fract(b5),w5=fwidth(b5);float t=h21(floor(b5));diffuseColor.rgb*=(.82+.3*t)*mix(1.,mix(.55,1.,smoothstep(0.,.05,a.x)),1.-smoothstep(.1,.5,w5.x));float su5=smoothstep(.56,.66,fbm(q*.22+5.));diffuseColor.rgb*=1.-.3*su5;rgh=mix(.95,.55,su5);diffuseColor.rgb+=.03*step(.86,vn(q*26.))*step(cd,30.);
     }
     if(ty==2.)hB*=1.-step(rgh,.3);
-    if(vW.y<1.2&&(ty<5.||ty==12.))diffuseColor.rgb*=.78+.18*vW.y;`)
+    float yK=vW.y<-2.?vW.y+4.4:vW.y;if(yK<1.2&&(ty<5.||ty==12.))diffuseColor.rgb*=.78+.18*yK;`)
     .replace('#include <roughnessmap_fragment>', `float roughnessFactor=mix(rgh,rgh*.6,uWet*.6);`)
     .replace('#include <normal_fragment_maps>', `if(cd<45.&&hB!=0.){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);normal=normalize(abs(dt)*normal-sign(dt)*(dFdx(hB)*r1+dFdy(hB)*r2)*.010*(1.-smoothstep(15.,45.,cd)));}`)
     .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance+=em;`);
@@ -217,11 +217,11 @@ export function buildCity() {
   makeSignMat(); shopTex.value = shopAtlas(); asfaltKur(); const gb = new GeoB(), T = (x0, x1, z0, z1, y, col, t) => (t === 2 ? cimler.push([x0, x1, z0, z1, y]) : y > .16 && cimsiz.push([x0, x1, z0, z1]), gb.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], col, [t, 9, 0, 0]));
   const slab = (x0, x1, z0, z1, col, t) => { T(x0, x1, z0, z1, .15, col, t); const c = lin(0x77736a), e = [1, 0, 0, 0]; gb.quad([x0, 0, z1], [x1, 0, z1], [x1, .15, z1], [x0, .15, z1], c, e); gb.quad([x1, 0, z0], [x0, 0, z0], [x0, .15, z0], [x1, .15, z0], c, e); gb.quad([x1, 0, z1], [x1, 0, z0], [x1, .15, z0], [x1, .15, z1], c, e); gb.quad([x0, 0, z0], [x0, 0, z1], [x0, .15, z1], [x0, .15, z0], c, e); };
   const W1 = lin(0xffffff), pave = lin(0x827c70), grass = lin(0x3f5426), cobble = lin(0x7c7264), yard = lin(0x6a665e), kc = lin(0x77736a);
-  T(-524, 524, -390, 341, -.03, W1, 0); T(-470, -50, 341, 450, 0, yard, 3); yollar(gb, W1);
+  { const d = CUKUR.delik.flat().map(v => v * 100); yuzey(gb, [[-52400, -39000, 52400, -39000, 52400, 34100, -52400, 34100], d], -.03, W1, [0, 9, 0, 0]); yuzey(gb, [TRIO.ic.flat().map(v => v * 100), d], .15, cobble, [4, 9, 0, 0]); } T(-470, -50, 341, 450, 0, yard, 3); yollar(gb, W1);
   const add = (b, sg) => { if (b.p.length) { const m = new THREE.Mesh(b.build(), cityMat); m.castShadow = m.receiveShadow = true; scene.add(m); b.ag = m; } if (sg.p.length) { const k = Math.floor(sg.p[0] / 230) + '_' + Math.floor(sg.p[2] / 230), g = tabK[k] ||= new GeoB(); for (const q of 'pnuce') for (const v of sg[q]) g[q].push(v); } };
   // Yapı adaları: kaldırım, iç yüzey, bordür
   ham.F.forEach((f, i) => { const B = blocks[i], tas = B.d === 'eskicarsi' && B.tip !== 2; for (const p of f[3]) yuzey(gb, p, .15, tas ? cobble : pave, [tas ? 4 : 1, 9, 0, 0]);
-    for (const [t0, p] of f[4]) { const t = B === TRIO.b ? 4 : t0; yuzey(gb, p, .15, t === 4 ? cobble : t === 2 ? grass : t === 3 ? yard : B.d === 'eskicarsi' || B.d === 'rihtim' ? cobble : pave, [t === 1 && (B.d === 'eskicarsi' || B.d === 'rihtim') ? 4 : t, 9, 0, 0]); }
+    if (B !== TRIO.b) for (const [t0, p] of f[4]) { const t = t0; yuzey(gb, p, .15, t === 4 ? cobble : t === 2 ? grass : t === 3 ? yard : B.d === 'eskicarsi' || B.d === 'rihtim' ? cobble : pave, [t === 1 && (B.d === 'eskicarsi' || B.d === 'rihtim') ? 4 : t, 9, 0, 0]); }
     for (const h of f[6]) { let L = cz2(h); const n = L.length; let al = 0; for (let k = 0; k < n; k++) { const p = L[k], q = L[(k + 1) % n]; al += p[0] * q[1] - q[0] * p[1]; } const disa = (al > 0) !== (h !== f[6][0]) ? 1 : -1; if (B.tip === 2 && h === f[6][0]) continue; // şehrin dış sınırında bordür yok
       const nr = L.map((p, k) => { const a = L[(k + n - 1) % n], b = L[(k + 1) % n], u = [p[0] - a[0], p[1] - a[1]], v = [b[0] - p[0], b[1] - p[1]], lu = Math.hypot(...u) || 1, lv = Math.hypot(...v) || 1, m = [u[1] / lu + v[1] / lv, -u[0] / lu - v[0] / lv], q = 2 / Math.max(1, m[0] * m[0] + m[1] * m[1]); return [m[0] * q * disa, m[1] * q * disa]; }); let s = 0;
       for (let k = 0; k < n; k++) { const j = (k + 1) % n, p = L[k], q = L[j], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < .01) continue; const ic = (o, m) => [o[0] - m[0] * .3, .157, o[1] - m[1] * .3], P1 = [p[0], .157, p[1]], Q1 = [q[0], .157, q[1]], P2 = ic(p, nr[k]), Q2 = ic(q, nr[j]), quad = (a, b, c, d, y0, y1) => { const bas = gb.e.length; gb.quad(a, b, c, d, kc, [1, 0, 0, 0]); [[y0, s], [y0, s + l], [y1, s + l], [y0, s], [y1, s + l], [y1, s]].forEach((v, w) => { gb.e[bas + w * 4 + 1] = v[0]; gb.e[bas + w * 4 + 2] = v[1]; }); };
