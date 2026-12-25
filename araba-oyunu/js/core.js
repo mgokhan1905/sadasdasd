@@ -24,11 +24,11 @@ function ridged(x, y, o = 5) { let s = 0, a = .5, w = 1; for (let i = 0; i < o; 
 
 // --- Kalite seviyeleri ---
 G.QUALITY = {
-  dusuk: { name: 'Düşük', scale: 1, msaa: 0, shadow: 1024, casc: 2, sky: 2048, grass: 9000, treeD: 60, ssao: false, ssr: 0, mb: 7, cube: 128, cubeFaces: 1, steps: 28, tex: 1024, out: 1600 },
-  orta: { name: 'Orta', scale: 1, msaa: 2, shadow: 1536, casc: 3, sky: 3072, grass: 26000, treeD: 80, ssao: true, ssr: 12, mb: 10, cube: 192, cubeFaces: 1, steps: 36, tex: 1024, out: 1920 },
-  yuksek: { name: 'Yüksek', scale: .9, msaa: 4, shadow: 2048, casc: 3, sky: 4096, grass: 34000, treeD: 105, ssao: true, ssr: 18, mb: 14, cube: 256, cubeFaces: 1, steps: 48, tex: 2048, out: 2560 },
-  ultra: { name: 'Ultra', scale: .85, msaa: 4, shadow: 3072, casc: 3, sky: 6144, grass: 60000, treeD: 150, ssao: true, ssr: 28, mb: 14, cube: 384, cubeFaces: 2, steps: 64, tex: 2048, out: 3840 },
-  '4k': { name: '4K', scale: .8, msaa: 2, shadow: 4096, casc: 3, sky: 8192, grass: 90000, treeD: 170, ssao: true, ssr: 36, mb: 14, cube: 512, cubeFaces: 2, steps: 72, tex: 4096, out: 3840, force: true },
+  dusuk: { name: 'Düşük', scale: 1, msaa: 0, shadow: 1024, casc: 2, sky: 2048, grass: 6000, treeD: 55, near: 24, ssao: false, ssr: 0, mb: 5, cube: 128, cubeFaces: 1, steps: 28, tex: 1024, out: 1600 },
+  orta: { name: 'Orta', scale: 1, msaa: 0, shadow: 1536, casc: 3, sky: 3072, grass: 14000, treeD: 75, near: 25, ssao: true, ssr: 12, mb: 6, cube: 192, cubeFaces: 1, steps: 36, tex: 1024, out: 1920 },
+  yuksek: { name: 'Yüksek', scale: .85, msaa: 2, shadow: 2048, casc: 3, sky: 4096, grass: 20000, treeD: 92, near: 28, ssao: true, ssr: 18, mb: 8, cube: 256, cubeFaces: 1, steps: 48, tex: 2048, out: 2240 },
+  ultra: { name: 'Ultra', scale: .85, msaa: 4, shadow: 3072, casc: 3, sky: 6144, grass: 60000, treeD: 150, near: 38, ssao: true, ssr: 28, mb: 14, cube: 384, cubeFaces: 2, steps: 64, tex: 2048, out: 3840 },
+  '4k': { name: '4K', scale: .8, msaa: 2, shadow: 4096, casc: 3, sky: 8192, grass: 90000, treeD: 170, near: 38, ssao: true, ssr: 36, mb: 14, cube: 512, cubeFaces: 2, steps: 72, tex: 4096, out: 3840, force: true },
 };
 
 // --- Tüm malzemelerin paylaştığı uniform'lar ---
