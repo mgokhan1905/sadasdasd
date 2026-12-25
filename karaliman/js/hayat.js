@@ -1,4 +1,5 @@
 // Şehrin gündelik hayatı: ortaklar, tanıklar, sokak olayları, karşı baskınlar, mekân kadroları, gazino, hikâyeli yolcular
+import { sehirAct, sehirKare, manSil } from './sehir.js';
 import { G, V, Solid, clamp, dist2, wrap, dampAng, R } from './util.js';
 import { sites, places, blocks, XS, ZS, hwX, hwZ, DIST, districtAt } from './city.js';
 import { NPC, WEAPONS, crewCar, crime } from './world.js';
@@ -95,7 +96,7 @@ let kT = 0; const kur = {}; function kadrolar(dt) {
   if ((kT -= dt) > 0) return; kT = .4; const p = P(); for (const k in KADRO) { const D = KADRO[k], K = kur[k], at = D.at(), d = Math.hypot(p.x - at.x, p.z - at.z); if (!K) { if (d < D.r && D.ok() && !G.deniz && !G.gece && !((D.kapali || 0) > G.t)) kur[k] = D.kur(); continue; } const kac = G.t - (G.shotT ?? -9) < 1 && Math.hypot(G.shotX - at.x, G.shotZ - at.z) < 45; if (kac || !D.ok() || d > D.r + 25 || G.gece) { delete kur[k]; for (const n of K) { if (n.gone) continue; if (kac && !n.dead) { n.scripted = null; n.yo = 0; n.ally = 0; if (n.kind !== 'ped') { n.remove(); continue; } n.flee({ x: G.shotX, z: G.shotZ }, 12); } else if (d > D.r || kac || G.inside !== k) n.remove(); else { n.scripted = null; n.yo = 0; n.flee(p, 5); } } if (kac) D.kapali = G.t + 90; } }
 }
 G.baskinSoyle = () => { const L = RACKETS.filter(r => S.taken[r.id]); if (!L.length || bas) return null; const r = R.pick(L); G.baskinHazir = 1; bT = Math.max(bT, 60); return r.ad; };
-export const kadroSil = () => { dostSil(); durakSil(); denizSil(); adaSil(); for (const k in kur) { kur[k].forEach(n => n.remove()); delete kur[k]; } tan = null; if (olay) { olay.L.forEach(n => n.remove()); olay.C?.forEach(c => c !== P().car && c.remove()); olay = null; } if (bas) { bas = null; } adamlar.length = 0; oT = 45; bT = 330; adamT = 0; };
+export const kadroSil = () => { manSil(); dostSil(); durakSil(); denizSil(); adaSil(); for (const k in kur) { kur[k].forEach(n => n.remove()); delete kur[k]; } tan = null; if (olay) { olay.L.forEach(n => n.remove()); olay.C?.forEach(c => c !== P().car && c.remove()); olay = null; } if (bas) { bas = null; } adamlar.length = 0; oT = 45; bT = 330; adamT = 0; };
 
 // ---------- Gazino: yirmi bir ve bar ----------
 const KG = ['♠', '♥', '♦', '♣'], KS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'], cek = () => [R.int(0, 12), R.int(0, 3)];
@@ -129,13 +130,13 @@ export async function yolcuSor(y) { const i = await ui.modal(`<h2>${y.ad}</h2><p
 
 // ---------- Etkileşim ve güncelleme ----------
 export function hayatAct() {
-  const p = P(); if (olay?.act) return olay.act; { const h = denizAct() || evAct() || yasayanAct() || kirisAct(); if (h) return h; } if (p.car) return null; { const h = dukkanAct(); if (h) return h; } { const h = adaAct() || hafizaAct() || durakAct(); if (h) return h; } if (tan && near(tan.w, 2.8) && !tan.tel) return { k: 'E', t: 'Tanığı sustur (₺40)', fn() { if (G.money < 40) return ui.toast('Para yetmedi', ''); G.money -= 40; ui.bark(tan.w, 'Ben bir şey görmedim.'); birak(); } };
+  const p = P(); if (olay?.act) return olay.act; { const h = denizAct() || evAct() || yasayanAct() || kirisAct(); if (h) return h; } { const h = sehirAct(); if (h) return h; } if (p.car) return null; { const h = dukkanAct(); if (h) return h; } { const h = adaAct() || hafizaAct() || durakAct(); if (h) return h; } if (tan && near(tan.w, 2.8) && !tan.tel) return { k: 'E', t: 'Tanığı sustur (₺40)', fn() { if (G.money < 40) return ui.toast('Para yetmedi', ''); G.money -= 40; ui.bark(tan.w, 'Ben bir şey görmedim.'); birak(); } };
   if (active() || G.gece) return null; const s = rooms.salon, a = rooms.atolye; if (kur.salon && near(s.masa, 2.2)) return { k: 'E', t: 'Yirmi bir oyna', fn: yirmibir }; if (kur.salon && near(s.bar, 2.4)) return { k: 'E', t: 'Bara yanaş', fn: bar };
   if (S.m > 1) { if (near(a.pano, 1.8)) return { k: 'E', t: 'Panoya bak', fn: pano }; if (near(a.yatak, 1.8)) return { k: 'E', t: 'Dinlen, üstünü değiştir', fn: () => yatak() }; if (kur.atolye && near({ x: a.x0 + 4, z: a.z0 + 2.6 }, 2.3)) return { k: 'E', t: S.bol2?.hain === 'hagop' ? 'Çırakla konuş' : 'Hagop Usta’yla konuş', fn: shop }; } return null;
 }
 G.sokOlay = k => { if (olay || G.gece) return; olay = OLAY[k]?.() || null; };
 export const olayIkon = () => { const o = []; if (olay && !olay.ic.gone) o.push({ x: olay.ic.x, z: olay.ic.z, t: 'olay', c: '#ff8a4a' }); if (tan) o.push({ x: tan.w.x, z: tan.w.z, t: 'tanik', c: '#ff4a3a', far: 1 }); if (!active() && !G.gece) { if (S.m > 1) o.push({ x: places.gazino.x, z: places.gazino.z - 16, t: 'gazino', c: '#d85a9a' }); } return o.concat(dostIkon(), durakIkon(), adaIkon(), kirisIkon(), evIkon(), yasayanIkon()); };
-let sT = 0; export function updateHayat(dt) { kirisKare(dt); evKare(dt); yasayanKare(dt);
+let sT = 0; export function updateHayat(dt) { kirisKare(dt); sehirKare(dt); evKare(dt); yasayanKare(dt);
   updateHafiza(dt); updateDurak(dt); updateAda(dt); updateDeniz(dt); updateGizli(dt); updateTren(dt); kadrolar(dt); baskin(dt); for (let i = adamlar.length - 1; i >= 0; i--) { const n = adamlar[i]; if (n.dead || n.gone || G.t > n.bit) { if (!n.dead && !n.gone) { if (dist2(n, P()) < 45 && G.combatHeat) { n.bit = G.t + 6; continue; } n.remove(); } adamlar.splice(i, 1); } }
   if (tan && (tan.w.dead || tan.w.gone)) tan = null; if (olay) { olay.t -= dt; if (olay.tick(dt) || olay.t < 0 || dist2(P(), olay.ic) > 150 || busy()) bitir(); } else if (!busy() && S.m > 1 && !bas && !G.inside && !G.fare && !G.wanted.level && (oT -= dt) < 0) { oT = 20; G.sokOlay(R.pick(['kapkac', 'ariza', 'kapkac', 'pusu'])); }
   if ((sT += dt) > 240) { sT = 0; if (Object.keys(S.taken).length > 1) for (const k in ORT) if (acik(k) && !kac(k)) sad(k, -3); }

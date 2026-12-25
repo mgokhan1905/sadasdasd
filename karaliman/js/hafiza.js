@@ -1,4 +1,5 @@
 // Şehrin hafızası: semtlerin korkusu ve sevgisi, dost esnaf, kendi yaptıklarından yazılan sabah gazetesi
+import { kepSaat } from './sehir.js';
 import { G, Solid, clamp, dist2, wrap, dampAng, R } from './util.js';
 import { DIST, XS, ZS, blocks, districtAt } from './city.js';
 import { NPC, clearWanted, crime } from './world.js';
@@ -88,7 +89,7 @@ export const dostSil = () => { canli.clear(); yeni = 0; sonS = -1; };
 let kT = 0, sT = 0, selT = 0; export function updateHafiza(dt) {
   if (G.gece) return; dostlar(dt); const h = haf(), hr = G.hour; if (sonS >= 0 && hr >= 7 && (sonS < 7 || hr < sonS - 1)) { bas(); G.durakSabah?.(); yeni = 1; } sonS = hr; if (yeni === 1 && !busy() && !G.cut && !G.combatHeat) { yeni = 2; if (G.uyandi) { G.uyandi = 0; setTimeout(() => !G.modal && !G.menu && gazete(), 500); } else ui.toast('Karaliman Postası çıktı', input.tch ? 'Menüden oku' : 'J ile oku'); }
   if ((sT -= dt) < 0) { sT = 6; for (const d of SM) if (h.k[d]) h.k[d] = Math.max(0, h.k[d] - .12); if (G.wanted.level > 2 && !h.ar) { h.ar = 1; G.iz('aranma', P().x, P().z); } if (!G.wanted.level) h.ar = 0; }
-  if ((kT -= dt) < 0) { kT = .5; for (let j = 0; j < 8; j++) for (let i = 0; i < 11; i++) { const d = districtAt((XS[i] + XS[i + 1]) / 2, (ZS[j] + ZS[j + 1]) / 2), t = clamp((korku(d) - 28) / 55, 0, .9) - clamp(sevgi(d) / 400, 0, .2); const q = j * 11 + i; uKep.value[q] += clamp(t - uKep.value[q], -.02, .02); } }
+  if ((kT -= dt) < 0) { kT = .5; for (let j = 0; j < 8; j++) for (let i = 0; i < 11; i++) { const d = districtAt((XS[i] + XS[i + 1]) / 2, (ZS[j] + ZS[j + 1]) / 2); let t = clamp((korku(d) - 28) / 55, 0, .9) - clamp(sevgi(d) / 400, 0, .2); t = Math.max(t, kepSaat(G.hour)); const q = j * 11 + i; uKep.value[q] += clamp(t - uKep.value[q], -.02, .02); } }
   if ((selT -= dt) < 0 && !active()) { selT = 1.5; const p = P(), d = districtAt(p.x, p.z), k = korku(d), s = sevgi(d); if (!p.inCar && !G.inside) for (const n of G.people) { if (n.kind !== 'ped' || n.dead || n.scripted || n.sl || n.st !== 'walk' || dist2(n, p) > 9) continue; if (k > 55 && R() < .5) { n.sl = 1; ui.bark(n, R.pick(['O taksici!', 'Yolunu değiştir.', 'Bakma, yürü.'])); n.flee(p, 5); break; } if (s > 35 && k < 50 && R() < .35) { n.sl = 1; n.pause = 2; ui.bark(n, R.pick(['Kolay gelsin Deniz!', 'Selamünaleyküm!', 'Eline sağlık!', 'Bizden çay para almazlar sana.'])); break; } } }
 }
 export function sehirSekme() {
