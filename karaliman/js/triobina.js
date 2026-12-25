@@ -27,7 +27,7 @@ const egik = (b, x0, x1, z0, y0, z1, y1, c, e, k = .08) => { const U4 = [[x0, 0]
 
 // ---------- Tabelalar ----------  hepsi tek dokuda, tek ağda
 const LV = [];
-const levha = (t, w, h, x, y, z, o = {}) => { const [X, Z] = donXZ(x, z), a = o.a || 0; LV.push({ t, w, h, x: X, y: y + (o.kot ?? TM), z: Z, a: a + o.F, ...o }); };
+const levha = (t, w, h, x, y, z, o = {}) => { const [X, Z] = donXZ(x, z), a = o.a || 0; LV.push({ ...o, t, w, h, x: X, y: y + (o.kot ?? TM), z: Z, a: a + o.F }); };
 const yazi = F => (t, w, h, x, y, z, o = {}) => levha(t, w, h, x, y, z, { ...o, F: F.a });
 let lvMat = null;
 function levhaBitir() {
@@ -51,7 +51,7 @@ const ADA = [[33.4, 18.8, 4.4, 1.5], [53.5, 20.5, 2.6, 2]], BED = [[11, 20.5, 5.
 const elips = ([x, z, a, b]) => Array.from({ length: 20 }, (_, i) => [x + Math.cos(i * .31416) * a, z + Math.sin(i * .31416) * b]);
 function zemin() {
   const g = new GeoB(), b = new GeoB(), y = TM + .15, e = (...q) => q.map(v => dn(...v)), ust = aD([[70.4, 0]])[0], kose = dunya(B, -8.35, 0), cik = dunya(B, 67.2, 0);
-  egimli(g, [...e([15, 62], [-4.5, 46], [-40, 9], [-47, -4], [-47, -14], [-46, -26], [-40, -38], [-32, -53], [-21, -51.4], [-24.5, -44.6], [-28.8, -35.3]), ust, kose, ...e([-24.6, -18.8], [-32.1, -11.1], [-26.4, -4.9], [-29.3, -2], [6.3, 35.2], [18.5, 24.9]), cik, ...e([16.7, 41.8], [19, 42.7], [16.4, 47.5], [17.9, 48.3], [17.2, 50.5], [25.3, 55], [24, 64])], .15, lin(0x85878a), [5, 9, 0, 0]);
+  egimli(g, [...e([15, 62], [-4.5, 46], [-40, 9], [-47, -4], [-50.5, -12], [-50.5, -25], [-40, -38], [-32, -53], [-21, -51.4], [-24.5, -44.6], [-28.8, -35.3]), ust, kose, ...e([-24.6, -18.8], [-32.1, -11.1], [-26.4, -4.9], [-29.3, -2], [6.3, 35.2], [18.5, 24.9]), cik, ...e([16.7, 41.8], [19, 42.7], [16.4, 47.5], [17.9, 48.3], [17.2, 50.5], [25.3, 55], [24, 64])], .15, lin(0x85878a), [5, 9, 0, 0]);
   egimli(g, e([-32, -53], [-16, -90], [-8, -107], [31.7, -80.5], [59.9, -1.1], [69.4, 27.1], [51.2, 41.9], [24, 64], [25.3, 55], [28, 48.8], [31.3, 47.5], [49.3, 8.2], [51.9, 2.6], [55.1, -4], [49.8, -10], [43, -13.1], [-24.5, -44.6], [-21, -51.4]), .15, bet, [3, 9, 0, 0]);
   egimli(g, bD([[-1, -29], [59, -29], [59, -20.5], [-1, -20.5]]), .18, wh, [0, 9, 0, 0]); egimli(g, e([33.5, 47], [51, 9], [57, -4], [60.5, 4], [68, 27], [51, 41], [40, 50]), .18, wh, [0, 9, 0, 0]); egimli(g, e([-31, -54], [-23.5, -52.5], [-8, -88], [-15, -90]), .18, wh, [0, 9, 0, 0]);
   for (let i = 0; i < 22; i++) egimli(g, bD([[1 + i * 2.6, -29], [1.1 + i * 2.6, -29], [1.1 + i * 2.6, -24.6], [1 + i * 2.6, -24.6]]), .2, lin(0xc8c8c0), [3, 9, 0, 0]); // park çizgileri
@@ -60,7 +60,7 @@ function zemin() {
   duz(g, bD(serit(YOLU, i => i < 14 ? 1.02 : 1.35)), y + .02, arnavut, [6, 9, 0, 0]);
   const yerK = [KAV.x, KAV.z], hal = r => Array.from({ length: 40 }, (_, i) => [yerK[0] + Math.sin(i * .15708) * r, yerK[1] + Math.cos(i * .15708) * r]); duz(g, hal(KAV.r), KAV.y + .06, wh, [0, 9, 0, 0]); duz(g, hal(5.2), KAV.y + .42, cimR, [2, 9, 0, 0]); hal(5.4).forEach((p, i, L) => { const q = L[(i + 1) % 40]; b.beam([p[0], KAV.y + .24, p[1]], [q[0], KAV.y + .24, q[1]], .36, lin(i % 2 ? 0xc9c6bc : 0x2b2d31), O); }); Solid.add(KAV.x - 3.9, KAV.z - 3.9, KAV.x + 3.9, KAV.z + 3.9, KAV.y + .45, { y0: KAV.y - 1 }); dondur(KAV.x, KAV.z, .785, () => Solid.add(-3.9, -3.9, 3.9, 3.9, KAV.y + .45, { y0: KAV.y - 1 }));
   for (let i = 0; i < 10; i++) agacEk('cali', { x: KAV.x + Math.sin(i * 2.4) * (1 + i * .32), y: KAV.y + .35, z: KAV.z + Math.cos(i * 2.4) * (1 + i * .32), s: .5, rot: i }); agacEk('cinar', { x: KAV.x, y: KAV.y + .35, z: KAV.z, s: .5, rot: 1 });
-  PAR.forEach((p, i) => { const q = PAR[(i + 1) % PAR.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(l / 3); for (let k = 0; k < n; k++) { const P = t => { const x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t; return [x, dogal(x, z) - .16, z]; }; b.beam(P(k / n), P((k + 1) / n), .66, lin(0x8b877d), O); } }); // parsel bordürü
+  PAR.forEach((p, i) => { const q = PAR[(i + 1) % PAR.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(l / 3); for (let k = 0; k < n; k++) { const P = t => { const x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t; return [x, dogal(x, z) - .16, z]; }; const u = P(k / n), v = P((k + 1) / n), y = Math.min(u[1], v[1]), a = Math.atan2(p[1] - q[1], q[0] - p[0]), mx = (u[0] + v[0]) / 2, mz = (u[2] + v[2]) / 2; b.beam(u, v, .66, lin(0x8b877d), O); b.box(mx, y - 2, mz, l / n + .1, 1.9, .5, lin(0x8b877d), [12, 133, 0, 0], { rot: a }); dondur(mx, mz, a, () => Solid.add(-l / n / 2, -.3, l / n / 2, .3, Math.max(u[1], v[1]) + .31, { y0: y - 3 })); } }); // parsel bordürü ve istinat duvarı
   const m = new THREE.Mesh(g.build(), groundMat); m.receiveShadow = true; scene.add(m); GR.push(m); const k = new THREE.Mesh(b.build(), cityMat); k.receiveShadow = true; scene.add(k); GR.push(k);
 }
 
@@ -130,7 +130,7 @@ function bahceler() {
 // ---------- A bloğu: güneyde uzun kütle; altta Migros ve dükkânlar, üstte yurt odaları, cam çıkmalar ----------
 function blokA() {
   yerlestir(A, TM, b => {
-    const L = A.L, yz = yazi(A), D = 10.4, H = 15.4; kati(0, -D, L, 0, -1, H); kutu(b, 0, L, 10.4, H, -D, 0, beyaz); kutu(b, 0, L, -.6, 10.4, -D, -.55, pembe); kutu(b, 0, .4, -.6, 10.4, -D, 0, beyaz); kutu(b, L - .4, L, -.6, 10.4, -D, 0, beyaz);
+    const L = A.L, yz = yazi(A), D = 10.4, H = 15.4; kati(0, -D, L, 0, -1, H); kutu(b, 0, L, 10.4, H, -D, 0, beyaz); kutu(b, .1, L - .1, -.6, 10.4, -D, -.55, pembe); kutu(b, 0, .4, -.6, 10.4, -D, 0, beyaz); kutu(b, L - .4, L, -.6, 10.4, -D, 0, beyaz);
     const W1 = 66.2, n = 20, w = W1 / n; for (let i = 0; i <= n; i++) kutu(b, i * w - .19, i * w + .19, -.1, 10.45, -.55, .1, ayak); for (const [y, h, c] of [[4.15, .4, ayak], [7.2, .26, beton], [10.25, .5, ayak]]) kutu(b, 0, W1, y, y + h, -.55, .1, c); kutu(b, 0, W1, .15, 3.5, -.6, -.5, wh, [16, 21, .85, .8], { cw: w / 1, ch: 3.4, skip: 'nt' }); kutu(b, 0, W1, 3.45, 4.15, -.56, -.4, lin(0x4b4a46));
     for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) { const x0 = i * w + .19, x1 = (i + 1) * w - .19, y0 = 4.55 + k * 2.9, y1 = y0 + 2.65, sol = (i + k) % 2, c0 = sol ? x0 + .15 : x1 - 1.05; kutu(b, c0, c0 + .9, y0 + .05, y1, -.6, -.53, camG, [16, i + k * 31, .5, 0], { cw: .9, ch: 2.6, skip: 'nt' }); kutu(b, (sol ? x1 - .22 : x0), (sol ? x1 : x0 + .22), y0, y1, -.55, -.12, pembe); }
     for (let i = 0; i < 11; i++) { const x = 1.2 + i * 6; kutu(b, x, x + 4.6, 3.32, 3.46, -.1, 1.7, lin(0x9a9c9c), O, { bot: 1 }); b.box(x + 2.3, 3.28, .5, 3.4, .04, .1, lin(0xffdca0), GD(3), { bot: 1 }); if (i % 2) lamba(x + 2.3, 2.6, 2.2, 7, [1, .8, .5], .4); } // yürüyüş boyunca saçaklar
@@ -188,9 +188,10 @@ function merdiven() {
 
 // ---------- Havuzlar, köşk, telefon kulübesi, yeşillik ----------
 const hz = x => 11.2 + ((50 - x) / 35) ** 2 * 2.2, hw = x => 1 + clamp((x - 14) / 30, 0, 1) * .95, HAV = [[17.4, 30.4], [33, 50.5]];
-const fisGeo = () => { // köpüklü su sütunu: eğri büğrü gövde, dağılan damlalar
-  const P = [], N = 9, M = 11, f = (i, j) => { const y = j / M, a = i / N * 6.2832, k = .05 + .045 * Math.sin(y * 3.1) + .02 * Math.sin(y * 19 + i * 2.1) + .015 * Math.sin(i * 5.3 + j * 3.7); return [Math.sin(a) * k * (1 - y ** 5), y, Math.cos(a) * k * (1 - y ** 5)]; }; for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = f(i, j), b = f((i + 1) % N, j), c = f((i + 1) % N, j + 1), d = f(i, j + 1); P.push(...a, ...b, ...c, ...a, ...c, ...d); }
-  for (let i = 0; i < 26; i++) { const a = i * 2.4, r = .06 + (i * 7 % 9) * .018, y = .25 + (i * 5 % 11) * .075, s = .012 + (i % 3) * .006, X = Math.sin(a) * r, Z = Math.cos(a) * r; for (const [u, v] of [[1, 0], [0, 1]]) P.push(X - s * u, y - s, Z - s * v, X + s * u, y - s, Z + s * v, X, y + s * 1.8, Z); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; };
+const fisGeo = () => { // fıskiye: ince su huzmeleri tepeye çıkıp yay çizerek dökülür, aralarında damlalar
+  const P = [], iz = (a, r, h, w) => { const p = t => { const s = 2 * t - 1; return [Math.sin(a) * r * t * t, h * (1 - s * s), Math.cos(a) * r * t * t]; }, M = 12; for (let j = 0; j < M; j++) { const u = p(j / M), v = p((j + 1) / M), k = w * (1 - j / M * .45), l = w * (1 - (j + 1) / M * .45); for (const b of [a + 1.57, a]) { const x = Math.sin(b), z = Math.cos(b), A = [u[0] - x * k, u[1], u[2] - z * k], B = [u[0] + x * k, u[1], u[2] + z * k], C = [v[0] + x * l, v[1], v[2] + z * l], D = [v[0] - x * l, v[1], v[2] - z * l]; P.push(...A, ...B, ...C, ...A, ...C, ...D); } } };
+  for (let i = 0; i < 16; i++) iz(i * 2.4, .1 + (i * 7 % 9) * .022, .78 + (i * 5 % 7) * .035, .0085 + (i % 3) * .003);
+  for (let i = 0; i < 40; i++) { const a = i * 2.4, r = .05 + (i * 7 % 9) * .026, y = .12 + (i * 5 % 11) * .075, s = .006 + (i % 3) * .003, X = Math.sin(a) * r, Z = Math.cos(a) * r; for (const [u, v] of [[1, 0], [0, 1]]) P.push(X - s * u, y - s, Z - s * v, X + s * u, y - s, Z + s * v, X, y + s * 1.8, Z); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g; };
 let suM = null, fis = null; const FIS = [];
 function su() {
   const p = [], b = new GeoB(); for (const [x0, x1] of HAV) { const n = 18, P = i => { const x = x0 + (x1 - x0) * i / n, u = i / n, k = hw(x) * Math.min(1, .45 + Math.min(u, 1 - u) * 6); return [dunya(B, x, hz(x) - k), dunya(B, x, hz(x) + k)]; }; for (let i = 0; i < n; i++) { const [a, d] = P(i), [e, f] = P(i + 1), y = TM + .42; p.push(a[0], y, a[1], d[0], y, d[1], f[0], y, f[1], a[0], y, a[1], f[0], y, f[1], e[0], y, e[1]); for (const [q, r] of [[a, e], [d, f]]) { b.cyl(q[0], TM + .04, q[1], .17, .17, .51, 10, granit, [0, 0, 0, .5]); b.beam([q[0], TM + .38, q[1]], [r[0], TM + .38, r[1]], .34, granit, [0, 0, 0, .5]); b.beam([q[0], TM + .2, q[1]], [r[0], TM + .2, r[1]], .32, granit, O); } }
