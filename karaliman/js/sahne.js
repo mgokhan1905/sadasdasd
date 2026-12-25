@@ -11,7 +11,7 @@ import { DUYGU } from './duygu.js';
 
 // ---------- İfade ----------
 const SOZLUK = [['korku', /yalvar|vurma|öldürme|geliyorlar|kaç(ın|alım)|bizi buldu|dikkat et/i], ['uzgun', /öldü|mezar|kaybet|annem|anam|babam|veda|özle|kimse kalma|yalnız|kanama|boş kaldı|hatıra|affet|utan/i], ['alay', /kusura bakma|beyim|misafir|taksici[.,!?]|herhalde|matematik|çizik görmeye|ne komik/i], ['gul', /teşekkür|sağ ol|afiyet|aferin|hoş geldin|bitti artık|bayram|eline sağlık|fena değil|güzel/i], ['dusun', /belki|düşün|bilmiyorum|galiba|sanırım|\.\.\./i], ['sert', /borç|defter|hesap|para|tahsil|silah|adam(ı|lar)|bu gece|durdur/i]];
-const KOTU = /^(Saffet|Tahir|Cevat|Vezneci|Rıza|Gülizar|Nurettin|Reis|Patron)/;
+const KOTU = /^(Saffet|Tahir|Cevat|Vezneci|Rıza|Gülizar|Nurettin|Reis|Patron|Şakir|Sadık)/;
 export const duygu = (w, t, ek) => { if (ek && DUYGU[ek]) return ek; if (/!/.test(t) && KOTU.test(w)) return 'kizgin'; if (/(^|\s)(Durun|Yeter|Kesin|Sus|Hayır)[^.?]*!/.test(t)) return 'kizgin'; for (const [k, r] of SOZLUK) if (r.test(t)) return k; return KOTU.test(w) ? 'alay' : /\?/.test(t) ? 'saskin' : 'duz'; };
 const TEPKI = { kizgin: 'sert', uzgun: 'uzgun', korku: 'saskin', alay: 'sert', gul: 'gul', saskin: 'dusun', sert: 'dusun', dusun: 'dusun', duz: 'duz' };
 export const yuzAyar = (act, s, d) => { for (const q of Object.values(act)) if (q.h) { q.h.duy = q === s ? d : TEPKI[d] || 'duz'; } };
