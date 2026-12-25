@@ -14,6 +14,7 @@ import { cimler, cimsiz, cimGuncelle } from './cim.js';
 import { bina, depo, villa, kosk, silme, cerceve, kirma, parca, binaBitir, binaGuncelle } from './bina.js';
 
 export { groundMat, uFir };
+export const boyali = []; // atölye çevresindeki boyanabilir cepheler: { m: ağ, v: [köşe, koyuluk], kir: ilk renk }
 export const sites = {}, lamps = [], chimneys = [], places = {}, knocks = [], inLamps = [];
 
 // ---------- Malzemeler ----------
@@ -217,7 +218,7 @@ export function buildCity() {
   const slab = (x0, x1, z0, z1, col, t) => { T(x0, x1, z0, z1, .15, col, t); const c = lin(0x77736a), e = [1, 0, 0, 0]; gb.quad([x0, 0, z1], [x1, 0, z1], [x1, .15, z1], [x0, .15, z1], c, e); gb.quad([x1, 0, z0], [x0, 0, z0], [x0, .15, z0], [x1, .15, z0], c, e); gb.quad([x1, 0, z1], [x1, 0, z0], [x1, .15, z0], [x1, .15, z1], c, e); gb.quad([x0, 0, z0], [x0, 0, z1], [x0, .15, z1], [x0, .15, z0], c, e); };
   const W1 = lin(0xffffff), pave = lin(0x827c70), grass = lin(0x3f5426), cobble = lin(0x7c7264), yard = lin(0x6a665e), kc = lin(0x77736a);
   T(-524, 524, -390, 341, -.03, W1, 0); T(-470, -50, 341, 450, 0, yard, 3); yollar(gb, W1);
-  const add = (b, sg) => { if (b.p.length) { const m = new THREE.Mesh(b.build(), cityMat); m.castShadow = m.receiveShadow = true; scene.add(m); } if (sg.p.length) { const k = Math.floor(sg.p[0] / 230) + '_' + Math.floor(sg.p[2] / 230), g = tabK[k] ||= new GeoB(); for (const q of 'pnuce') for (const v of sg[q]) g[q].push(v); } };
+  const add = (b, sg) => { if (b.p.length) { const m = new THREE.Mesh(b.build(), cityMat); m.castShadow = m.receiveShadow = true; scene.add(m); b.ag = m; } if (sg.p.length) { const k = Math.floor(sg.p[0] / 230) + '_' + Math.floor(sg.p[2] / 230), g = tabK[k] ||= new GeoB(); for (const q of 'pnuce') for (const v of sg[q]) g[q].push(v); } };
   // Yapı adaları: kaldırım, iç yüzey, bordür
   ham.F.forEach((f, i) => { const B = blocks[i], tas = B.d === 'eskicarsi' && B.tip !== 2; for (const p of f[3]) yuzey(gb, p, .15, tas ? cobble : pave, [tas ? 4 : 1, 9, 0, 0]);
     for (const [t, p] of f[4]) yuzey(gb, p, .15, t === 2 ? grass : t === 3 ? yard : B.d === 'eskicarsi' || B.d === 'rihtim' ? cobble : pave, [t === 1 && (B.d === 'eskicarsi' || B.d === 'rihtim') ? 4 : t, 9, 0, 0]);
@@ -247,10 +248,12 @@ export function buildCity() {
         else if (e.tip === 1) { if (e.w > 14 && e.d > 10 && r() < .7) villa(b, r, 0, 0, 's'); else { kosk(b, r, -w, w, -q, q, e.fl, e.w >= e.d ? 's' : 'e', { ch: Math.min(2.6, Math.min(e.w, e.d) * .3), cw: 2.8, cp: Math.max(e.w, e.d) > 9 ? [.33, .67] : [.5] }); parca('kapi', 0, .1, q + .02, 0, .78, .8, .8); b.box(0, .1, q + .5, 1.9, .16, 1, conc); if (r() < .4) b.box(0, 3, q + .6, 2.4, .1, 1.3, lin(r.pick([0x8a4a30, 0x4a5a48, 0x6a5a48]))); } }
         else apartment(b, sg, r, -w, w, -q, q, e.fl, 's', d === 'eskicarsi' ? .3 : .42, d === 'neonluk' && e.on && r() < .7, { d, sol: e.ac & 1, sag: e.ac & 2 });
         if (oz) { sign(sg, YON[oz][2], 0, 4.55, q + .34, 9, 1.25, 's', 0, 0, .9); b.box(0, 4.5, q + .22, 9.2, 1.35, .2, dark); const [x, z] = donXZ(0, q + 1.7); places[oz] = { x, z, a: e.a }; }
+        if (e.tip === 2 && Math.hypot(e.x - sites.garaj.gate.x, e.z - sites.garaj.gate.z) < 100) { const say = {}, t0 = H[0].p.length / 3, n = b.p.length / 3, rk = v => [0, 1, 2].map(q => b.c[v * 3 + q]), ad = v => rk(v).map(q => q.toFixed(3)).join(), al = v => { const w = v - v % 3, p = [0, 1, 2].map(k => [0, 1, 2].map(q => b.p[(w + k) * 3 + q])), u = p[1].map((q, k) => q - p[0][k]), o = p[2].map((q, k) => q - p[0][k]); return Math.hypot(u[1] * o[2] - u[2] * o[1], u[2] * o[0] - u[0] * o[2], u[0] * o[1] - u[1] * o[0]); };
+          for (let v = 0; v < n; v += 3) if (b.e[v * 4] === 1 || b.e[v * 4] === 12) say[ad(v)] = (say[ad(v)] || 0) + al(v); const ks = Object.keys(say).sort((a, c) => say[c] - say[a]), kir = ks[0]?.split(',').map(Number), top = ks.reduce((a, k) => a + say[k], 0), genis = new Set(ks.filter(k => say[k] > top * .07)); if (kir) { const L = [], pl = kir[0] + kir[1] + kir[2]; for (let v = 0; v < n; v++) if (genis.has(ad(v)) && [1, 2, 12].includes(b.e[v * 4])) { const c = rk(v); L.push([t0 + v, clamp((c[0] + c[1] + c[2]) / pl, .72, 1.12), c]); } boyali.push({ H: H[0], v: L, kir }); } }
         H[0].kat(b); H[1].kat(sg);
       });
       if (e.on) { const B = blocks.find(b => b.L && fx > b.x0 && fx < b.x1 && fz > b.z0 && fz < b.z1 && icinde(b, fx, fz)); if (B) { const [s, m] = halkaS(B, fx, fz); if (m < 5.5) { B.on.push({ s, m, w: e.w, a: e.a, x: fx, z: fz, tip: e.tip }); if (e.tip === 2) B.sira = 1; } } } });
-    for (const [b, sg] of hz.values()) add(b, sg); }
+    for (const [b, sg] of hz.values()) add(b, sg); for (const q of boyali) { q.m = q.H.ag; delete q.H; } }
   { const r = rng(66); for (const [x, z, d] of [[-452, 118, 0], [-300, 218, 0], [-476, 214, 0]]) { const b = new GeoB(); if (Solid.near(x, z, 3).length || !bos(x, z, 3)) continue; chimney(b, x, z, r); add(b, new GeoB()); } }
   coast(slab, T, add, pave, gb);
   streetProps(); dress(put);

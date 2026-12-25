@@ -43,11 +43,12 @@ Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: g
 
 ## Modlar
 
-- **Hikâye**: dört bölüm, 22 görev. İkinci bölüm ortakların sadakatine, üçüncü bölüm soygun planına, köyde geçen dördüncü bölüm kırdaki eski kararlarına göre değişir.
+- **Hikâye**: beş bölüm, 26 görev. Beşinci bölümde (Konsey’in sonu) önceki bütün kararlar kimin yanında durduğunu belirler; üç ayrı sonu vardır. İkinci bölüm ortakların sadakatine, üçüncü bölüm soygun planına, köyde geçen dördüncü bölüm kırdaki eski kararlarına göre değişir.
 - **Uzun Gece**: ana menüden girilen, rastgele işlerden kurulu dayanma modu. Hikâye kaydına dokunmaz.
 - **Serbest şehir**: haraç noktaları, ortaklar, karşı baskınlar, sokak olayları, tanıklar, hikâyeli taksi müşterileri, gazino, yarışlar, kendi taksi durağın, semtlerin hafızası ve gazete.
 - **Görükle**: şehir, Bursa Görükle'nin gerçek sokak planıdır; sokak, meydan ve park adları haritada ve ekranda görünür. Çevresi sıkıştırılmış ve kurgudur: Uludağ, gölet, Hasanağa Köyü, Uluabat kıyısı, fener ve Gölyazı. Mini harita ve tam harita hepsini gösterir; haritada tıklanan yere kır yollarından da rota çizilir.
 - **Yaşayan kır**: koyun ve keçi sürüleri, leylekler, yağmursuz akşamlarda köy düğünü (16.30'dan sonra), sabahları plajda balık pazarı (5.30 ile 10.30 arası) ve sabah sisi.
+- **Mahalleni kur**: atölyenin önündeki panodan on bir iş yaptırılır (taş döşeme, cephe boyası, ağaç, ışık, çeşme, duvar resmi, park, fırın, çay bahçesi, çiçekçi, kitaplık). Dükkânlar kasaya para bırakır; hepsi bitince akşamları şenlik kurulur.
 - **Ev ve garaj**: ikinci görevden sonra şehirde bir daire ve köyde bir taş ev satılıktır; dördüncü bölüm köy evini kazandırır. Eve dokuz eşya alınır, garajına araba ya da motosiklet konur. Garajın önünde her arabaya boya, jant ve motor işi yapılır.
 - **Motosiklet**: Rüzgâr 350 ve Kurye 125. Virajda yatar, sert çarpmada sürücüsünü düşürür; dağdan kıyıya kendi iniş yarışı vardır.
 - **Esnaf**: kıraathane, berber, lokanta, terzi ve sahafa girilir. Her birinin kendi hizmeti, sohbeti ve kalıcı sonucu olan iki küçük hikâyesi vardır; ikincisi ilki bitince açılır ve oradaki seçimi hatırlar. İkinci görevden sonra haritada görünürler.
@@ -81,6 +82,7 @@ Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: g
 - `js/agac.js`, `agac/`: ağaç üreticisi ve yaprak, kabuk dokuları (`arac/agac.py`)
 - `js/kiyi.js`: adanın kıyısı, dağları, gölü ve kır yolları (yalnız hesap); `js/kir.js`: arazi, köprü, köy, bitkiler ve kır trafiği
 - `js/kiris.js`: kırın işleri (köy ve kumsal kalabalığı, benzinlik, zirve yarışı, rüzgâr çanları, dört hikâye)
+- `js/bolum5.js`: beşinci bölüm; `js/mahalle.js`: Mahalleni kur
 - `js/bolum4.js`: dördüncü bölüm; `js/evim.js`: evler, eşya, garaj ve atölye; `js/yasayan.js`: sürüler, leylekler, düğün, balık pazarı, sis
 - `js/motor.js`, `js/binici.js`: motosiklet geometrisi ve fiziği; sürücünün duruşu ve düşüşü
 - `js/city.js`: prosedürel şehir; `js/cars.js`: araç sürüşü, boya ve hasar; `js/govde.js`: kaporta, kabin içi ve teker geometrisi
