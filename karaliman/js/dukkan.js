@@ -95,10 +95,10 @@ export const acikMi = k => { const [a, e] = DUK[k].ac; return G.hour >= a && G.h
 export const sahipBul = k => G.people.find(n => n.esnaf === k && !n.dead);
 
 const HAVADIS = {
-  kahve: ['Limanda gece vardiyasını kestiler. Üç kişiye iş, otuz kişiye çay kaldı.', 'Emekli maaşı çıktı mı burası bayram yeri olur. Bugün değil.', 'Kömürü Dumanlı’dan alırdık. Şimdi alan da yanıyor, satan da.', 'Tavlada bana yetişen kalmadı. Bir Selim vardı, o da saymayı bırakmıyordu.'],
+  kahve: ['İskelede gece vardiyasını kestiler. Üç kişiye iş, otuz kişiye çay kaldı.', 'Emekli maaşı çıktı mı burası bayram yeri olur. Bugün değil.', 'Kömürü Sanayi’den alırdık. Şimdi alan da yanıyor, satan da.', 'Tavlada bana yetişen kalmadı. Bir Selim vardı, o da saymayı bırakmıyordu.'],
   berber: ['Koltuğa oturan konuşur. Ben yalnızca makası tutarım.', 'Komiser perşembeleri gelir. Aynadan kapıyı kollar.', 'Uzun saç moda oldu, işler yarıya indi. Favori olmasa kapatırdım.', 'Bir adamın korkusunu ensesinden anlarsın. Bu hafta herkesin ensesi terli.'],
   lokanta: ['Kuru fasulye bitti deme bana, bu mahallede ayaklanma çıkar.', 'Matbaacılar gece üçte çorba içer. Haberin tazesi mercimekle gelir.', 'Eskiden Konsey’in adamı hesap ödemezdi. Şimdi tabağını da yıkasın istiyorum.', 'Yağmurlu gecede kapıyı açık tutarım. Islanan insan sıcak yemeği unutmaz.'],
-  terzi: ['Ölçü alırken insan yalan söyleyemez. Göbek ortada.', 'Tepeye diktiğim takımların iç cebi hep bir numara büyük olur.', 'Paça genişledi, vicdan daraldı. Moda işte.', 'Kumaş İzmir’den, astar Bursa’dan, dert bizim buradan.'],
+  terzi: ['Ölçü alırken insan yalan söyleyemez. Göbek ortada.', 'Tepeye diktiğim takımların iç cebi hep bir numara büyük olur.', 'Paça genişledi, vicdan daraldı. Moda işte.', 'İpek Bursa’dan, astar İzmir’den, dert bizim Görükle’den.'],
   sahaf: ['Bir kitabın arasından en son mektup değil, tapu çıktı.', 'Selim Bey perşembeleri gelirdi. Hep şiir alır, hep hesap kitabı sorardı.', 'Yasak kitap yoktur. Arka rafta duran kitap vardır.', 'Yağmur sahafın düşmanıdır ama müşterisini de o getirir.'],
 };
 // Sohbetin ilk cümlesi şehrin gerçek hâlinden gelir

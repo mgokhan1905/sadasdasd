@@ -1,6 +1,6 @@
 # Karaliman 1974
 
-Tarayıcıda çalışan, üç boyutlu açık dünya suç oyunu. Şehir, araçlar, silahlar, hikâye, müzik ve sesler bu proje için yazıldı. İnsan modelleri MakeHuman verisinden, yürüyüşler CMU hareket kayıtlarından, ağaç ve zemin dokularının bir kısmı CC0 (kamu malı) resimlerden üretildi; ayrıntı aşağıda.
+Tarayıcıda çalışan, üç boyutlu açık dünya suç oyunu. Şehir, araçlar, silahlar, hikâye, müzik ve sesler bu proje için yazıldı. İnsan modelleri MakeHuman verisinden, yürüyüşler CMU hareket kayıtlarından, ağaç ve zemin dokularının bir kısmı CC0 (kamu malı) resimlerden üretildi. Şehir planı Bursa Görükle'dir: harita verisi © OpenStreetMap katkıcıları (ODbL), Overture Maps Foundation 2026-12-16.0; ayrıntı aşağıda.
 
 ## Çalıştırma
 
@@ -28,7 +28,7 @@ Sonra `http://localhost:8000` adresini aç. Derleme adımı yok. Yazı tipleri G
 | Q / T / H / X / V | | Radyo / taksimetre / korna / arkaya bak / kamera |
 | G | Kemal’in adamlarını çağır | |
 | B / N | Foto modu / son 12 saniyenin tekrarı | Foto modu / tekrar |
-| J | Karaliman Postası'nı oku | |
+| J | Görükle Postası'nı oku | |
 | M, Esc | Harita, duraklat | Harita, duraklat |
 
 Siperdeyken A ve D kenara kaydırır. Sağ tuş siperden çıkıp nişan alır, yalnız sol tuş kör ateş eder. Düşman yumruğu gelirken tam zamanında blok yaparsan açığı kalır ve sonraki vuruşun ağır olur.
@@ -45,8 +45,8 @@ Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: g
 
 - **Hikâye**: dört bölüm, 22 görev. İkinci bölüm ortakların sadakatine, üçüncü bölüm soygun planına, köyde geçen dördüncü bölüm kırdaki eski kararlarına göre değişir.
 - **Uzun Gece**: ana menüden girilen, rastgele işlerden kurulu dayanma modu. Hikâye kaydına dokunmaz.
-- **Serbest şehir**: haraç noktaları, ortaklar, karşı baskınlar, sokak olayları, tanıklar, hikâyeli taksi müşterileri, gazino, tramvay, yarışlar, kendi taksi durağın, semtlerin hafızası ve gazete.
-- **Ada**: şehrin dört yanından çıkan yollarla Kartal Tepesi'ne, göle, Zeytinli Köyü'ne, fenere ve plajlara gidilir. Mini harita ve tam harita bütün adayı gösterir; haritada tıklanan yere kır yollarından da rota çizilir.
+- **Serbest şehir**: haraç noktaları, ortaklar, karşı baskınlar, sokak olayları, tanıklar, hikâyeli taksi müşterileri, gazino, yarışlar, kendi taksi durağın, semtlerin hafızası ve gazete.
+- **Görükle**: şehir, Bursa Görükle'nin gerçek sokak planıdır; sokak, meydan ve park adları haritada ve ekranda görünür. Çevresi sıkıştırılmış ve kurgudur: Uludağ, gölet, Hasanağa Köyü, Uluabat kıyısı, fener ve Gölyazı. Mini harita ve tam harita hepsini gösterir; haritada tıklanan yere kır yollarından da rota çizilir.
 - **Yaşayan kır**: koyun ve keçi sürüleri, leylekler, yağmursuz akşamlarda köy düğünü (16.30'dan sonra), sabahları plajda balık pazarı (5.30 ile 10.30 arası) ve sabah sisi.
 - **Ev ve garaj**: ikinci görevden sonra şehirde bir daire ve köyde bir taş ev satılıktır; dördüncü bölüm köy evini kazandırır. Eve dokuz eşya alınır, garajına araba ya da motosiklet konur. Garajın önünde her arabaya boya, jant ve motor işi yapılır.
 - **Motosiklet**: Rüzgâr 350 ve Kurye 125. Virajda yatar, sert çarpmada sürücüsünü düşürür; dağdan kıyıya kendi iniş yarışı vardır.
@@ -65,7 +65,7 @@ Ayarlar'da Düşük, Orta, Yüksek ve 4K var. 4K yalnız bilgisayarda çıkar: g
 - `js/ses.js`: seslendirme (cihazın Türkçe sesi, istenirse Claude sesi)
 - `js/ortak.js`: iki kişilik oyun, oda ve durum eşitleme
 - `js/kayit.js`, `js/ayar.js`, `js/dokunma.js`: bulut kaydı, ayarlar, dokunmatik
-- `js/bolum3.js`, `js/ada.js`, `js/tren.js`: üçüncü bölüm; Sarnıç Adası, tekneler ve kaçak seferler; gece treni
+- `js/bolum3.js`, `js/ada.js`, `js/tren.js`: üçüncü bölüm; Gölyazı, tekneler ve kaçak seferler; gece treni
 - `js/hafiza.js`, `js/durak.js`: semtlerin hafızası ve gazete; taksi durağı işletmesi
 - `js/hayat.js`: ortaklar, tanıklar, sokak olayları, mekân kadroları, kumar, hikâyeli yolcular
 - `js/dukkan.js`, `js/yan.js`, `js/yan2.js`: girilebilir dükkânlar ve hizmetleri; esnafın küçük hikâyeleri
@@ -100,3 +100,7 @@ Yürüme ve koşma hareketleri: The data used in this project was obtained from 
 Çimen, toprak ve parke fotoğrafları: ambientCG (CC0): Grass 004, Ground 037, Paving Stones 070. Asfalt, beton, kaya ve su dokuları `arac/doku.py` ile üretildi.
 
 Ağaç dokuları `webgpu-trees` paketinden (resimler CC0 1.0): çınar kabuğu ambientCG Bark 009; çınar, çam, selvi ve hurma yaprakları ile diğer kabuklar o paketin yapay zekâyla üretilip kamu malı bırakılmış resimleridir.
+
+## Görükle haritasını yeniden üretmek
+
+`js/gorukle.js` elle yazılmaz; `arac/gorukle/` içindeki betikler Overture Maps açık verisinden üretir (Python; pyarrow, numpy ve shapely gerekir). `veri.py` ile `yol`, `alan` ve `bina` katmanları `arac/gorukle/veri/` klasörüne indirilir, sonra o klasörde `1_sokak.py`, `2_ada.py` ve `3_yapi.py` sırayla çalıştırılır. Bu veriden türeyen dosya ODbL lisansına tabidir.

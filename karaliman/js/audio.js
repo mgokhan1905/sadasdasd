@@ -4,7 +4,7 @@ import { aracSesKur, aracSes } from './aracses.js';
 import { G, clamp, lerp, rng } from './util.js';
 let A, master, sfxBus, musBus, radioBus, verb, noiseBuf, amb = {}, siren;
 const now = () => A.currentTime;
-export const STATIONS = [{ ad: 'Radyo Fırtına 94.7', tur: 'Anadolu psikedelik' }, { ad: 'Gece Yarısı Caz 101', tur: 'Duman altı caz' }, { ad: 'Sahil FM 88', tur: 'Surf & bossa' }, { ad: 'Radyo kapalı', tur: '' }];
+export const STATIONS = [{ ad: 'Radyo Fırtına 94.7', tur: 'Anadolu psikedelik' }, { ad: 'Gece Yarısı Caz 101', tur: 'Duman altı caz' }, { ad: 'Uluabat FM 88', tur: 'Surf & bossa' }, { ad: 'Radyo kapalı', tur: '' }];
 export let station = 0;
 export function initAudio() {
   if (A) { A.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; A = new C(); A.resume?.();

@@ -1,4 +1,4 @@
-// Sarnıç Adası: yükseltili arazi, köy, tepedeki eski sarnıç; tekneler, devriyeler ve kaçak seferler
+// Gölyazı: yükseltili arazi, köy, tepedeki eski sarnıç; tekneler, devriyeler ve kaçak seferler
 import { THREE, G, GeoB, Solid, V, clamp, lerp, damp, smooth, wrap, dist2, dampAng, R, rng, lin } from './util.js';
 import { scene, U, camera, noReflect } from './render.js';
 import { cityMat, groundMat, sites, lamps, places } from './city.js';
@@ -114,7 +114,7 @@ G.karayaCik = karayaCik;
 export function tekneyeBin(c) { const p = P(); if (p.car) return; p.enter(c, true); G.camYaw = c.a; sfx.at('motorT', c.x, c.z); }
 
 // ---------- Kaçak sefer: hikâye dışı iş ----------
-const YUK = { tutun: ['Tütün', 900, 1, 'Devriye bir bot. Yakalanırsan küçük ceza.'], radyo: ['Japon radyosu', 1700, 2, 'Devriye iki bot.'], silah: ['Silah sandığı', 3400, 3, 'Üç bot, dolu şarjör. Rıhtım seni sevmez.'], ilac: ['Kaçak ilaç', 700, 2, 'Az para, iki bot. Hastane unutmaz.'] };
+const YUK = { tutun: ['Tütün', 900, 1, 'Devriye bir bot. Yakalanırsan küçük ceza.'], radyo: ['Japon radyosu', 1700, 2, 'Devriye iki bot.'], silah: ['Silah sandığı', 3400, 3, 'Üç bot, dolu şarjör. Göl seni sevmez.'], ilac: ['Kaçak ilaç', 700, 2, 'Az para, iki bot. Hastane unutmaz.'] };
 let kc = null; export const kacakVar = () => kc;
 async function kacakSor() { const K = Object.keys(YUK), tr = S.son3 && G.trenTekrar, i = await ui.modal('<h2>Kaçak sefer</h2><p>Köyün iskelesinde yüklenir, şehirdeki üç gizli koydan birine bırakılır. Düdüğü duyarsan ya hızlan ya karanlıkta dur.</p>' + K.map(k => `<div class="row"><span>${YUK[k][0]}<small>${YUK[k][3]}</small></span><em>₺${YUK[k][1]}</em></div>`).join(''), ['Vazgeç', ...K.map(k => ({ t: YUK[k][0], alt: 1 })), ...(tr ? [{ t: 'Gece trenini soy', alt: 1 }] : [])]); if (!i) return; if (i > K.length) return startMission(tr()); const k = K[i - 1], t = tekneBul(adaBag()); t.yukle([4, 6, 8, 4][i - 1]); tekneyeBin(t); kc = G.kacak = { k, D: R.pick([{ x: 455, z: 368 }, { x: -20, z: 372 }, { x: 330, z: 500 }]), B: [], t: 210, n: YUK[k][2] }; ui.toast(YUK[k][0] + ' yüklendi', 'Teslim yeri haritada'); for (let j = 0; j < kc.n; j++) { const c = new Tekne('devriye', R.range(-250, 420), 640 + j * 130, R() * 6); c.murettebat(k === 'silah' ? 3 : 2, 'tabanca', { kind: 'thug' }); const Y = [{ x: c.x - 160, z: c.z }, { x: c.x + 160, z: c.z + 40 }]; c.script = (q, dt) => devriye(q, dt, Y); kc.B.push(c); } }
 export function devriye(c, dt, Y, o = {}) { // ışıldakla arama: yavaş ve karanlıkta gidersen fark etmez
@@ -134,4 +134,4 @@ export function updateAda(dt) {
 }
 export function adaHarita(c, X, Z) { c.fillStyle = '#7d7a55'; c.beginPath(); for (let i = 0; i <= 90; i++) { const a = i / 90 * 6.2832, r = kiyiR(a), x = X(AD.x + Math.sin(a) * r), z = Z(AD.z + Math.cos(a) * r); i ? c.lineTo(x, z) : c.moveTo(x, z); } c.fill(); c.strokeStyle = '#c9b48a'; c.lineWidth = 6; c.beginPath(); YOL?.forEach((q, i) => i ? c.lineTo(X(AD.x + q[0]), Z(AD.z + q[1])) : c.moveTo(X(AD.x + q[0]), Z(AD.z + q[1]))); c.stroke(); c.fillStyle = '#5b3d26'; c.fillRect(X(AD.x - 2), Z(iskeleZ() - 34), 5, 42); c.fillStyle = '#b7aa8e'; c.fillRect(X(AD.x - 23), Z(AD.z - 21), 46, 42); }
 G.adaHarita = adaHarita;
-G.yerAd = p => G.tren ? 'Gece Treni' : adada(p) ? 'Sarnıç Adası' : p.z > 480 && !G.deniz ? 'Açık Deniz' : null;
+G.yerAd = p => G.tren ? 'Gece Treni' : adada(p) ? 'Gölyazı' : p.z > 480 && !G.deniz ? 'Açık Deniz' : null;

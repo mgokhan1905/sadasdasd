@@ -29,7 +29,7 @@ let atesT = 0; G.izAtes = () => { if (G.t - atesT < 2.5) return; atesT = G.t; G.
 let cek = null; export function haberKare(cv, dt) { if (!cek || G.menu || G.foto || G.tekrar || G.paused || G.modal || post.fade > .05 || (cek.t -= dt) > 0) return; const c = cek; cek = null; try { const w = 300, h = 170, k = document.createElement('canvas'); k.width = w; k.height = h; const g = k.getContext('2d'), s = Math.min(cv.width / w, cv.height / h) * .82; g.drawImage(cv, (cv.width - w * s) / 2, (cv.height - h * s) / 2, w * s, h * s, 0, 0, w, h); const I = g.getImageData(0, 0, w, h), D = I.data, L = []; for (let i = 0; i < D.length; i += 4) L.push(D[i] * .35 + D[i + 1] * .5 + D[i + 2] * .15); const q = [...L].sort((a, b) => a - b), a = q[L.length * .03 | 0], b = Math.max(q[L.length * .97 | 0], a + 30); L.forEach((v, i) => { const e = Math.pow(clamp((v - a) / (b - a), 0, 1), .85) * 235 + ((i % w + (i / w | 0)) % 3 - 1) * 14 + 10; D[i * 4] = D[i * 4 + 1] = D[i * 4 + 2] = e; }); g.putImageData(I, 0, 0); haf().foto = { d: c.d, u: k.toDataURL('image/jpeg', .55) }; } catch { /* kare alınamazsa fotoğrafsız basılır */ } }
 
 // ---------- Gazete ----------
-const AD = d => DIST[d]?.ad || 'Karaliman', B = {
+const AD = d => DIST[d]?.ad | 'Karaliman', B = {
   sivil: [o => [`${AD(o.d)} yasta`, `${o.n > 1 ? o.n + ' kişi' : 'Bir hemşehrimiz'} sokak ortasında öldürüldü. Esnaf kepenk indirdi, anneler çocukları eve topladı.`], o => ['Katil direksiyonda mı?', `${AD(o.d)} semtinde ${o.n} sivil can verdi. Görgü tanıkları bir taksiciyi tarif ediyor.`]],
   polis: [o => ['Karakola kurşun', `${AD(o.d)} çatışmasında ${o.n} memur vuruldu. Komiserlik izinleri kaldırdı.`]],
   catisma: [o => [o.n > 8 ? 'Sokaklar barut koktu' : 'Yine silah sesi', `${AD(o.d)} semtinde Konsey’in ${o.n} adamı yerde kaldı. Kimse bir şey görmemiş.`], o => ['Konsey kan kaybediyor', `${AD(o.d)} sakinleri dün ${o.n} siyah paltolunun sedyeyle taşındığını saydı.`]],
@@ -38,15 +38,15 @@ const AD = d => DIST[d]?.ad || 'Karaliman', B = {
   kayip: [o => ['Konsey geri döndü', `${o.ek || AD(o.d)} yine eski sahiplerinde. Esnaf “Bizi kim koruyacak?” diyor.`]],
   baskin: [o => ['Köşe verilmedi', `${o.ek || AD(o.d)} için gelen baskıncılar eli boş döndü. Mahalleli çatılardan alkışladı.`]],
   iyilik: [o => [o.n > 1 ? 'Kim bu taksici?' : 'Bir iyi haber', `${AD(o.d)} semtinde ${o.n > 1 ? o.n + ' kişiye' : 'darda kalan birine'} yardım eden taksici adını vermeden gitti.`]],
-  gorev: [o => [`“${o.ek}”`, `Limanın dilinde tek cümle bu. Dün gece olanları herkes biliyor, kimse anlatmıyor.`]],
+  gorev: [o => [`“${o.ek}”`, `Görükle’nin dilinde tek cümle bu. Dün gece olanları herkes biliyor, kimse anlatmıyor.`]],
   yaris: [o => ['Gece yarışları', `${o.ek || 'Gizli yarışı'} bir taksi kazandı. Trafik müdürlüğü yarışın hiç yapılmadığını açıkladı.`]],
   aranma: [o => ['Sirenler sabaha kadar', `${AD(o.d)} üzerinden geçen kovalamaca ${o.n > 1 ? o.n + ' kez' : ''} şehri uyandırdı. Kaçan araç bulunamadı.`]],
   hastane: [o => ['Acilde bir taksici', 'Yarasını “kapıya çarptım” diye anlattı. Doktorlar kapının dokuz milimetre olduğunu yazdı.']],
   ucret: [o => ['Dürüst taksimetre', `${o.n} yolcu ${AD(o.d)} yolunda para üstünü tam aldı. Belediye olayı araştırıyor.`]],
   durak: [o => [o.ek?.[0] || 'Taksi savaşı', o.ek?.[1] || 'İki durak arasında fiyat savaşı sürüyor.']],
-  tren: [o => ['Gece treni soyuldu', 'Altı vagon Sarnıç İstasyonu’na eksik girdi. Makinist yalnız düdüğü hatırlıyor.']],
+  tren: [o => ['Gece treni soyuldu', 'Altı vagon Gölyazı İstasyonu’na eksik girdi. Makinist yalnız düdüğü hatırlıyor.']],
 };
-const DUR = [['Vapur seferleri sis yüzünden aksadı', 'Kaptanlar “Sis de bizden” dedi.'], ['Lodos geliyor', 'Çatısı gevşek olanlar bugünden çivilesin.'], ['Hamsi bollaştı', 'Halde kasası on beş liraya indi.'], ['Tramvay yaşlandı', 'Otuz beşinci yaşını yolcularıyla kutladı.'], ['Saat Kulesi dört dakika geri', 'Usta “Şehir ileri gitmesin” diye ayarlamamış.']];
+const DUR = [['Gölyazı vapuru sis yüzünden aksadı', 'Kaptanlar “Sis de bizden” dedi.'], ['Uludağ’a kar düştü', 'Lodos dönmeden çatısı gevşek olanlar bugünden çivilesin.'], ['Sazan bollaştı', 'Halde kasası on beş liraya indi.'], ['Görükle’ye üniversite geliyor', 'Köy kahvesinde tek soru var: “Kaç kişi gelecek, nerede yatacak?”'], ['Kozacılar dertli', 'Bursa’da ipek kozası bu yıl da ucuza gitti.'], ['Saat Kulesi dört dakika geri', 'Usta “Şehir ileri gitmesin” diye ayarlamamış.']];
 const ILAN = ['Satılık İsviçre saati, sahibinden, garantisiz.', 'Kayıp: gri kedi, adı Komiser. Bulana balık.', 'Terzi çırağı aranıyor. Delik dikmeyi bilen.', 'Piyano dersi verilir. Komşular razı.', 'Acele satılık sandal. Sorulmaması rica olunur.'];
 function bas(k) {
   const h = haf(), dost = sad('nermin') >= 45, L = Object.values(h.iz).sort((a, b) => b.w - a.w), M = L.filter(o => B[o.t]).slice(0, 4).map(o => { const [t, y] = R.pick(B[o.t])(o); return { t, y, d: o.d }; }); const dh = durakHaber(); if (dh && !M.some(m => m.t === dh[0])) M.splice(Math.min(M.length, 2), 0, { t: dh[0], y: dh[1] }); while (M.length < 3) { const q = R.pick(DUR); if (!M.some(m => m.t === q[0])) M.push({ t: q[0], y: q[1] }); }
@@ -56,7 +56,7 @@ function bas(k) {
 }
 export async function gazete(i = 0) {
   const h = haf(), g = h.son[i]; if (!g) return ui.toast('Gazete daha basılmadı', 'Sabah yedide çıkar'); yeni = 0; const [a, ...b] = g.M; sfx.at('kagit', P().x, P().z);
-  const r = await ui.modal(`<div class="gz"><header><b>Karaliman Postası</b><span>${g.g}. sayı</span><span>Kasım 1974</span><span>${g.hv}</span><span>75 kuruş</span></header><h2>${esc(a.t)}</h2><div class="gs"><div>${g.f ? `<img src="${g.f}" alt="Olay yerinden kare">` : ''}<p>${esc(a.y)}</p></div><div>${b.map(m => `<h3>${esc(m.t)}</h3><p>${esc(m.y)}</p>`).join('')}</div></div><footer><p><b>Nermin Saral</b> ${esc(g.y)}</p><p><b>Küçük ilanlar</b> ${g.i.map(esc).join(' ')}</p></footer></div>`, ['Katla', ...(h.son[i + 1] ? [{ t: 'Dünkü sayı', alt: 1 }] : [])], 'gzk'); if (r === 1) return gazete(i + 1);
+  const r = await ui.modal(`<div class="gz"><header><b>Görükle Postası</b><span>${g.g}. sayı</span><span>Kasım 1974</span><span>${g.hv}</span><span>75 kuruş</span></header><h2>${esc(a.t)}</h2><div class="gs"><div>${g.f ? `<img src="${g.f}" alt="Olay yerinden kare">` : ''}<p>${esc(a.y)}</p></div><div>${b.map(m => `<h3>${esc(m.t)}</h3><p>${esc(m.y)}</p>`).join('')}</div></div><footer><p><b>Nermin Saral</b> ${esc(g.y)}</p><p><b>Küçük ilanlar</b> ${g.i.map(esc).join(' ')}</p></footer></div>`, ['Katla', ...(h.son[i + 1] ? [{ t: 'Dünkü sayı', alt: 1 }] : [])], 'gzk'); if (r === 1) return gazete(i + 1);
 }
 let yeni = 0, sonS = -1;
 export const gazeteVar = () => yeni;
@@ -87,7 +87,7 @@ export const dostSil = () => { canli.clear(); yeni = 0; sonS = -1; };
 
 // ---------- Döngü ----------
 let kT = 0, sT = 0, selT = 0; export function updateHafiza(dt) {
-  if (G.gece) return; dostlar(dt); const h = haf(), hr = G.hour; if (sonS >= 0 && hr >= 7 && (sonS < 7 || hr < sonS - 1)) { bas(); G.durakSabah?.(); yeni = 1; } sonS = hr; if (yeni === 1 && !busy() && !G.cut && !G.combatHeat) { yeni = 2; if (G.uyandi) { G.uyandi = 0; setTimeout(() => !G.modal && !G.menu && gazete(), 500); } else ui.toast('Karaliman Postası çıktı', input.tch ? 'Menüden oku' : 'J ile oku'); }
+  if (G.gece) return; dostlar(dt); const h = haf(), hr = G.hour; if (sonS >= 0 && hr >= 7 && (sonS < 7 || hr < sonS - 1)) { bas(); G.durakSabah?.(); yeni = 1; } sonS = hr; if (yeni === 1 && !busy() && !G.cut && !G.combatHeat) { yeni = 2; if (G.uyandi) { G.uyandi = 0; setTimeout(() => !G.modal && !G.menu && gazete(), 500); } else ui.toast('Görükle Postası çıktı', input.tch ? 'Menüden oku' : 'J ile oku'); }
   if ((sT -= dt) < 0) { sT = 6; for (const d of SM) if (h.k[d]) h.k[d] = Math.max(0, h.k[d] - .12); if (G.wanted.level > 2 && !h.ar) { h.ar = 1; G.iz('aranma', P().x, P().z); } if (!G.wanted.level) h.ar = 0; }
   if ((kT -= dt) < 0) { kT = .5; SEMT.forEach((d, q) => { let t = clamp((korku(d) - 28) / 55, 0, .9) - clamp(sevgi(d) / 400, 0, .2); t = Math.max(t, kepSaat(G.hour)); uKep.value[q] += clamp(t - uKep.value[q], -.02, .02); }); }
   if ((selT -= dt) < 0 && !active()) { selT = 1.5; const p = P(), d = districtAt(p.x, p.z), k = korku(d), s = sevgi(d); if (!p.inCar && !G.inside) for (const n of G.people) { if (n.kind !== 'ped' || n.dead || n.scripted || n.sl || n.st !== 'walk' || dist2(n, p) > 9) continue; if (k > 55 && R() < .5) { n.sl = 1; ui.bark(n, R.pick(['O taksici!', 'Yolunu değiştir.', 'Bakma, yürü.'])); n.flee(p, 5); break; } if (s > 35 && k < 50 && R() < .35) { n.sl = 1; n.pause = 2; ui.bark(n, R.pick(['Kolay gelsin Deniz!', 'Selamünaleyküm!', 'Eline sağlık!', 'Bizden çay para almazlar sana.'])); break; } } }

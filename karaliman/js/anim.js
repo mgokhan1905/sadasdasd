@@ -74,7 +74,7 @@ const long0 = h => h.gk && h.gk !== 'tabanca' && h.gk !== 'dinamit', L1 = .42, L
 function face(f, u, q) { v4.copy(f).normalize().negate(); v5.copy(u).addScaledVector(v4, -u.dot(v4)).normalize(); v6.crossVectors(v4, v5); return q.setFromRotationMatrix(M4.makeBasis(v6, v4, v5)); }
 // Ses şekli: [çene, genişlik (+yayvan, -yuvarlak), üst dudak]
 const SES = { a: [.15, .1, .5], e: [.1, .6, .45], ı: [.05, .35, .2], i: [.045, .9, .3], o: [.1, -.85, .2], ö: [.09, -.9, .3], u: [.045, -1, .2], ü: [.04, -1, .3], m: [0, .05, -.5], b: [0, 0, -.6], p: [0, 0, -.6], f: [.025, .15, .6], v: [.025, .1, .6], ş: [.03, -.55, .5], ç: [.03, -.5, .5], c: [.035, -.45, .5], j: [.03, -.5, .5], s: [.02, .45, .3], z: [.02, .4, .3], l: [.06, .2, .2], r: [.05, .1, .2], t: [.03, .3, .2], d: [.035, .3, .2], n: [.035, .25, .2], y: [.035, .6, .2], k: [.05, .15, .2], g: [.05, .15, .2], ğ: [.06, .1, .2], h: [.08, .1, .3] }, SUS = [0, 0, 0];
-const MIRIL = 'valla ben sana dedim oğlum o iş öyle olmaz, sabah gel konuşuruz. bu liman kimseye yar olmadı ki abi... geçen gün gördüm, bizim köşede bekliyordu; ';
+const MIRIL = 'valla ben sana dedim oğlum o iş öyle olmaz, sabah gel konuşuruz. bu mahalle kimseye yar olmadı ki abi... geçen gün gördüm, bizim köşede bekliyordu; ';
 const ses = (t, i) => SES[(t[Math.floor(i)] || ' ').toLocaleLowerCase('tr')] || SUS;
 const esG = {}, esMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9 });
 let uretT = 0; // yakın modeller aynı karede yığılmaz, arada uzak hali görünür

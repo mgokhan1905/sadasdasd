@@ -71,7 +71,7 @@ const bak = (x, y, z, X, Y, Z, f) => { camera.position.set(x, y, z); camera.look
 export function* acilis(t) {
   G.cut = 1; document.body.classList.add('cut'); input.skip = 0; const vx = Math.sin(t.a), vz = Math.cos(t.a), gz = sites.gazino.gate; let bitti = 0;
   const CEK = [
-    { s: 6.2, w: 'Deniz', t: 'Bu şehirde herkesin bir borcu var. Kimi paraya borçlu, kimi korkuya.', f: u => { const e = smooth(0, 1, u); bak(lerp(20, 78, e), lerp(33, 20, e), lerp(486, 446, e), lerp(120, 168, e), lerp(6, 11, e), lerp(290, 240, e), 48); }, b: () => ui.card('Kasım 1974', 'Karaliman', 'Yağmurlu bir gece') },
+    { s: 6.2, w: 'Deniz', t: 'Görükle’de herkesin bir borcu var. Kimi paraya borçlu, kimi korkuya.', f: u => { const e = smooth(0, 1, u); bak(lerp(20, 78, e), lerp(33, 20, e), lerp(486, 446, e), lerp(120, 168, e), lerp(6, 11, e), lerp(290, 240, e), 48); }, b: () => ui.card('Kasım 1974', 'Görükle, Bursa', 'Yağmurlu bir gece') },
     { s: 6, w: 'Deniz', t: 'Ben geceleri direksiyondayım. Sormam, duymam, görmem.', f: u => { const e = smooth(0, 1, u); bak(gz.x - lerp(34, 22, e), lerp(9, 2.2, e), gz.z + lerp(15, 9, e), gz.x + 4, lerp(8, 6.5, e), gz.z - 6, 50); } },
     { s: 6.4, w: 'Deniz', t: 'On iki yıl böyle geçti. Ta ki o gece, arka koltuğa yanlış adam binene kadar.', f: u => { const e = smooth(0, 1, u), a = lerp(.55, 1.25, e), r = lerp(7.2, 3.6, e), c = Math.cos(a), s = Math.sin(a); bak(t.x + (vx * c + vz * s) * r, t.y + lerp(.75, 1.35, e), t.z + (vz * c - vx * s) * r, t.x + vx * .3, t.y + 1.0, t.z + vz * .3, lerp(40, 34, e)); }, g: () => { t.vx = vx * 5; t.vz = vz * 5; } },
   ];
