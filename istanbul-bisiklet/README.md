@@ -10,13 +10,15 @@ Tarayıcıda çalışan, birebir ölçekli 3B Karaköy bisiklet oyunu. Three.js 
 - Bina yüksekliği: haritada varsa oradan, yoksa GlobalBuildingAtlas uydu kestirimi × 1,6.
 - Çatı rengi: Sentinel-2 yaz ortancası. Arazi: Copernicus DEM. Ağaç yeri ve boyu: Meta/WRI.
 - Cephe: 18 gerçek fotoğraftan kesilmiş cepheler. Fotoğrafı olan bina kendi cephesini, diğerleri bu cephelerden birini giyer.
-- Yaklaşık olanlar: ağaç türü, tabela rengi, dükkân içi, tramvay boyası, lamba aralığı, uzak camilerin ayrıntıları.
+- Elle kurulan yerler: SUB Hotel Karaköy ve bitişiği, Galata Kulesi Meydanı. Taban çizgisi haritadan; kat düzeni, renk, balkon, cumba ve tabelalar fotoğraflardan okundu, fotoğraflar oyuna kopyalanmadı. SUB duvar resmi (Leo Lunatic) telifli olduğu için sadeleştirilmiş bir çizimdir.
+- Yaklaşık olanlar: elle kurulan binaların arka yüzleri ve kat yükseklikleri, ağaç türü, tabela rengi, dükkân içi, tramvay boyası, lamba aralığı, uzak camilerin ayrıntıları.
 - Canlandırma olanlar: insanlar, araçlar, tramvay seferleri, vapur rotası.
 
 ## Kod
 
 - `js/core.js` veri ve zemin sorguları, `sky.js` ışık ve son işlem, `materials.js` gölgelendiriciler, `world.js` arazi, su, yol, bina, `facades.js` cephe ve tabela dokuları
 - `js/landmarks.js` simge yapılar, köprü, tramvay; `life.js` ağaç, trafik, yaya, vapur; `bike.js` sürüş; `audio.js` ses; `main.js` oyun döngüsü ve arayüz
+- `js/sub.js` SUB Hotel ve komşuları; `js/kule.js` Galata Kulesi Meydanı: binalar, döşeme, bahçe, kafeler
 - `js/models.js` paketli insan ve araç modelleri (GPU'da kemik animasyonu), `street.js` sokak eşyaları, `weather.js` yağmur, `jobs.js` simit kuryeliği ve A* yol tarifi
 - `data/models*.json`, `data/img/` modeller ve dokular. `tools/modeller/` bunları üretir: `gen.js` ara3d ile üretir, `bake.js` meshoptimizer ile paketler, `join.py` birleştirir.
 - `tools/kaynaklar.py` fotoğraf künyelerinden `kaynaklar.html` sayfasını üretir.

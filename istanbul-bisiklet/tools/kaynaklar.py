@@ -11,6 +11,7 @@ def lic(s):
 def ad(k):
     t = k.get('ad') or ''; t = re.sub(r'^File:|\.jpe?g$', '', t, flags=re.I).strip(); return urllib.parse.unquote_plus(t) or 'Adsız fotoğraf'
 row = ''.join(f'<li><img src="data/cephe/{k["i"][0]}.webp" alt="" loading="lazy" width="96" height="96"><div><a href="{e(u)}">{e(ad(k))}</a><br>{e(k["yazar"])}, {lic(k["lisans"])}</div></li>' for u, k in seen.items())
+ref = ''.join(f'<li><div><a href="{e(k["url"].replace("http://", "https://", 1))}">{e(ad(k))}</a><br>{e(k["yazar"])}, {lic(k["lisans"])}</div></li>' for k in json.load(open('tools/kule_foto.json')))
 open('kaynaklar.html', 'w').write(f'''<!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><title>İki Teker Karaköy kaynakları</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>:root{{color-scheme:light}}body{{margin:0;background:#f6f0e2;color:#14243a;font:17px/1.55 Overpass,"Trebuchet MS",sans-serif}}main{{max-width:860px;margin:auto;padding:32px 20px 64px}}h1{{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:18px 0 10px;text-wrap:balance}}h2{{font-size:23px;margin:38px 0 8px}}a{{color:#0f4c93}}p,dd{{max-width:68ch}}ul{{list-style:none;padding:0;margin:16px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px}}li{{display:flex;gap:14px;align-items:flex-start;font-size:15px;line-height:1.4;overflow-wrap:anywhere}}img{{border-radius:4px;flex:none;object-fit:cover}}dt{{font-weight:700;margin-top:14px}}dd{{margin:0}}</style></head>
@@ -19,6 +20,10 @@ open('kaynaklar.html', 'w').write(f'''<!DOCTYPE html>
 <h2>Cephe fotoğrafları</h2>
 <p>{len(seen)} fotoğraf Karaköy, Galata ve Tophane’de çekildi. Her birinden cephe kesildi, perspektifi düzeltildi, ışığı dengelendi ve Real-ESRGAN ile büyütüldü. İşlenmiş görseller, fotoğrafın kendi lisansıyla paylaşılır. Fotoğrafı bulunmayan binalar, bu cephelerden birini giyer.</p>
 <ul>{row}</ul>
+<h2>Elle kurulan yerler</h2>
+<p>Galata Kulesi Meydanı’ndaki binalar şu fotoğraflara bakılarak modellendi. Fotoğraflar oyuna kopyalanmadı.</p>
+<ul>{ref}</ul>
+<p>SUB Hotel Karaköy için bakılan sayfalar: <a href="https://www.subkarakoy.com/">subkarakoy.com</a> ve <a href="https://www.cornucopia.net/guide/listings/hotels/sub-karakoy/">Cornucopia</a>. Duvar resmi Leo Lunatic’in eseridir; oyundaki, sadeleştirilmiş bir çizimdir.</p>
 <h2>Harita ve ölçüm</h2><dl>
 <dt>OpenStreetMap</dt><dd>Yollar, binalar, dükkân adları, tramvay, köprü ve sokak eşyaları. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap katkıcıları</a>, ODbL. Türetilmiş harita verisi de ODbL ile paylaşılır.</dd>
 <dt>Overture Maps</dt><dd>Bina ve yer verisi. <a href="https://docs.overturemaps.org/attribution/">Overture Maps Foundation</a>.</dd>
