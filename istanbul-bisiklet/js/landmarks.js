@@ -4,6 +4,7 @@ import { D, G, DROP, H, ll, lerp, clamp, shore, edgePoint, nearestRoad } from '.
 import { M } from './materials.js';
 import { Kit } from './kit.js';
 import { Buf, Wall, FS, signMesh } from './world.js';
+import { prepareSub, buildSub } from './sub.js';
 const ST = '#cfc4ac', GRY = '#aaa397', LEAD = '#747d85', GOLD = '#d9a02c', TEAL = '#5f8f9b', TEALL = '#8fb9c4', IRON = '#3a4247';
 const by = id => D.blds.find(b => D.meta[b.id]?.id === id), at = (lo, la) => { const [x, z] = ll(lo, la); return { x, z }; };
 export const LM = [
@@ -17,12 +18,14 @@ export const LM = [
   { id: 'persembe', ad: 'Galata Bedesteni', bilgi: 'Perşembe Pazarı’nda dokuz kubbeli Osmanlı çarşısı.', b: '165521621' },
   { id: 'yeralti', ad: 'Yeraltı Camii', bilgi: 'Eski bir kalenin tonozlu mahzeninde.', b: '225989341' },
   { id: 'fransiz', ad: 'Fransız Geçidi', bilgi: 'Karaköy’ün kafelerle dolu tarihî geçidi.', x: 237, z: -118, r: 34 },
+  { id: 'sub', ad: 'SUB Hotel Karaköy', bilgi: 'Necatibey Caddesi 91. Cephesindeki neon karga Leo Lunatic’in.', x: 210.6, z: -241.6, r: 30, py: 7 },
   { id: 'kilicali', ad: 'Kılıç Ali Paşa Camii', bilgi: 'Mimar Sinan’ın geç dönem eseri, 1580’ler.', b: '165574748' },
   { id: 'cesme', ad: 'Tophane Çeşmesi', bilgi: '1732. Mermer yüzleri meyve ve çiçek kabartmalarıyla kaplı.', b: '1051483433' },
   { id: 'nusretiye', ad: 'Nusretiye Camii', bilgi: '1826. II. Mahmud döneminin barok camisi.', b: '498861882' },
   { id: 'eminonu', ad: 'Eminönü', bilgi: 'Köprünün karşı ucu. Yeni Cami tam karşında.', x: -395, z: 600, r: 60 }];
 // yalnızca burada çizilen yapılar: genel bina üreticisi atlar
 export function prepareLandmarks() {
+  prepareSub();
   for (const l of LM) if (l.b) { const b = by(l.b); l.x = b.cx; l.z = b.cz; l.r = 34 + Math.sqrt(b.area) * .5; }
   for (const id of ['23236783', '1051483433', '1154598414', '1204026749']) { const b = by(id); if (b) b.skip = 1; }
   for (const id of ['23236783']) { const b = by(id); b.h = 62.6; } by('1051483433').h = 8;
@@ -118,6 +121,7 @@ function bridge(scene, add, F, W) {
     for (const v of [-1, 1]) for (let s = a + 3; s < b - 10; s += 12) { const y = Math.min(B.y(s), B.y(s + 11.4)); if (y - fl < 4.2) continue; const z = v * (HW - 5.4), p = B.W(s, z), q = B.W(s + 11.4, z), [P, Q] = v > 0 ? [q, p] : [p, q], yh = fl + 2.75, up = y - 1.7; W.q(P[0], P[1], Q[0], Q[1], fl + .35, yh, [-5.7, 1.2, 5.7, -1.2], dark, [0, 2, (ni * .618) % 1, 0], 11.4, 2.4); W.q(P[0], P[1], Q[0], Q[1], fl, fl + .35, [0, 0, 1, 1], wood, [0, 1, .3, 0], 1, 1); W.q(P[0], P[1], Q[0], Q[1], yh, up, [0, 0, 1, 1], dark, [0, 1, .3, 0], 1, 1); ni++; bays.push({ s: s + 5.7, v, a: [P, Q, -B.u[1] * v, B.u[0] * v, yh + .06] }); } }
   for (const [s, v, , i] of left) { let b = null; for (const q of bays) if (!q.o && q.v === Math.sign(v || 1) && Math.abs(q.s - s) < 45 && (!b || Math.abs(q.s - s) < Math.abs(b.s - s))) b = q; if (b) { b.o = 1; const [P, Q, nx, nz, y] = b.a; D.gbSigns.push([P, Q, nx, nz, y, i, 11.4]); } } signMesh(scene, D.gbSigns);
   add(k, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .12 })); const lm = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true }); const gm = g.mesh(lm, scene, false); gm.layers.enable(1); gm.onBeforeRender = () => lm.color.setScalar(G.night.value > .25 ? 7 : .7);
+  buildSub(scene);
 }
 // --- T1 tramvayı: gerçek ray çizgileri, havai hat, işleyen araçlar
 function tram(scene, add) {
