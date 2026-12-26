@@ -39,7 +39,10 @@ export function makeBike(scene) {
       const gr = v(-.07, .352, s * .275).applyAxisAngle(UP, steer.rotation.y).add(steer.position), g = v(-gr.z, gr.y, gr.x), qw = new THREE.Quaternion().setFromAxisAngle(UP, steer.rotation.y), pm = P0[l.m].p.clone().sub(P0[l.w].p).applyQuaternion(qw), wr = g.clone().addScaledVector(pm, -.95).add(v(0, .012, -.01)), so = PO[l.a].p.clone(), el = ik(so, wr, l.A1, l.A2, v(-s * .55, -1, -.5)); aim(l.a, l.e, so, el); aim(l.e, l.w, el, wr); rigid(l.wk, l.w, qw, wr); });
     rd.bones.forEach((b, i) => b.matrixWorld.compose(PO[i].p, PO[i].q, hideHead && headK.includes(i) ? tiny : one)); helmet.visible = !hideHead; qA.copy(PO[HD].q).multiply(qB.copy(P0[HD].q).invert()); helmet.quaternion.copy(qA); helmet.position.copy(v(0, .098, .022).applyQuaternion(qA)).add(PO[HD].p); };
   const col = (x, z) => { const b = bldAt(x, z) || D.engel?.(x, z); return b && b.y0 < st.pos.y + 3 && st.pos.y < b.top ? b : null; };
-  return { root, st, lean, paint, beam, lampM, ground, rider: rd, set hideHead(x) { hideHead = x; },
+  // park hâli: sürücü yok, ayaklık açık, hafif yana yatık
+  const ayak = new THREE.Group(); { const q = new Kit(); q.tube('#2a2a2a', [-.06, .27, -.05], [-.02, .012, -.19], .009, 7); q.mesh(M.prop, ayak); ayak.visible = false; lean.add(ayak); }
+  const parkEt = v => { rg.visible = !v; ayak.visible = !!v; if (v) lean.rotation.set(-.09, 0, st.pitch, 'YZX'); };
+  return { root, st, parkEt, lean, paint, beam, lampM, ground, rider: rd, set hideHead(x) { hideHead = x; },
     warp(x, z, yaw) { st.pos.set(x, 0, z); st.y = ground(x, z, 1e9).y; st.pos.y = st.y; st.yaw = yaw; st.sp = 0; st.vy = 0; st.st = 0; },
     update(dt, inp, obst) {
       const g0 = ground(st.pos.x, st.pos.z, st.pos.y), cs = Math.cos(st.yaw), sn = Math.sin(st.yaw), q = g0.q, off = !q, gA = ground(st.pos.x + cs * .8, st.pos.z - sn * .8, st.pos.y).y, gB = ground(st.pos.x - cs * .8, st.pos.z + sn * .8, st.pos.y).y, gr = clamp((gA - gB) / 1.6, -.4, .4); const surf = q ? q.e.surf : -1, onW = q && q.d > q.e.w / 2;

@@ -23,7 +23,7 @@ open('kaynaklar.html', 'w').write(f'''<!DOCTYPE html>
 <h2>Elle kurulan yerler</h2>
 <p>Galata Kulesi Meydanı’ndaki binalar şu fotoğraflara bakılarak modellendi. Bu binaların yüzüne fotoğraf kaplanmadı.</p>
 <ul>{ref}</ul>
-<p>SUB Hotel Karaköy için bakılan sayfalar: <a href="https://www.subkarakoy.com/">subkarakoy.com</a> ve <a href="https://www.cornucopia.net/guide/listings/hotels/sub-karakoy/">Cornucopia</a>. Duvar resmi Leo Lunatic’in eseridir; oyundaki, sadeleştirilmiş bir çizimdir.</p>
+<p>SUB Hotel Karaköy için bakılan sayfalar: <a href="https://www.subkarakoy.com/">subkarakoy.com</a> ve <a href="https://www.cornucopia.net/guide/listings/hotels/sub-karakoy/">Cornucopia</a>. Otelin içi için sitenin <a href="https://www.subkarakoy.com/gallery">galeri</a>, <a href="https://www.subkarakoy.com/sub-pub">SUB Pub</a>, <a href="https://www.subkarakoy.com/accommodation">konaklama</a> ve <a href="https://www.subkarakoy.com/events">etkinlik</a> sayfalarındaki fotoğraflara bakıldı; hiçbiri oyuna kopyalanmadı. Duvar resmi Leo Lunatic’in, lobideki tablolar Aaron Sharp Goodstone’un eseridir; oyundakiler, yerlerini gösteren sade çizimlerdir.</p>
 <h2>Harita ve ölçüm</h2><dl>
 <dt>OpenStreetMap</dt><dd>Yollar, binalar, dükkân adları, tramvay, köprü ve sokak eşyaları. © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap katkıcıları</a>, ODbL. Türetilmiş harita verisi de ODbL ile paylaşılır.</dd>
 <dt>Overture Maps</dt><dd>Bina ve yer verisi. <a href="https://docs.overturemaps.org/attribution/">Overture Maps Foundation</a>.</dd>

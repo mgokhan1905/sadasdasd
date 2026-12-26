@@ -19,7 +19,7 @@ export const LM = [
   { id: 'persembe', ad: 'Galata Bedesteni', bilgi: 'Perşembe Pazarı’nda dokuz kubbeli Osmanlı çarşısı.', b: '165521621' },
   { id: 'yeralti', ad: 'Yeraltı Camii', bilgi: 'Eski bir kalenin tonozlu mahzeninde.', b: '225989341' },
   { id: 'fransiz', ad: 'Fransız Geçidi', bilgi: 'Karaköy’ün kafelerle dolu tarihî geçidi.', x: 237, z: -118, r: 34 },
-  { id: 'sub', ad: 'SUB Hotel Karaköy', bilgi: 'Necatibey Caddesi 91. Cephesindeki neon karga Leo Lunatic’in.', x: 210.6, z: -241.6, r: 30, py: 7 },
+  { id: 'sub', ad: 'SUB Hotel Karaköy', bilgi: 'Necatibey Caddesi 91. Bisikletten inip içeri girebilirsin: lobi, SUB Pub, oda ve teras.', x: 210.6, z: -241.6, r: 30, py: 7 },
   { id: 'kilicali', ad: 'Kılıç Ali Paşa Camii', bilgi: 'Mimar Sinan’ın geç dönem eseri, 1580’ler.', b: '165574748' },
   { id: 'cesme', ad: 'Tophane Çeşmesi', bilgi: '1732. Mermer yüzleri meyve ve çiçek kabartmalarıyla kaplı.', b: '1051483433' },
   { id: 'nusretiye', ad: 'Nusretiye Camii', bilgi: '1826. II. Mahmud döneminin barok camisi.', b: '498861882' },
