@@ -9,10 +9,10 @@ const ID = { sub: '179456722', smart: '225610484', garaj: '225610474', pembe: '2
 const HGT = { sub: 20.2, smart: 15.6, garaj: 6.3, pembe: 13.8, gri: 19.4, somon: 16.6 };
 const by = id => D.blds.find(b => D.meta[b.id]?.id === id);
 export function prepareSub() { for (const n in ID) { const b = by(ID[n]); if (b) { b.skip = 1; b.h = HGT[n]; } } }
-const rnd = s => () => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x6D2B79F5 | 0; return ((s ^ s >>> 13) >>> 0) / 4294967296; };
+export const rnd = s => () => { s = Math.imul(s ^ s >>> 15, 2246822519) + 0x6D2B79F5 | 0; return ((s ^ s >>> 13) >>> 0) / 4294967296; };
 // cephe çerçevesi: A solda, B sağda (sokaktan bakışta); s boyunca, o dışa, y mutlak
-const frame = (A, B) => { const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), u = [dx / L, dz / L], n = [-u[1], u[0]]; return { A, B, L, u, n, a: Math.atan2(-u[1], u[0]), P: (s, o, y) => [A[0] + u[0] * s + n[0] * o, y, A[1] + u[1] * s + n[1] * o] }; };
-class Duvar {
+export const frame = (A, B) => { const dx = B[0] - A[0], dz = B[1] - A[1], L = Math.hypot(dx, dz), u = [dx / L, dz / L], n = [-u[1], u[0]]; return { A, B, L, u, n, a: Math.atan2(-u[1], u[0]), P: (s, o, y) => [A[0] + u[0] * s + n[0] * o, y, A[1] + u[1] * s + n[1] * o] }; };
+export class Duvar {
   constructor() { this.p = []; this.t = []; this.c = []; this.i = []; }
   quad(a, b, c, d, uv, col) { const k = this.p.length / 3; this.p.push(...a, ...b, ...c, ...d); this.t.push(...uv); for (let i = 0; i < 4; i++) this.c.push(col.r, col.g, col.b); this.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
   // düz panel; uv verilmezse metre
@@ -26,9 +26,9 @@ class Duvar {
   roof(b, y, col) { const v = []; for (let i = 0; i < b.n; i++) v.push(new THREE.Vector2(b.p[i * 2], b.p[i * 2 + 1])); for (const t of THREE.ShapeUtils.triangulateShape(v, [])) { let [p, q, r] = t.map(i => v[i]); if ((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x) > 0) [q, r] = [r, q]; const k = this.p.length / 3; for (const e of [p, q, r]) { this.p.push(e.x, y, e.y); this.t.push(e.x / 3, e.y / 3); this.c.push(col.r, col.g, col.b); } this.i.push(k, k + 1, k + 2); } }
   mesh(mat, scene, sh = true) { if (!this.i.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.t, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = sh; m.layers.enable(1); scene.add(m); return m; }
 }
-const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+export const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 // yumuşak kapalı leke, yüzde koordinat
-const leke = (x, W, h, c, p) => { x.fillStyle = c; x.beginPath(); const n = p.length, q = i => [p[(i + n) % n][0] * W / 100, p[(i + n) % n][1] * h / 100], m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; let s = m(q(0), q(1)); x.moveTo(...s); for (let i = 1; i <= n; i++) x.quadraticCurveTo(...q(i), ...m(q(i), q(i + 1))); x.closePath(); x.fill(); };
+export const leke = (x, W, h, c, p) => { x.fillStyle = c; x.beginPath(); const n = p.length, q = i => [p[(i + n) % n][0] * W / 100, p[(i + n) % n][1] * h / 100], m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; let s = m(q(0), q(1)); x.moveTo(...s); for (let i = 1; i <= n; i++) x.quadraticCurveTo(...q(i), ...m(q(i), q(i + 1))); x.closePath(); x.fill(); };
 const MOR = '#5d63a6', NANE = '#b4d0bf', KREM = '#cfc0a4', TUR = '#dd5a30', DUV = '#383937';
 const ON = [
   [MOR, [[-4, -4], [12, -4], [20, 12], [38, 30], [26, 27], [15, 14], [3, 10]]], [MOR, [[32, -4], [43, -4], [40, 14], [40, 34], [49, 56], [44, 66], [38, 46], [33, 22]]], [MOR, [[60, -4], [71, -4], [71, 16], [62, 27], [80, 40], [66, 36], [50, 24], [58, 18]]],

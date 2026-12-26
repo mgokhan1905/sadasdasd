@@ -5,6 +5,7 @@ import { M } from './materials.js';
 import { Kit } from './kit.js';
 import { Buf, Wall, FS, signMesh } from './world.js';
 import { prepareSub, buildSub } from './sub.js';
+import { prepareKule, buildKule } from './kule.js';
 const ST = '#cfc4ac', GRY = '#aaa397', LEAD = '#747d85', GOLD = '#d9a02c', TEAL = '#5f8f9b', TEALL = '#8fb9c4', IRON = '#3a4247';
 const by = id => D.blds.find(b => D.meta[b.id]?.id === id), at = (lo, la) => { const [x, z] = ll(lo, la); return { x, z }; };
 export const LM = [
@@ -25,7 +26,7 @@ export const LM = [
   { id: 'eminonu', ad: 'Eminönü', bilgi: 'Köprünün karşı ucu. Yeni Cami tam karşında.', x: -395, z: 600, r: 60 }];
 // yalnızca burada çizilen yapılar: genel bina üreticisi atlar
 export function prepareLandmarks() {
-  prepareSub();
+  prepareSub(); prepareKule();
   for (const l of LM) if (l.b) { const b = by(l.b); l.x = b.cx; l.z = b.cz; l.r = 34 + Math.sqrt(b.area) * .5; }
   for (const id of ['23236783', '1051483433', '1154598414', '1204026749']) { const b = by(id); if (b) b.skip = 1; }
   for (const id of ['23236783']) { const b = by(id); b.h = 62.6; } by('1051483433').h = 8;
@@ -58,7 +59,7 @@ export function buildLandmarks(scene) {
   const drum = (x, z, r, y0, y1, kd, l, col = WHITE, m = 12, seg = 48) => { for (let i = 0; i < seg; i++) { const a = -i / seg * 6.2832, b = -(i + 1) / seg * 6.2832, p = 6.2832 * r / seg; W.q(x + Math.cos(b) * r, z + Math.sin(b) * r, x + Math.cos(a) * r, z + Math.sin(a) * r, y0, y1, [i * p / m, -y1 / m, (i + 1) * p / m, -y0 / m], col, [l, kd, .4, 0], m, m); } };
   const boxW = (x, z, a, w, d, y0, y1, kd, l, col, m = 6) => { const c = Math.cos(a), s = Math.sin(a), P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [x + i * w / 2 * c + j * d / 2 * s, z - i * w / 2 * s + j * d / 2 * c]); for (let i = 0; i < 4; i++) { const A = P[i], B = P[(i + 1) % 4], L = i % 2 ? d : w; W.q(A[0], A[1], B[0], B[1], y0, y1, [0, -y1 / m, L / m, -y0 / m], col, [l, kd, .3, 0], m, m); } };
   { // --- Galata Kulesi: 62,59 m, külah 10,94 m (OSM); taş dokusu kulenin kendi fotoğrafı
-    const b = by('23236783'), x = b.cx, z = b.cz, y = H(x, z) - .5, R = 8.25, T = y + 62.59 + .5, kl = lay('kule'), k = new Kit().at(x, 0, z); k.box('#33302b', 0, y + 3.2, R + .02, 1.7, 3.6, .12); k.box(ST, 0, y + .5, R + 1.4, 4.2, 1, 3.2); k.box(ST, 0, y + .9, R + .7, 3.4, .8, 1.8);
+    const b = by('23236783'), x = b.cx, z = b.cz, y = H(x, z) - .5, R = 8.25, T = y + 62.59 + .5, kl = lay('kule'), k = new Kit().at(x, 0, z); k.at(x, 0, z, Math.atan2(-4.5, 7.2)); k.box('#33302b', 0, y + 3.2, R + .02, 1.7, 3.6, .12); k.box(ST, 0, y + .5, R + 1.4, 4.2, 1, 3.2); k.box(ST, 0, y + .9, R + .7, 3.4, .8, 1.8); k.at(x, 0, z, Math.atan2(-.45, -.9)); k.box('#e2ddd0', 0, y + 3.3, R + .06, 1.25, 2.7, .16); k.box('#cfc8b8', 0, y + 1.9, R + .1, 1.45, .14, .22); k.box('#cfc8b8', 0, y + 4.7, R + .1, 1.45, .12, .22); k.at(x, 0, z);
     drum(x, z, R + .35, y - 3, y + 1.4, 0, kl); drum(x, z, R, y + 1.4, y + 40.6, 0, kl);
     const y1 = y + 40.6; k.lathe(GRY, [[R, 0], [R + .55, .35], [R + .55, .9], [R + .3, 1]], 0, y1, 0, 48); drum(x, z, R + .3, y1 + 1, y1 + 5.8, 0, kl); for (let i = 0; i < 14; i++) { const a = (i + .5) / 14 * 6.2832, X = Math.cos(a) * (R + .28), Z = Math.sin(a) * (R + .28); k.box('#26282b', X, y1 + 3, Z, .5, 2.7, 1.7, 0, -a, 0); k.add(new THREE.CylinderGeometry(.85, .85, .5, 14).rotateZ(Math.PI / 2), '#26282b', X, y1 + 4.35, Z, 0, -a, 0); k.add(new THREE.TorusGeometry(1.05, .17, 6, 12, Math.PI).rotateY(Math.PI / 2), GRY, Math.cos(a) * (R + .5), y1 + 4.3, Math.sin(a) * (R + .5), 0, -a, 0); }
     k.lathe(GRY, [[R + .3, 0], [R + 1.05, .5], [R + 1.05, .75], [R - 1, .75]], 0, y1 + 5.8, 0, 48); for (let i = 0; i < 72; i++) { const a = i / 72 * 6.2832; k.cyl(IRON, Math.cos(a) * (R + .9), y1 + 7.1, Math.sin(a) * (R + .9), .025, 1.1, .025, 4); } for (const h of [7.62, 7.1]) k.add(new THREE.TorusGeometry(R + .9, .035, 5, 72).rotateX(Math.PI / 2), IRON, 0, y1 + h, 0);
@@ -93,7 +94,7 @@ export function buildLandmarks(scene) {
     for (const [t, r] of [[.21, 1.0], [.62, .95]]) { const q = P(t * L, 0); k.cyl(c, q[0], Y(t) + .1, q[1], r, 2.4, r * .95, 20); k.ball('#4d6b3a', q[0], Y(t) + 1.55, q[1], r * .85, .5, r * .85, 10); } add(k, M.stone); D.kamondo = { A, C }; }
   bridge(scene, add, F, W); tram(scene, add);
   { // --- surlar ve çitler: OSM çizgileri
-    const kl = lay('kule'); for (const l of D.props.wall) for (let i = 0; i < l.length - 1; i++) { const [x, z] = l[i], [X, Z] = l[i + 1], d = Math.hypot(X - x, Z - z), n = Math.max(1, Math.ceil(d / 6)), a = -Math.atan2(Z - z, X - x); for (let j = 0; j < n; j++) { const t = (j + .5) / n, cx = lerp(x, X, t), cz = lerp(z, Z, t), y = H(cx, cz); boxW(cx, cz, a, d / n, 1.5, y - 1, y + 4.2, 0, kl, WHITE, 12); const k = new Kit().at(cx, 0, cz, a); k.box('#8a8377', 0, y + 4.25, 0, d / n, .16, 1.55); add(k, M.stone); } }
+    const kl = lay('kule'); for (const l of D.props.wall) for (let i = 0; i < l.length - 1; i++) { const [x, z] = l[i], [X, Z] = l[i + 1], d = Math.hypot(X - x, Z - z), n = Math.max(1, Math.ceil(d / 6)), a = -Math.atan2(Z - z, X - x); for (let j = 0; j < n; j++) { const t = (j + .5) / n, cx = lerp(x, X, t), cz = lerp(z, Z, t), kb = Math.hypot(cx + 192, cz + 237) < 45, y = H(cx, cz), u = Math.hypot(cx + 192, cz + 237), hh = kb ? Math.max(y, H(cx - (cx + 192) / u * 3, cz - (cz + 237) / u * 3)) - y + .75 : 4.2; boxW(cx, cz, a, d / n, kb ? .9 : 1.5, y - 1, y + hh, 0, kl, WHITE, 12); const k = new Kit().at(cx, 0, cz, a); k.box('#8a8377', 0, y + hh + .05, 0, d / n, .16, kb ? .95 : 1.55); add(k, M.stone); } }
     const k = new Kit(); for (const [ty, l] of D.props.fence) for (let i = 0; i < l.length - 1; i++) { const [x, z] = l[i], [X, Z] = l[i + 1], d = Math.hypot(X - x, Z - z); if (d < .4) continue; const n = Math.max(1, Math.ceil(d / 2.4)), wall = /wall|retaining/.test(ty); for (let j = 0; j < n; j++) { const a = [lerp(x, X, j / n), lerp(z, Z, j / n)], b = [lerp(x, X, (j + 1) / n), lerp(z, Z, (j + 1) / n)], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], q = nearestRoad(m[0], m[1], 8, e => !e.br); if (q && q.d < q.e.w / 2) continue; const ya = H(...a), yb = H(...b); if (shore(...m) < -1) continue; if (wall) k.box('#b0a898', m[0], (ya + yb) / 2 + .5, m[1], d / n + .05, 2, .3, 0, -Math.atan2(Z - z, X - x), 0); else { k.cyl(IRON, a[0], ya + .55, a[1], .03, 1.1, .03, 5); for (const h of [.35, .7, 1.05]) k.tube(IRON, [a[0], ya + h, a[1]], [b[0], yb + h, b[1]], .018, 4); } } } if (k.g.length) add(k, M.prop); }
   { const g = F.geo(), m = new THREE.Mesh(g, M.facade); m.castShadow = m.receiveShadow = true; m.layers.enable(1); m.frustumCulled = false; scene.add(m); }
   { // --- Kız Kulesi (uzakta, gerçek yerinde)
@@ -121,7 +122,7 @@ function bridge(scene, add, F, W) {
     for (const v of [-1, 1]) for (let s = a + 3; s < b - 10; s += 12) { const y = Math.min(B.y(s), B.y(s + 11.4)); if (y - fl < 4.2) continue; const z = v * (HW - 5.4), p = B.W(s, z), q = B.W(s + 11.4, z), [P, Q] = v > 0 ? [q, p] : [p, q], yh = fl + 2.75, up = y - 1.7; W.q(P[0], P[1], Q[0], Q[1], fl + .35, yh, [-5.7, 1.2, 5.7, -1.2], dark, [0, 2, (ni * .618) % 1, 0], 11.4, 2.4); W.q(P[0], P[1], Q[0], Q[1], fl, fl + .35, [0, 0, 1, 1], wood, [0, 1, .3, 0], 1, 1); W.q(P[0], P[1], Q[0], Q[1], yh, up, [0, 0, 1, 1], dark, [0, 1, .3, 0], 1, 1); ni++; bays.push({ s: s + 5.7, v, a: [P, Q, -B.u[1] * v, B.u[0] * v, yh + .06] }); } }
   for (const [s, v, , i] of left) { let b = null; for (const q of bays) if (!q.o && q.v === Math.sign(v || 1) && Math.abs(q.s - s) < 45 && (!b || Math.abs(q.s - s) < Math.abs(b.s - s))) b = q; if (b) { b.o = 1; const [P, Q, nx, nz, y] = b.a; D.gbSigns.push([P, Q, nx, nz, y, i, 11.4]); } } signMesh(scene, D.gbSigns);
   add(k, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .55, metalness: .12 })); const lm = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true }); const gm = g.mesh(lm, scene, false); gm.layers.enable(1); gm.onBeforeRender = () => lm.color.setScalar(G.night.value > .25 ? 7 : .7);
-  buildSub(scene);
+  buildSub(scene); buildKule(scene);
 }
 // --- T1 tramvayı: gerçek ray çizgileri, havai hat, işleyen araçlar
 function tram(scene, add) {
