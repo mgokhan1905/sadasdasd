@@ -3,6 +3,9 @@ import * as THREE from 'three';
 export const G = { time: { value: 0 }, night: { value: 0 }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() },
   zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, cloud: { value: .5 }, cloudCol: { value: new THREE.Color() },
   ground: { value: null }, noise: { value: null }, fogD: { value: 1 / 9000 }, player: { value: new THREE.Vector3() }, treeR: { value: 130 }, wet: { value: 0 }, rain: { value: 0 } };
+// Karaköy: yerel metre düzlemi, x doğu, z güney
+export const LON0 = 28.9765, LAT0 = 41.0235, MX = 111320 * Math.cos(LAT0 * Math.PI / 180), MZ = 111132, ll = (lo, la) => [(lo - LON0) * MX, -(la - LAT0) * MZ];
+export const GA = { x: -2400, z: -2400, w: 6400, h: 4800 };   // zemin maskesinin kapsadığı alan
 export const DROP = .22;                       // arazi, yol yüzeyinin bu kadar altında çizilir
 export const D = {};
 const raw = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Int16Array(u.buffer); };
@@ -19,11 +22,11 @@ export class Hash {
 }
 const none = [];
 export async function load(progress) {
-  const files = ['terrain', 'roads', 'buildings', 'props', 'coast'], out = {}; let done = 0;
-  const tick = t => progress(++done / 6 * .45, t);
+  const files = ['terrain', 'roads', 'buildings', 'props', 'coast', 'far', 'facades'], out = {}; let done = 0;
+  const tick = t => progress(++done / 8 * .45, t);
   await Promise.all([...files.map(async f => { const r = await fetch(`data/${f}.json`); if (!r.ok) throw Error(f + ' yüklenemedi (' + r.status + ')'); out[f] = await r.json(); tick('Harita verisi iniyor'); }),
     new Promise((ok, no) => { const im = new Image(); im.onload = () => { D.img = im; tick('Harita verisi iniyor'); ok(); }; im.onerror = () => no(Error('ground.png yüklenemedi')); im.src = 'data/ground.png'; })]);
-  const t = out.terrain; D.T = { ...t, h_: t.h, h: raw(t.data) }; D.coast = out.coast; D.props = out.props; D.trees = raw(out.props.trees); D.inner = out.props.inner;
+  const t = out.terrain; D.T = { ...t, h_: t.h, h: raw(t.data) }; D.coast = out.coast; D.props = out.props; D.trees = raw(out.props.trees); D.fac = out.facades; D.meta = out.buildings.meta; const u8 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)); D.cati = u8(out.buildings.cati); D.far = { d: raw(out.far.data), c: u8(out.far.cati), n: out.far.n }; D.inner = out.props.inner;
   // zemin maskesi
   const c = document.createElement('canvas'); c.width = D.img.width / 2 | 0; c.height = D.img.height / 2 | 0; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(D.img, 0, 0, c.width, c.height);
   const px = x.getImageData(0, 0, c.width, c.height).data; D.mw = c.width; D.mh = c.height; D.mask = new Uint8Array(c.width * c.height * 2); for (let i = 0, n = c.width * c.height; i < n; i++) { D.mask[i * 2] = px[i * 4]; D.mask[i * 2 + 1] = px[i * 4 + 1]; }
@@ -31,8 +34,8 @@ export async function load(progress) {
   // yollar
   const R = out.roads, a = raw(R.data), E = D.edges = []; D.names = R.names; D.adj = Array.from({ length: R.nodes }, () => []); D.segs = new Hash(24); D.cls = R.cls;
   for (let i = 0; i < a.length;) {
-    const n = a[i], p = new Float32Array(n * 3), e = { id: E.length, c: R.cls[a[i + 1]], w: a[i + 2] / 10, sw: a[i + 3] / 10, ow: a[i + 4] & 1, br: a[i + 4] & 2, name: a[i + 5] >= 0 ? R.names[a[i + 5]] : '', a: a[i + 6] | a[i + 7] << 15, b: a[i + 8] | a[i + 9] << 15, p, n, s: new Float32Array(n) };
-    for (let k = 0, q = i + 10; k < n; k++, q += 3) { p[k * 3] = a[q] / 5; p[k * 3 + 1] = a[q + 2] / 20; p[k * 3 + 2] = a[q + 1] / 5; if (k) e.s[k] = e.s[k - 1] + Math.hypot(p[k * 3] - p[k * 3 - 3], p[k * 3 + 2] - p[k * 3 - 1]); }
+    const n = a[i], p = new Float32Array(n * 3), e = { id: E.length, c: R.cls[a[i + 1]], w: a[i + 2] / 10, sw: a[i + 3] / 10, ow: a[i + 4] & 1, br: a[i + 4] & 2, su: a[i + 4] >> 2 & 7, lit: a[i + 4] >> 5 & 1, name: a[i + 5] >= 0 ? R.names[a[i + 5]] : '', a: a[i + 6] | a[i + 7] << 15, b: a[i + 8] | a[i + 9] << 15, p, n, s: new Float32Array(n) };
+    for (let k = 0, q = i + 10; k < n; k++, q += 3) { p[k * 3] = a[q] / 10; p[k * 3 + 1] = a[q + 2] / 20; p[k * 3 + 2] = a[q + 1] / 10; if (k) e.s[k] = e.s[k - 1] + Math.hypot(p[k * 3] - p[k * 3 - 3], p[k * 3 + 2] - p[k * 3 - 1]); }
     e.L = e.s[n - 1]; E.push(e); D.adj[e.a].push(e); D.adj[e.b].push(e); i += 10 + n * 3;
     const m = e.w / 2 + e.sw + 1; for (let k = 0; k < n - 1; k++) { const X = p[k * 3], Z = p[k * 3 + 2], X2 = p[k * 3 + 3], Z2 = p[k * 3 + 5]; D.segs.box(Math.min(X, X2) - m, Math.min(Z, Z2) - m, Math.max(X, X2) + m, Math.max(Z, Z2) + m, e.id * 256 + k); }
   }
@@ -40,7 +43,7 @@ export async function load(progress) {
   const b = raw(out.buildings.data), B = D.blds = []; D.bh = new Hash(32);
   for (let i = 0; i < b.length;) {
     const n = b[i], p = new Float32Array(n * 2); let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, ar = 0;
-    for (let k = 0; k < n * 2; k += 2) { const X = p[k] = b[i + 5 + k] / 5, Z = p[k + 1] = b[i + 6 + k] / 5; x0 = Math.min(x0, X); x1 = Math.max(x1, X); z0 = Math.min(z0, Z); z1 = Math.max(z1, Z); }
+    for (let k = 0; k < n * 2; k += 2) { const X = p[k] = b[i + 5 + k] / 10, Z = p[k + 1] = b[i + 6 + k] / 10; x0 = Math.min(x0, X); x1 = Math.max(x1, X); z0 = Math.min(z0, Z); z1 = Math.max(z1, Z); }
     for (let k = 0; k < n; k++) { const l = (k + 1) % n; ar += p[k * 2] * p[l * 2 + 1] - p[l * 2] * p[k * 2 + 1]; }
     if (ar < 0) for (let k = 0; k < n >> 1; k++) { const l = n - 1 - k; for (const o of [0, 1]) { const t = p[k * 2 + o]; p[k * 2 + o] = p[l * 2 + o]; p[l * 2 + o] = t; } }
     const o = { id: B.length, p, n, t: b[i + 1], h: b[i + 2] / 20, y0: b[i + 3] / 20, y1: b[i + 4] / 20, x0, z0, x1, z1, area: Math.abs(ar) / 2, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 };
@@ -52,7 +55,7 @@ export function H(x, z) {
   return .05 * (a + b <= 1 ? p + (q - p) * a + (r - p) * b : s + (r - s) * (1 - a) + (q - s) * (1 - b));
 }
 // >0 kara, <0 deniz (metre)
-export function shore(x, z) { const T = D.T, u = clamp((x - T.x0) / 5 - .5, 0, D.mw - 2), v = clamp((z - T.z0) / 5 - .5, 0, D.mh - 2), i = u | 0, j = v | 0, a = u - i, b = v - j, m = D.mask, o = (j * D.mw + i) * 2, w = D.mw * 2; return ((m[o] * (1 - a) + m[o + 2] * a) * (1 - b) + (m[o + w] * (1 - a) + m[o + w + 2] * a) * b - 127) / 127 * 40; }
+export function shore(x, z) { const T = D.T, u = clamp((x - T.x0) / 4 - .5, 0, D.mw - 2), v = clamp((z - T.z0) / 4 - .5, 0, D.mh - 2), i = u | 0, j = v | 0, a = u - i, b = v - j, m = D.mask, o = (j * D.mw + i) * 2, w = D.mw * 2; return ((m[o] * (1 - a) + m[o + 2] * a) * (1 - b) + (m[o + w] * (1 - a) + m[o + w + 2] * a) * b - 127) / 127 * 40; }
 export function segPoint(x, z, id) { const e = D.edges[id >> 8], k = (id & 255) * 3, p = e.p, dx = p[k + 3] - p[k], dz = p[k + 5] - p[k + 2], t = clamp(((x - p[k]) * dx + (z - p[k + 2]) * dz) / (dx * dx + dz * dz || 1), 0, 1), qx = p[k] + dx * t - x, qz = p[k + 2] + dz * t - z; return { e, k: id & 255, t, d: Math.hypot(qx, qz), y: p[k + 1] + (p[k + 4] - p[k + 1]) * t }; }
 export function roadAt(x, z, y = 1e9, extra = 0) {
   let best = null, bs = 1e9; for (const id of D.segs.at(x, z)) { const q = segPoint(x, z, id); if (q.e.br && q.y > y + 1.6) continue; const lim = q.e.w / 2 + q.e.sw + extra; if (q.d > lim) continue; const s = q.d - q.e.w / 2 - (q.e.br && y < 1e8 && Math.abs(q.y - y) < 2.5 ? 50 : 0); if (s < bs) { bs = s; best = q; } } return best;

@@ -2,8 +2,8 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>İki Teker İstanbul</title>
-<meta name="claude:search" content="Üç boyutlu İstanbul bisiklet oyunu. Üsküdar, Kadıköy ve Beşiktaş'ın gerçek sokaklarında, birebir ölçekte serbest sürüş. Vapura binilir, köprüden geçilir, 14 durak keşfedilir. Simit kuryeliği yapılır, yağmurda ıslak sokaklarda sürülür. Sabah, öğle, gün batımı ve gece ışığı var. Open world cycling game, Istanbul, Bosphorus, bike simulator.">
+<title>İki Teker Karaköy</title>
+<meta name="claude:search" content="Üç boyutlu Karaköy bisiklet oyunu. Galata Kulesi, Galata Köprüsü, Bankalar Caddesi ve Tophane gerçek harita verisi ve gerçek cephe fotoğraflarıyla, birebir ölçekte. Vapura binilir, tramvay geçer, 14 durak keşfedilir. Open world cycling game, Karaköy, Galata, Istanbul, bike simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap">
 <style>
@@ -37,9 +37,9 @@ h1{margin:auto 0 0;font-weight:900;font-size:clamp(42px,7.4vw,92px);line-height:
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head>
 <body>
-<canvas id="c" aria-label="Üç boyutlu İstanbul"></canvas>
+<canvas id="c" aria-label="Üç boyutlu Karaköy"></canvas>
 <div id="hud" hidden>
-  <div id="plate"><div id="di">Üsküdar</div><div id="st">Üsküdar Sahil Yolu</div></div>
+  <div id="plate"><div id="di">Karaköy</div><div id="st">Karaköy Meydanı</div></div>
   <div id="radar"><canvas id="mini" width="352" height="352"></canvas><div id="tg"></div></div>
   <div id="speed"><span id="spd">0</span><div>km/sa<br><span id="gr">düz yol</span><br><span id="km">0,0</span> km yol</div></div>
   <div id="acts"><button data-a="KeyG"><kbd>G</kbd><span id="gb">Simit kuryesi</span></button><button data-a="KeyC"><kbd>C</kbd>Kamera</button><button data-a="KeyT"><kbd>T</kbd><span id="clock">Gün batımı</span></button><button data-a="KeyY"><kbd>Y</kbd><span id="wx">Açık hava</span></button><button data-a="KeyM"><kbd>M</kbd>Harita</button><button data-a="KeyB"><kbd>B</kbd>Zil</button><button data-a="KeyR"><kbd>R</kbd>Yola dön</button><button data-a="KeyN" class="k"><kbd>N</kbd>Ses</button><button data-a="Escape"><kbd>Esc</kbd>Menü</button></div>
@@ -50,16 +50,16 @@ h1{margin:auto 0 0;font-weight:900;font-size:clamp(42px,7.4vw,92px);line-height:
 <div id="toast" role="status"></div>
 <div id="map" hidden><div class="row"><b id="mapt"></b><span style="width:auto">Gitmek istediğin yere dokun</span><button id="mapx">Kapat</button></div><canvas id="mapc"></canvas></div>
 <main id="menu">
-  <h1>İki Teker İstanbul</h1>
-  <p>Üsküdar, Kadıköy ve Beşiktaş’ın gerçek sokakları, gerçek yokuşları, birebir ölçekte. Bir semt seç ve pedala bas.</p>
+  <h1>İki Teker Karaköy</h1>
+  <p>Gerçek harita, gerçek yokuşlar, gerçek dükkân adları, Karaköy’de çekilmiş gerçek cephe fotoğrafları. Bir yer seç ve pedala bas.</p>
   <div id="load"><div><span id="bar"></span></div><p id="msg">Harita verisi iniyor</p></div>
   <div id="go" hidden>
-    <div class="row big"><button id="resume" hidden aria-pressed="true">Devam et</button><button data-s="uskudar">Üsküdar</button><button data-s="kadikoy">Kadıköy</button><button data-s="besiktas">Beşiktaş</button><button data-s="ortakoy">Ortaköy</button><button data-s="moda">Moda</button><button data-s="kopru">Köprü</button></div>
+    <div class="row big"><button id="resume" hidden aria-pressed="true">Devam et</button><button data-s="meydan">Meydan</button><button data-s="kule">Galata Kulesi</button><button data-s="kopru">Köprü</button><button data-s="bankalar">Bankalar</button><button data-s="persembe">Perşembe Pazarı</button><button data-s="tophane">Tophane</button></div>
     <div class="row sm"><span>Işık</span><button data-t="sabah">Sabah</button><button data-t="ogle">Öğle</button><button data-t="aksam">Gün batımı</button><button data-t="gece">Gece</button></div>
     <div class="row sm"><span>Hava</span><button data-w="0">Açık</button><button data-w="1">Yağmurlu</button></div>
     <div class="row sm"><span>Grafik</span><button data-q="0">Düşük</button><button data-q="1">Orta</button><button data-q="2">Yüksek</button><button data-q="3">Ultra</button></div>
   </div>
-  <small>W A S D veya oklar: sür. Shift: ayağa kalk. Boşluk: fren. Fare: etrafa bak. E: vapur. G: simit kuryeliği. Y: yağmur.<br>Harita: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları, Overture Maps, Microsoft. Yükseklik: Terrain Tiles. İnsan ve araç modelleri: ara3d, MakeHuman (CC0). Dokular: Poly Haven (CC0). Hareketler: mocap.cs.cmu.edu, NSF EIA-0196217.</small>
+  <small>W A S D veya oklar: sür. Shift: ayağa kalk. Boşluk: fren. Fare: etrafa bak. E: vapur. G: simit kuryeliği. Y: yağmur.<br>Harita: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları, Overture Maps. Yükseklik: GlobalBuildingAtlas, Copernicus DEM, Meta ve WRI ağaç boyu. Çatı rengi: Copernicus Sentinel-2. <a href="kaynaklar.html" target="_blank" rel="noopener">Cephe fotoğrafları ve tüm kaynaklar</a></small>
 </main>
 <script type="module" src="js/main.js"></script>
 </body>
