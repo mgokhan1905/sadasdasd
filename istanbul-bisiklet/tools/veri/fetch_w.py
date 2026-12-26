@@ -2,10 +2,10 @@ import os,sys,time,pyarrow as pa, pyarrow.fs as fs, pyarrow.parquet as pq, pyarr
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
 p=os.environ.get('HTTPS_PROXY') or os.environ.get('https_proxy')
-fs.initialize_s3(tls_ca_file_path='/root/.ccr/ca-bundle.crt') if 'tls_ca_file_path' in (fs.initialize_s3.__doc__ or '') else None
-s3=fs.S3FileSystem(anonymous=True,region='us-west-2',proxy_options=p,tls_ca_file_path='/root/.ccr/ca-bundle.crt')
+fs.initialize_s3(**({'tls_ca_file_path':os.environ['SSL_CERT_FILE']} if os.environ.get('SSL_CERT_FILE') else {})) if 'tls_ca_file_path' in (fs.initialize_s3.__doc__ or '') else None
+s3=fs.S3FileSystem(anonymous=True,region='us-west-2',proxy_options=p,**({'tls_ca_file_path':os.environ['SSL_CERT_FILE']} if os.environ.get('SSL_CERT_FILE') else {}))
 R='overturemaps-us-west-2/release/2026-12-16.0/'
-W,S,E,N=28.965,40.966,29.075,41.062
+W,S,E,N=28.945,41.000,29.028,41.047
 def one(path):
     for a in range(4):
         try:
@@ -22,7 +22,7 @@ def one(path):
             return t.filter(pc.and_(pc.and_(pc.less_equal(q('xmin'),E),pc.greater_equal(q('xmax'),W)),pc.and_(pc.less_equal(q('ymin'),N),pc.greater_equal(q('ymax'),S))))
         except Exception as e: err=e; time.sleep(1+a)
     print('FAIL',path,err); return None
-for th,ty in [('transportation','segment'),('base','water'),('base','land'),('base','land_use'),('base','infrastructure'),('places','place'),('buildings','building'),('buildings','building_part')]:
+for th,ty in [('base','water'),('base','land'),('base','land_use'),('base','infrastructure')]:
     t0=time.time()
     fl=[i.path for i in s3.get_file_info(fs.FileSelector(R+f'theme={th}/type={ty}/'))]
     with ThreadPoolExecutor(24) as ex: rs=[r for r in ex.map(one,fl) if r is not None and r.num_rows]
