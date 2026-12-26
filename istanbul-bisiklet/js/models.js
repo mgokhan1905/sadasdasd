@@ -4,7 +4,7 @@ import { G, clamp } from './core.js';
 let MF, BIN; const texs = [];
 export async function loadModels(small) {
   const get = async (u, k) => { const r = await fetch('data/' + u); if (!r.ok) throw Error(u + ' yüklenemedi (' + r.status + ')'); return r[k](); };
-  [MF, BIN] = await Promise.all([get('models.json', 'json'), get('models.bin', 'arrayBuffer')]);
+  [MF, BIN] = await Promise.all([get('models.json', 'json'), get('models-pack.json', 'json').then(p => { const t = atob(p.data), u = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i); return u.buffer; })]);
   await Promise.all(Object.entries(MF).filter(([, m]) => m.img).map(([, m]) => picture(m.img, small && m.kind === 'person' ? 512 : 0).then(t => { t.colorSpace = THREE.SRGBColorSpace; m.tex = t; })));
 }
 export async function picture(f, max = 0) {
