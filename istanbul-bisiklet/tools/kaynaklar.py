@@ -21,7 +21,7 @@ open('kaynaklar.html', 'w').write(f'''<!DOCTYPE html>
 <p>{len(seen)} fotoğraf Karaköy, Galata ve Tophane’de çekildi. Her birinden cephe kesildi, perspektifi düzeltildi, ışığı dengelendi ve Real-ESRGAN ile büyütüldü. İşlenmiş görseller, fotoğrafın kendi lisansıyla paylaşılır. Fotoğrafı bulunmayan binalar, bu cephelerden birini giyer.</p>
 <ul>{row}</ul>
 <h2>Elle kurulan yerler</h2>
-<p>Galata Kulesi Meydanı’ndaki binalar şu fotoğraflara bakılarak modellendi. Fotoğraflar oyuna kopyalanmadı.</p>
+<p>Galata Kulesi Meydanı’ndaki binalar şu fotoğraflara bakılarak modellendi. Bu binaların yüzüne fotoğraf kaplanmadı.</p>
 <ul>{ref}</ul>
 <p>SUB Hotel Karaköy için bakılan sayfalar: <a href="https://www.subkarakoy.com/">subkarakoy.com</a> ve <a href="https://www.cornucopia.net/guide/listings/hotels/sub-karakoy/">Cornucopia</a>. Duvar resmi Leo Lunatic’in eseridir; oyundaki, sadeleştirilmiş bir çizimdir.</p>
 <h2>Harita ve ölçüm</h2><dl>

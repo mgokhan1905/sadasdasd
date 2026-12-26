@@ -10,7 +10,7 @@ Tarayıcıda çalışan, birebir ölçekli 3B Karaköy bisiklet oyunu. Three.js 
 - Bina yüksekliği: haritada varsa oradan, yoksa GlobalBuildingAtlas uydu kestirimi × 1,6.
 - Çatı rengi: Sentinel-2 yaz ortancası. Arazi: Copernicus DEM. Ağaç yeri ve boyu: Meta/WRI.
 - Cephe: 18 gerçek fotoğraftan kesilmiş cepheler. Fotoğrafı olan bina kendi cephesini, diğerleri bu cephelerden birini giyer.
-- Elle kurulan yerler: SUB Hotel Karaköy ve bitişiği, Galata Kulesi Meydanı. Taban çizgisi haritadan; kat düzeni, renk, balkon, cumba ve tabelalar fotoğraflardan okundu, fotoğraflar oyuna kopyalanmadı. SUB duvar resmi (Leo Lunatic) telifli olduğu için sadeleştirilmiş bir çizimdir.
+- Elle kurulan yerler: SUB Hotel Karaköy ve bitişiği, Galata Kulesi Meydanı. Taban çizgisi haritadan; kat düzeni, renk, balkon, cumba ve tabelalar fotoğraflardan okundu; bu binalara fotoğraf kaplanmadı. SUB duvar resmi (Leo Lunatic) telifli olduğu için sadeleştirilmiş bir çizimdir.
 - Yaklaşık olanlar: elle kurulan binaların arka yüzleri ve kat yükseklikleri, ağaç türü, tabela rengi, dükkân içi, tramvay boyası, lamba aralığı, uzak camilerin ayrıntıları.
 - Canlandırma olanlar: insanlar, araçlar, tramvay seferleri, vapur rotası.
 
