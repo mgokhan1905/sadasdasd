@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 export const G = { time: { value: 0 }, night: { value: 0 }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunCol: { value: new THREE.Color() },
   zen: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, cloud: { value: .5 }, cloudCol: { value: new THREE.Color() },
-  ground: { value: null }, noise: { value: null }, fogD: { value: 1 / 9000 }, player: { value: new THREE.Vector3() }, treeR: { value: 130 } };
+  ground: { value: null }, noise: { value: null }, fogD: { value: 1 / 9000 }, player: { value: new THREE.Vector3() }, treeR: { value: 130 }, wet: { value: 0 }, rain: { value: 0 } };
 export const DROP = .22;                       // arazi, yol yüzeyinin bu kadar altında çizilir
 export const D = {};
 const raw = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Int16Array(u.buffer); };

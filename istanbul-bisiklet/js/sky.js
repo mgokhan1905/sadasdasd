@@ -40,19 +40,20 @@ vec3 skyFull(vec3 d, float disc){ vec3 c=skyBase(d); float s=max(dot(d,sunDir),0
  return c; }`;
 export const skyU = () => ({ sunDir: G.sunDir, sunCol: G.sunCol, zen: G.zen, hor: G.hor, glow: G.glow, cloudCol: G.cloudCol, cloud: G.cloud, time: G.time, night: G.night, noiseT: G.noise });
 export const TIMES = {
-  sabah: { ad: 'Sabah', el: 14, az: 112, sun: '#ffdcb0', I: 4.2, zen: '#4f8ccb', hor: '#e9d8c4', glow: '#ffab66', cloud: .5, cc: '#fff3e4', fog: 1 / 9500, env: 1.35, exp: .98 },
-  ogle: { ad: 'Öğle', el: 47, az: 205, sun: '#fff3e0', I: 4.6, zen: '#3a7fca', hor: '#c3dced', glow: '#ffe2b8', cloud: .47, cc: '#ffffff', fog: 1 / 13000, env: 1.35, exp: .88 },
+  sabah: { ad: 'Sabah', el: 14, az: 112, sun: '#ffdcb0', I: 4.2, zen: '#4f8ccb', hor: '#e9d8c4', glow: '#ffab66', cloud: .5, cc: '#fff3e4', fog: 1 / 9500, env: 1.45, exp: 1.12 },
+  ogle: { ad: 'Öğle', el: 47, az: 205, sun: '#fff3e0', I: 4.6, zen: '#3f82c6', hor: '#cfdfe8', glow: '#ffe2b8', cloud: .47, cc: '#ffffff', fog: 1 / 13000, env: 1.6, exp: 1.16 },
   aksam: { ad: 'Gün batımı', el: 10, az: 262, sun: '#ffab62', I: 5, zen: '#4a7db3', hor: '#f6c493', glow: '#ff7f33', cloud: .54, cc: '#ffd9b4', fog: 1 / 9500, env: 1.35, exp: 1 },
   gece: { ad: 'Gece', el: 38, az: 150, sun: '#9db8ff', I: .55, zen: '#0a1330', hor: '#2c3a62', glow: '#25345c', cloud: .42, cc: '#34405e', fog: 1 / 9500, env: 1.5, exp: 1.45 } };
+const WET = { sabah: { zen: '#74818d', hor: '#b3b9bb', cc: '#aab0b3', sun: '#c9d0d6' }, ogle: { zen: '#7f8c98', hor: '#bcc5c9', cc: '#b4bcc0', sun: '#d2d9de' }, aksam: { zen: '#59606f', hor: '#a49691', cc: '#8f8a8c', sun: '#d8b9a0' }, gece: { zen: '#0c101a', hor: '#2a3142', cc: '#2c3344', sun: '#8b9cc4' } };
 export function makeSky(renderer, scene) {
   const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, uniforms: { ...skyU(), disc: { value: 1 } },
     vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.); gl_Position=p.xyww; gl_Position.z*=.999999; }',
     fragmentShader: SKY + 'uniform float disc; varying vec3 vD; void main(){ vec3 d=normalize(vD); gl_FragColor=vec4(skyFull(vec3(d.x,max(d.y,0.),d.z),disc),1.); if(d.y<0.) gl_FragColor.rgb=mix(gl_FragColor.rgb,hor,.8);}' });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat); dome.frustumCulled = false; dome.renderOrder = 5; dome.layers.enable(1); scene.add(dome);
   const sun = new THREE.DirectionalLight(), sun2 = new THREE.DirectionalLight(0x000000, 1); for (const l of [sun, sun2]) { l.castShadow = true; scene.add(l, l.target); }
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7f70, .25); scene.add(hemi);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xb09a80, .25); scene.add(hemi);
   scene.fog = new THREE.FogExp2(0xffffff, 1e-4);
-  const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), ed = dome.clone(); ed.material = mat.clone(); Object.assign(ed.material.uniforms, skyU()); ed.material.uniforms.disc = { value: 0 }; es.add(ed);
+  const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), ed = dome.clone(); ed.material = mat.clone(); Object.assign(ed.material.uniforms, skyU()); ed.material.uniforms.disc = { value: 0 }; const ez = ed.material.uniforms.zen = { value: new THREE.Color() }; es.add(ed);
   const gm = new THREE.Mesh(new THREE.CircleGeometry(30, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial()); gm.position.y = -2; es.add(gm);
   let env, cur; const v = new THREE.Vector3(), last = new THREE.Vector3(1e9, 0, 0);
   const cascade = (l, R, size, bias, nb) => { const c = l.shadow.camera; c.left = c.bottom = -R; c.right = c.top = R; c.near = 10; c.far = 3200; c.updateProjectionMatrix(); l.shadow.bias = bias; l.shadow.normalBias = nb; if (l.shadow.mapSize.x !== size) { l.shadow.mapSize.set(size, size); l.shadow.map?.dispose(); l.shadow.map = null; } l.R = R; };
@@ -60,11 +61,11 @@ export function makeSky(renderer, scene) {
     l.position.copy(G.sunDir.value).multiplyScalar(1500); l.target.position.set(0, 0, 0); const m = new THREE.Matrix4().lookAt(l.position, l.target.position, l.up), im = m.clone().invert(), s = l.R * 2 / l.shadow.mapSize.x; v.copy(p).applyMatrix4(im); v.x = Math.round(v.x / s) * s; v.y = Math.round(v.y / s) * s; v.applyMatrix4(m); l.target.position.copy(v); l.position.add(v); l.target.updateMatrixWorld(); l.updateMatrixWorld(); };
   return { sun, sun2, dome, get cur() { return cur; },
     quality(q) { cascade(sun, 62, q > 1 ? 4096 : 2048, -.00012, .035); cascade(sun2, 620, q > 1 ? 4096 : 2048, -.0004, .5); sun2.shadow.autoUpdate = false; last.x = 1e9; sun.castShadow = sun2.castShadow = q > 0; },
-    set(id) {
-      const t = cur = TIMES[id]; t.id = id; const e = t.el * Math.PI / 180, a = t.az * Math.PI / 180; G.sunDir.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize();
-      G.night.value = id === 'gece' ? 1 : id === 'aksam' ? .32 : 0; G.sunCol.value.set(t.sun); sun.color.set(t.sun); sun.intensity = t.I; G.zen.value.set(t.zen); G.hor.value.set(t.hor); G.glow.value.set(t.glow); G.cloudCol.value.set(t.cc); G.cloud.value = t.cloud; G.fogD.value = t.fog;
+    set(id, wet) {
+      const b = TIMES[id], t = cur = wet ? { ...b, ...WET[id], I: b.I * .16, glow: '#33383d', cloud: .8, fog: id === 'gece' ? 1 / 1500 : 1 / 1700, env: id === 'gece' ? 1.4 : 1.3, exp: b.exp * (id === 'gece' ? 1 : 1.12) } : b; t.id = id; const e = t.el * Math.PI / 180, a = t.az * Math.PI / 180; G.sunDir.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).normalize();
+      G.night.value = id === 'gece' ? 1 : id === 'aksam' ? (wet ? .5 : .32) : wet ? .3 : 0; G.sunCol.value.set(t.sun); sun.color.set(t.sun); sun.intensity = t.I; G.zen.value.set(t.zen); G.hor.value.set(t.hor); G.glow.value.set(t.glow); G.cloudCol.value.set(t.cc); G.cloud.value = t.cloud; G.fogD.value = t.fog;
       scene.fog.density = t.fog; scene.fog.color.set(t.hor).lerp(new THREE.Color(t.zen), .22); gm.material.color.set(t.hor).multiply(new THREE.Color('#8c8478')).multiplyScalar(.75);
-      hemi.color.set(t.zen).lerp(new THREE.Color(t.hor), .5); hemi.intensity = id === 'gece' ? .9 : .85; const old = env; env = pm.fromScene(es, 0, .1, 100); scene.environment = env.texture; scene.environmentIntensity = t.env; old?.dispose(); last.x = 1e9; },
+      hemi.color.set(t.zen).lerp(new THREE.Color(t.hor), .78); hemi.intensity = id === 'gece' ? .9 : 1.5; ez.value.copy(G.zen.value).lerp(G.hor.value, id === 'gece' ? .1 : .5); const old = env; env = pm.fromScene(es, 0, .1, 100); scene.environment = env.texture; scene.environmentIntensity = t.env; old?.dispose(); last.x = 1e9; },
     follow(p) { place(sun, p); if (last.distanceTo(p) > 60) { last.copy(p); place(sun2, p); sun2.shadow.needsUpdate = true; } } };
 }
 export function makePost(renderer) {
@@ -78,12 +79,17 @@ export function makePost(renderer) {
     vec3 dx=abs(r.z-p.z)<abs(l.z-p.z)?r-p:p-l, dy=abs(t.z-p.z)<abs(b.z-p.z)?t-p:p-b; vec3 n=normalize(cross(dx,dy));
     float a=6.2831*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))), o=0.; float R=1.1+(-p.z)*.02; float pr=R*P[1][1]/(-p.z)*.5; pr=min(pr,.18);
     for(int i=0;i<12;i++){ float f=(float(i)+.5)/12.; float g=a+float(i)*2.39996; vec2 s=vUv+vec2(cos(g)*res.y/res.x,sin(g))*pr*sqrt(f)*f; vec3 v=vp(s)-p; float d=dot(v,v); o+=max(dot(n,v)-.02-.0006*-p.z,0.)/(d+.05)*max(0.,1.-d/(R*R)); }
-    gl_FragColor=vec4(mix(clamp(1.-o*.30*R,0.,1.),1.,smoothstep(120.,220.,-p.z))); }` });
-  const midM = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tC: { value: null }, tA: { value: null }, tD: { value: null }, useA: { value: 1 }, px: { value: new THREE.Vector2() }, sunS: { value: new THREE.Vector3() }, sunC: { value: new THREE.Color() } }, vertexShader: vs, fragmentShader: `
-   varying vec2 vUv; uniform sampler2D tC,tA,tD; uniform float useA; uniform vec2 px; uniform vec3 sunS,sunC;
+    gl_FragColor=vec4(mix(clamp(1.-o*.21*R,.22,1.),1.,smoothstep(120.,220.,-p.z))); }` });
+  const midM = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tC: { value: null }, tA: { value: null }, tD: { value: null }, useA: { value: 1 }, px: { value: new THREE.Vector2() }, sunS: { value: new THREE.Vector3() }, sunC: { value: new THREE.Color() }, wet: G.wet, tN: G.noise, P: { value: new THREE.Matrix4() }, iP: { value: new THREE.Matrix4() }, iV: { value: new THREE.Matrix4() }, ssr: { value: 1 } }, vertexShader: vs, fragmentShader: `
+   uniform sampler2D tN; uniform mat4 P,iP,iV; uniform float wet,ssr; varying vec2 vUv; uniform sampler2D tC,tA,tD;
+   vec3 vp(vec2 u){ vec4 p=iP*vec4(vec3(u,texture2D(tD,u).r)*2.-1.,1.); return p.xyz/p.w; } uniform float useA; uniform vec2 px; uniform vec3 sunS,sunC;
    float ld(float d){ return 1./(1.00002-d); }
    void main(){ vec3 c=texture2D(tC,vUv).rgb; c=min(c,vec3(60.)); float d0=texture2D(tD,vUv).r;
     if(useA>.5){ float s=0.,w=0.; float z=ld(d0); for(int i=-2;i<2;i++)for(int j=-2;j<2;j++){ vec2 u=vUv+(vec2(i,j)+.5)*px; float k=exp(-abs(ld(texture2D(tD,u).r)-z)/z*30.)+1e-4; s+=texture2D(tA,u).r*k; w+=k; } c*=mix(vec3(s/w),vec3(1.),.05); }
+    // ıslak zeminde ekran uzayı yansıma; maske renk alfasında
+    if(ssr>.5&&wet>.01&&d0<.99999){ float m=clamp((1.-texture2D(tC,vUv).a)/.9,0.,1.); if(m>.03){ vec3 p=vp(vUv), V=normalize(p), wp=(iV*vec4(p,1.)).xyz; vec2 j=(texture2D(tN,wp.xz*.9).rg+texture2D(tN,wp.xz*3.7).rg-1.)*mix(.10,.012,smoothstep(.4,1.,m)); vec3 n=normalize(transpose(mat3(iV))*vec3(j.x,1.,j.y)); vec3 r=reflect(V,n); float F=mix(.05,1.,pow(1.-clamp(dot(-V,n),0.,1.),3.4)); float t=.12+(-p.z)*.012, pt=0., jit=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))); t*=1.+jit*.35; bool hit=false; vec2 hu=vUv;
+      for(int i=0;i<30;i++){ vec3 s=p+r*t; vec4 q=P*vec4(s,1.); vec2 u=q.xy/q.w*.5+.5; if(q.w<=0.||u.x<0.||u.x>1.||u.y<0.||u.y>1.) break; float dz=vp(u).z-s.z; if(dz>0.&&dz<(t-pt)*1.6+.25){ hit=true; hu=u; break; } pt=t; t*=1.24; }
+      if(hit){ float a=pt,b=t; for(int i=0;i<5;i++){ float k=(a+b)*.5; vec3 s=p+r*k; vec4 q=P*vec4(s,1.); vec2 u=q.xy/q.w*.5+.5; if(vp(u).z>s.z){ b=k; hu=u; } else a=k; } float sp=(1.-m)*.02+.0015; vec3 h=vec3(0.); for(int i=-2;i<=2;i++) h+=min(texture2D(tC,hu+vec2(float(i)*.25,float(i))*sp).rgb,vec3(14.)); h*=.2; vec2 ed=smoothstep(vec2(0.),vec2(.08,.05),hu)*smoothstep(vec2(0.),vec2(.08,.05),1.-hu); c=mix(c,h,F*m*ed.x*ed.y*.92); } } }
     if(sunS.z>0.){ vec2 dl=(sunS.xy-vUv)/20.; float g=0.; vec2 u=vUv+dl*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584)))); for(int i=0;i<20;i++){ if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.) g+=step(.99999,texture2D(tD,u).r)*(1.-float(i)/26.); u+=dl; } c+=sunC*g/20.*.16*sunS.z*exp(-length(vUv-sunS.xy)*2.2); }
     gl_FragColor=vec4(c,1.); }` });
   const outM = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { tC: { value: null }, exp: { value: 1 }, time: G.time, night: G.night, speed: { value: 0 }, px: { value: new THREE.Vector2() } }, vertexShader: vs, fragmentShader: `
@@ -103,7 +109,7 @@ export function makePost(renderer) {
     render(scene, cam) {
       renderer.setRenderTarget(rt); renderer.render(scene, cam); const u = aoM.uniforms;
       if (Q > 1) { u.tD.value = rt.depthTexture; u.iP.value.copy(cam.projectionMatrixInverse); u.P.value.copy(cam.projectionMatrix); u.res.value.set(ao.width, ao.height); pass(aoM, ao); }
-      const m = midM.uniforms; m.tC.value = rt.texture; m.tD.value = rt.depthTexture; m.tA.value = ao.texture; m.useA.value = Q > 1 ? 1 : 0; m.px.value.set(1 / ao.width, 1 / ao.height);
+      const m = midM.uniforms; m.P.value.copy(cam.projectionMatrix); m.iP.value.copy(cam.projectionMatrixInverse); m.iV.value.copy(cam.matrixWorld); m.ssr.value = Q > 0 ? 1 : 0; m.tC.value = rt.texture; m.tD.value = rt.depthTexture; m.tA.value = ao.texture; m.useA.value = Q > 1 ? 1 : 0; m.px.value.set(1 / ao.width, 1 / ao.height);
       sv.copy(G.sunDir.value); cam.getWorldDirection(sc); const f = Q > 0 && G.night.value < .9 ? Math.max(0, sv.dot(sc)) : 0; sv.multiplyScalar(1000).add(cam.position).project(cam); m.sunS.value.set(sv.x * .5 + .5, sv.y * .5 + .5, f * f); m.sunC.value.copy(G.sunCol.value).multiplyScalar(1.6);
       pass(midM, mid); if (Q > 0) { bloom.strength = G.night.value > .9 ? .42 : .2; bloom.render(renderer, null, mid, 0, false); }
       outM.uniforms.tC.value = mid.texture; outM.uniforms.px.value.set(1 / mid.width, 1 / mid.height); pass(outM, null); } };
